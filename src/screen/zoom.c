@@ -48,11 +48,18 @@ static void draw_again(struct wlr_output *output) {
 	pixman_region32_fini(&all);
 }
 
+// The card would draw the pointer as small as ever. And while one window fills the screen, its own picture would come in
+// place of that of the screen, in a size of its own.
+static void hold(struct wlr_output *output, bool on) {
+	wlr_output_lock_software_cursors(output, on);
+	wlr_output_lock_attach_render(output, on);
+}
+
 static void lay_down(void) {
 	struct wlr_output *output = parts.output;
 	if (output != NULL) {
 		let_go();
-		wlr_output_lock_software_cursors(output, false);
+		hold(output, false);
 		draw_again(output);
 	}
 }
@@ -68,8 +75,7 @@ static void follow(void) {
 	parts.output = output;
 	parts.gone.notify = on_gone;
 	wl_signal_add(&output->events.destroy, &parts.gone);
-	// The card would draw the pointer as small as ever.
-	wlr_output_lock_software_cursors(output, true);
+	hold(output, true);
 	draw_again(output);
 }
 
