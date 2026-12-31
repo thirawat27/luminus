@@ -90,9 +90,11 @@ static void do_nothing(struct server *server, uint32_t value) {
 	"h gnome-terminal; h xfce4-terminal; h xterm"
 #define LAUNCHER FIRST "h fuzzel; h wofi --show drun; h rofi -show drun; h wmenu-run; h bemenu-run"
 #define LOCK FIRST "h swaylock -f; h hyprlock; h gtklock; h waylock"
-// Into the folder, and where there is something for it also to the clipboard.
+// Into the folder, and where there is something for it also to the clipboard. As long as nobody has made such
+// folders xdg-user-dir says the home of the person, and pictures do not belong there.
 #define KEEP(what) \
-	"f=$(xdg-user-dir PICTURES 2>/dev/null || echo ~/Pictures); mkdir -p \"$f\"; f=$f/$(date +%Y-%m-%d-%H%M%S).png; " \
+	"f=$(xdg-user-dir PICTURES 2>/dev/null); [ \"${f%/}\" != \"${HOME%/}\" ] && [ \"$f\" ] || f=~/Pictures; " \
+	"mkdir -p \"$f\"; f=$f/$(date +%Y-%m-%d-%H%M%S).png; " \
 	"grim " what "\"$f\" && if command -v wl-copy >/dev/null; then exec wl-copy --type image/png < \"$f\"; fi"
 #define PICTURE KEEP("")
 #define PICTURE_AREA "a=$(slurp) || exit; " KEEP("-g \"$a\" ")
