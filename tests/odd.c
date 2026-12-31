@@ -215,6 +215,14 @@ static void menu_far_away(void) {
 	}
 }
 
+// Its place counts from the window, and both together are more than a number can say.
+static void menu_farther_away(void) {
+	struct odd_window window = open();
+	struct xdg_popup *menu;
+	const struct odd_window own = open_menu(window.xdg, place(10, 10, HUGE_SIZE - 10), &menu);
+	wl_surface_commit(own.surface);
+}
+
 static void deep_menus(void) {
 	struct odd_window window = open();
 	struct xdg_positioner *where = place(10, 10, 0);
@@ -358,6 +366,7 @@ static const struct {
 	{"large limits", large_limits},
 	{"far menu", far_menu},
 	{"menu far away", menu_far_away},
+	{"menu farther away", menu_farther_away},
 	{"greedy layer", greedy_layer},
 	{"far screens", far_screens},
 	{"small screen", small_screen},
