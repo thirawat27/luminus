@@ -22,7 +22,8 @@ void window_finish(struct window *window) {
 
 static void show_place(struct window *window) {
 	const bool moves = window->space != NULL && !window_root(window)->everywhere;
-	wlr_scene_node_set_position(&window->tree->node, window->box.x + (moves ? window->space->away : 0), window->box.y);
+	wlr_scene_node_set_position(&window->tree->node, window->box.x + window->off_x +
+		(moves ? window->space->away : 0), window->box.y + window->off_y);
 }
 
 static void put(struct window *window, int x, int y) {

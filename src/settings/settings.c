@@ -83,6 +83,8 @@ static const struct row {
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never"},
+	{"animations", TYPE_YES, offsetof(struct settings, animations), "yes", 0, 0, {0},
+		"Whether anything moves by itself: windows that go to their new place, and workspaces when the fingers let go"},
 	{"choice outline", TYPE_YES, offsetof(struct settings, choice_outline), "yes", 0, 0, {0},
 		"Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list"},
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
@@ -243,6 +245,11 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 		set_text(place, value);
 		break;
 	}
+}
+
+bool settings_animated(void) {
+	const char *still = getenv("LUMINUS_STILL");
+	return now.animations && (still == NULL || strcmp(still, "1") != 0);
 }
 
 void settings_reset(void) {

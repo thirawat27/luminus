@@ -57,6 +57,7 @@
 #include "settings/shortcut.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
+#include "window/glide.h"
 #include "window/outline.h"
 #include "window/slide.h"
 #include "window/tile.h"
@@ -233,6 +234,7 @@ static bool start(struct server *server, const char *config) {
 	gestures_start(server);
 	windows_start(server);
 	slides_start(server);
+	glides_start(server);
 	tiles_start(server);
 	titles_start(server);
 	layers_start(server);
@@ -323,6 +325,7 @@ static void finish(struct server *server) {
 	xdg_finish(server);
 	layers_finish(server);
 	tiles_finish(server);
+	glides_finish(server);
 	slides_finish(server);
 	windows_finish(server);
 	config_finish(server);

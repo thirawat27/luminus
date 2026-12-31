@@ -75,6 +75,7 @@ This table is written by the program itself.
 | `line width` | 0 to 20 | `1` | How wide that line is |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
+| `animations` | yes or no | `yes` | Whether anything moves by itself: windows that go to their new place, and workspaces when the fingers let go |
 | `choice outline` | yes or no | `yes` | Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
@@ -165,6 +166,16 @@ A window that you move or resize stops for a moment at the edges of the screen a
 between them. The larger `edge pull` is, the harder it holds, and with `0` nothing does. `edge snap` says how near to the
 edge of the screen the pointer has to come for a window to fill a half, and `pull off` how far you pull until such a
 window comes off again.
+
+## Nothing that moves by itself
+
+```conf
+animations = no
+```
+
+A window that goes to a half, fills the screen or comes back moves there within an eighth of a second, and a workspace
+goes the rest of the way when your fingers let go. With this line both are there at once. Nothing has to wait for them in
+any case: keys and clicks count for the new place from the beginning.
 
 ## Which window has the keyboard
 

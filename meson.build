@@ -132,6 +132,7 @@ sources = files(
 	'src/window/choice.c',
 	'src/window/desk.c',
 	'src/window/frame.c',
+	'src/window/glide.c',
 	'src/window/outline.c',
 	'src/window/place.c',
 	'src/window/plain.c',
@@ -228,7 +229,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'looks', 'may', 'method', 'plain', 'pull', 'region', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'glide', 'idle', 'lock', 'long', 'looks', 'may', 'method', 'plain', 'pull', 'region', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

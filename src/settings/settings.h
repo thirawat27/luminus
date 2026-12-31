@@ -57,6 +57,7 @@ struct settings {
 	int workspaces; // of each screen at the beginning
 	int gap; // around windows that share a screen
 	int corners; // how round they are
+	bool animations; // ask settings_animated()
 	bool choice_outline; // while somebody chooses with Alt+Tab
 	int region_key; // enum region_key
 	int edge_pull, edge_snap; // points
@@ -97,6 +98,8 @@ struct settings {
 
 // Those that are valid now. They stay in the same place.
 const struct settings *settings(void);
+// Whether anything may move by itself. The tests can do without, with LUMINUS_STILL=1.
+bool settings_animated(void);
 
 void settings_reset(void);
 // False when there is no setting of this name. Otherwise `wrong` says what is wrong with the value, or is empty.

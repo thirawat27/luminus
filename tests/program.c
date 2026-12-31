@@ -236,6 +236,7 @@ struct program *program_start_with(const char *manager, const char *config) {
 	CHECK(mkdtemp(program->folder) != NULL && chmod(program->folder, 0700) == 0);
 	setenv("XDG_RUNTIME_DIR", program->folder, 1);
 	setenv("WLR_BACKENDS", "headless", 1);
+	setenv("LUMINUS_STILL", "1", 0); // Everything is where it belongs at once.
 
 	int ends[2];
 	CHECK(pipe(ends) == 0);
