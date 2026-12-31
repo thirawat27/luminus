@@ -1,0 +1,58 @@
+xdg-positioner: limit the numbers of clients
+
+Together they were more than an int can say. The place of a popup came out
+somewhere else, and the compiler may do anything with such a sum.
+---
+--- a/types/xdg_shell/wlr_xdg_positioner.c
++++ b/types/xdg_shell/wlr_xdg_positioner.c
+@@ -12,6 +12,13 @@
+ 	return wl_resource_get_user_data(resource);
+ }
+ 
++// Larger than any screen, and small enough that all numbers of a positioner and
++// those of its parents can be added up in an int.
++static int limit(int32_t value) {
++	const int32_t most = 1 << 20;
++	return value > most ? most : value < -most ? -most : value;
++}
++
+ static void xdg_positioner_handle_set_size(struct wl_client *client,
+ 		struct wl_resource *resource, int32_t width, int32_t height) {
+ 	struct wlr_xdg_positioner *positioner =
+@@ -24,8 +31,8 @@
+ 		return;
+ 	}
+ 
+-	positioner->rules.size.width = width;
+-	positioner->rules.size.height = height;
++	positioner->rules.size.width = limit(width);
++	positioner->rules.size.height = limit(height);
+ }
+ 
+ static void xdg_positioner_handle_set_anchor_rect(struct wl_client *client,
+@@ -41,10 +48,10 @@
+ 		return;
+ 	}
+ 
+-	positioner->rules.anchor_rect.x = x;
+-	positioner->rules.anchor_rect.y = y;
+-	positioner->rules.anchor_rect.width = width;
+-	positioner->rules.anchor_rect.height = height;
++	positioner->rules.anchor_rect.x = limit(x);
++	positioner->rules.anchor_rect.y = limit(y);
++	positioner->rules.anchor_rect.width = limit(width);
++	positioner->rules.anchor_rect.height = limit(height);
+ }
+ 
+ static void xdg_positioner_handle_set_anchor(struct wl_client *client,
+@@ -101,8 +108,8 @@
+ 	struct wlr_xdg_positioner *positioner =
+ 		wlr_xdg_positioner_from_resource(resource);
+ 
+-	positioner->rules.offset.x = x;
+-	positioner->rules.offset.y = y;
++	positioner->rules.offset.x = limit(x);
++	positioner->rules.offset.y = limit(y);
+ }
+ 
+ static void xdg_positioner_handle_set_reactive(

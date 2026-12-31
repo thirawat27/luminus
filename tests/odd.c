@@ -189,6 +189,8 @@ static void far_menu(void) {
 	xdg_toplevel_show_window_menu(window.toplevel, odd.program->seat, 0, INT32_MIN, INT32_MIN);
 }
 
+static bool applied, refused;
+
 // Menus
 
 static struct xdg_positioner *place(int width, int height, int by) {
@@ -225,6 +227,37 @@ static void menu_farther_away(void) {
 	struct xdg_popup *menu;
 	const struct odd_window own = open_menu(window.xdg, place(10, 10, HUGE_SIZE - 10), &menu);
 	wl_surface_commit(own.surface);
+}
+
+static void on_menu_place(void *data, struct xdg_popup *menu, int32_t x, int32_t y, int32_t width, int32_t height) {
+	applied = true;
+	refused = x < 0 || y < 0;
+}
+static void on_menu_done(void *data, struct xdg_popup *menu) {
+}
+static void on_menu_moved(void *data, struct xdg_popup *menu, uint32_t token) {
+}
+static const struct xdg_popup_listener menu_listener = {
+	.configure = on_menu_place,
+	.popup_done = on_menu_done,
+	.repositioned = on_menu_moved,
+};
+
+// Far to the right and below, and pushed on from there. It must not come out on the other side.
+static void pushed_menu(void) {
+	struct odd_window window = open();
+	struct xdg_positioner *where = xdg_wm_base_create_positioner(odd.shell);
+	xdg_positioner_set_size(where, 10, 10);
+	xdg_positioner_set_anchor_rect(where, HUGE_SIZE - 10, HUGE_SIZE - 10, 1, 1);
+	xdg_positioner_set_offset(where, HUGE_SIZE - 10, HUGE_SIZE - 10);
+	xdg_positioner_set_gravity(where, XDG_POSITIONER_GRAVITY_BOTTOM_RIGHT);
+	struct xdg_popup *menu;
+	const struct odd_window own = open_menu(window.xdg, where, &menu);
+	xdg_popup_add_listener(menu, &menu_listener, NULL);
+	applied = refused = false;
+	wl_surface_commit(own.surface);
+	settle();
+	CHECK(applied && !refused);
 }
 
 static void deep_menus(void) {
@@ -329,7 +362,6 @@ static void far_screens(void) {
 	settle();
 }
 
-static bool applied, refused;
 
 static void on_succeeded(void *data, struct zwlr_output_configuration_v1 *all) {
 	applied = true;
@@ -405,6 +437,7 @@ static const struct {
 	{"far picture", far_picture},
 	{"deep menus", deep_menus},
 	{"early menu", early_menu},
+	{"pushed menu", pushed_menu},
 	{"deep parts", deep_parts},
 };
 
