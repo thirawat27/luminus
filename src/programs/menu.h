@@ -10,6 +10,8 @@ struct window;
 
 // The menu of a window, at this point.
 void menu_window(struct window *window, double x, double y);
+// The same when its program asks for it.
+void menu_for_program(struct window *window, double x, double y);
 
 // The same for the window that is used, or that for all else when there is none.
 void menu_do_window(struct server *server, uint32_t value);
