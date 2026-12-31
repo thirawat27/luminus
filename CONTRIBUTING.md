@@ -12,7 +12,7 @@ If both say that all is well, your change is ready to be looked at. [Building](d
 Open an issue. [Problems](docs/problems.md#tell-of-a-problem) says what should be in it. For a problem with security
 read [SECURITY.md](SECURITY.md) first.
 
-It also helps to tell that something works on your graphics card, touchpad or screen: only one real computer has been tried yet.
+It also helps to tell that something works on your graphics card, touchpad or screen: only one computer has been tried yet.
 [Try it on your computer](docs/hardware.md) says how to do that from a USB stick in 15 minutes.
 
 ## Change something
