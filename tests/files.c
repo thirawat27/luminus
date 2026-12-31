@@ -110,6 +110,16 @@ int main(int count, char *words[]) {
 	save("all/luminus/luminus.conf", "titles = no\ngap = 50\n");
 	CHECK(lies(program, red, 50, 50));
 	program_end(program);
+
+	// Whoever has no settings gets some. Variables with passwords may stand there one day, so nobody else can read them.
+	struct stat about;
+	snprintf(path, sizeof(path), "%s/new", folder);
+	CHECK(setenv("XDG_CONFIG_HOME", path, 1) == 0);
+	program_end(program_start_with(manager, ""));
+	CHECK(stat(path, &about) == 0 && (about.st_mode & 0777) == 0700);
+	snprintf(path, sizeof(path), "%s/new/luminus/luminus.conf", folder);
+	CHECK(stat(path, &about) == 0 && (about.st_mode & 0777) == 0600);
+
 	snprintf(path, sizeof(path), "rm -r %s", folder);
 	CHECK(system(path) == 0);
 	return EXIT_SUCCESS;

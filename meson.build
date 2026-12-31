@@ -5,7 +5,7 @@ project(
 	license: 'Apache-2.0',
 	license_files: 'LICENSE',
 	meson_version: '>=1.3',
-	default_options: ['c_std=c11', 'warning_level=2', 'werror=true', 'buildtype=debugoptimized'],
+	default_options: ['c_std=c11', 'warning_level=2', 'werror=true', 'buildtype=debugoptimized', 'b_pie=true'],
 )
 
 add_project_arguments(
@@ -19,6 +19,15 @@ add_project_arguments(
 	language: 'c',
 )
 
+# A mistake that somebody could use ends the program instead: see package/hard.sh. The memory checkers do more than that.
+compiler = meson.get_compiler('c')
+guards = compiler.get_supported_arguments('-fstack-protector-strong', '-fstack-clash-protection')
+add_project_arguments(guards, language: 'c')
+if get_option('optimization') not in ['plain', '0', 'g'] and get_option('b_sanitize') in ['none', []]
+	add_project_arguments('-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=3', language: 'c')
+endif
+add_project_link_arguments('-Wl,-z,relro', '-Wl,-z,now', language: 'c')
+
 wayland_server = dependency('wayland-server', version: '>=1.24')
 wayland_client = dependency('wayland-client', version: '>=1.24')
 wlroots = dependency('wlroots-0.20', version: ['>=0.20.3', '<0.21'])
@@ -26,7 +35,7 @@ pixman = dependency('pixman-1')
 open_gl = [dependency('egl'), dependency('gbm'), dependency('glesv2')]
 xkbcommon = dependency('xkbcommon')
 libinput = dependency('libinput', version: '>=1.28')
-math = meson.get_compiler('c').find_library('m')
+math = compiler.find_library('m')
 
 scenefx = dependency('scenefx-0.5')
 wayland_protocols = dependency('wayland-protocols', version: '>=1.47').get_variable('pkgdatadir')
@@ -327,3 +336,4 @@ endforeach
 
 # The pages have to say what the program does.
 test('documents', find_program('sh'), args: [files('tests/documents.sh'), wms['luminus-plain']], timeout: 120)
+test('report', find_program('sh'), args: [files('tests/report.sh'), wms['luminus-plain']])
