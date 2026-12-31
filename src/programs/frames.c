@@ -79,7 +79,7 @@ static void look(struct search *search, struct wlr_scene_node *node, int x, int 
 	search->place = box;
 }
 
-// Whether each dot of it has a strength of its own. The name of such a kind of picture begins with an A, or has one behind
+// Whether each dot of it may have a strength of its own. The name of such a kind of picture begins with an A, or has one behind
 // its colors, as in AR24 and RA24.
 static bool has_alpha(struct wlr_buffer *buffer) {
 	struct wlr_dmabuf_attributes card;
@@ -90,7 +90,7 @@ static bool has_alpha(struct wlr_buffer *buffer) {
 	} else if (wlr_buffer_get_shm(buffer, &memory)) {
 		kind = memory.format;
 	} else {
-		return false;
+		return true; // It was copied to the card and is gone, so only what the window says about it counts.
 	}
 	const char first = (char)(kind & 0xff), second = (char)(kind >> 8 & 0xff);
 	return first == 'A' || ((first == 'R' || first == 'B') && second == 'A');
