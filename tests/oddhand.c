@@ -1,13 +1,15 @@
 #define _GNU_SOURCE
-// What a broken or hostile program may do with fingers and with what it drags, and the window manager
-// goes on: oddhand <luminus>
+// What a broken or hostile program may do with fingers, with what it drags and with a keyboard of its own, and the
+// window manager goes on: oddhand <luminus>
 #include <linux/input-event-codes.h>
 #include <string.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 #include "finger.h"
 #include "luminus-trial-client.h"
 #include "program.h"
+#include "virtual-keyboard-unstable-v1-client.h"
 
 enum {
 	RED = 0xffff0000,
@@ -183,6 +185,16 @@ static void refused_drags(void) {
 	hand_press(odd.program, false);
 }
 
+// The file of its keymap has less in it than it says.
+static void short_keymap(void) {
+	const int file = memfd_create("keymap", MFD_CLOEXEC);
+	CHECK(file >= 0 && write(file, "xkb_keymap {", 12) == 12);
+	zwp_virtual_keyboard_v1_keymap(odd.program->keys, WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1, file, 1 << 20);
+	close(file);
+	wl_display_roundtrip(odd.program->display);
+	CHECK(wl_display_get_error(odd.program->display) != 0); // It is thrown out.
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -192,6 +204,7 @@ static const struct {
 	{"finger left behind", finger_left_behind},
 	{"same thing twice", same_thing_twice},
 	{"refused drags", refused_drags},
+	{"short keymap", short_keymap},
 };
 
 int main(int count, char *words[]) {
