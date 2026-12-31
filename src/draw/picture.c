@@ -25,6 +25,7 @@ struct picture {
 	struct wlr_backend backend;
 	struct wlr_output output;
 	unsigned watched; // how many look at it
+	struct wl_event_source *clock; // until it may be drawn again
 
 	struct wl_listener frame;
 	struct wl_listener renewed;
@@ -36,6 +37,8 @@ struct picture_event {
 	struct timespec when;
 };
 
+enum { EVERY = 16 }; // milliseconds from one picture to the next
+
 static void draw(struct picture *picture) {
 	const struct wlr_box *box = &picture->window->box;
 	if (box->width <= 0 || box->height <= 0) {
@@ -44,19 +47,26 @@ static void draw(struct picture *picture) {
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
 	wlr_output_state_set_enabled(&state, true);
-	bool other = !picture->output.enabled || picture->output.width != box->width || picture->output.height != box->height;
-	if (other) {
+	if (!picture->output.enabled || picture->output.width != box->width || picture->output.height != box->height) {
 		wlr_output_state_set_custom_mode(&state, box->width, box->height, 0);
 	}
-	if (!wlr_scene_output_build_state(picture->scene_output, &state, NULL)) {
+	if (!wlr_scene_output_build_state(picture->scene_output, &state, NULL) ||
+			!wlr_output_commit_state(&picture->output, &state)) {
 		wlr_log(WLR_ERROR, "Cannot take a picture of a window");
-	} else if (!other && (state.committed & WLR_OUTPUT_STATE_DAMAGE) != 0 && pixman_region32_empty(&state.damage)) {
-		// Nobody gets a picture without anything new. Handing it over would only keep the output busy, and what changes
-		// next would never be drawn.
-	} else if (!wlr_output_commit_state(&picture->output, &state)) {
-		wlr_log(WLR_ERROR, "Cannot take a picture of a window");
+	} else {
+		wl_event_source_timer_update(picture->clock, EVERY);
 	}
 	wlr_output_state_finish(&state);
+}
+
+// Like a screen it is ready for the next one after a while, whether or not somebody has fetched the last one. The window
+// may wait for that before it draws again, also for its place on a real screen.
+static int on_clock(void *data) {
+	struct picture *picture = data;
+	if (picture->output.frame_pending) {
+		wlr_output_send_frame(&picture->output);
+	}
+	return 0;
 }
 
 // So that the program goes on drawing, even when its window is not on any screen.
@@ -174,6 +184,7 @@ struct picture *picture_create(struct window *window) {
 	}
 	picture->window = window;
 	wlr_ext_image_capture_source_v1_init(&picture->source, &source_impl);
+	picture->clock = wl_event_loop_add_timer(server->loop, on_clock, picture);
 	wlr_backend_init(&picture->backend, &backend_impl);
 	picture->backend.buffer_caps = WLR_BUFFER_CAP_DMABUF | WLR_BUFFER_CAP_SHM;
 	wlr_output_init(&picture->output, &picture->backend, &output_impl, server->loop, NULL);
@@ -193,6 +204,7 @@ struct picture *picture_create(struct window *window) {
 }
 
 void picture_destroy(struct picture *picture) {
+	wl_event_source_remove(picture->clock);
 	wl_list_remove(&picture->renewed.link);
 	wl_list_remove(&picture->frame.link);
 	wlr_ext_image_capture_source_v1_finish(&picture->source);

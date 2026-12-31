@@ -25,7 +25,17 @@ if [ -e /dev/dri/renderD128 ]; then
 else
     echo "There is no graphics card, so this is luminus-plain."
 fi
+# What shares the screen says nothing of its own accord. Here it tells each step, for when a trial of it fails.
+if [ -f /usr/lib/xdg-desktop-portal-wlr ] && [ ! -e /usr/libexec/xdg-desktop-portal-wlr ]; then
+    mkdir -p /usr/libexec
+    printf '#!/bin/sh\nexec /usr/lib/xdg-desktop-portal-wlr -l TRACE "$@" >> ~/share.log 2>&1\n' \
+        > /usr/libexec/xdg-desktop-portal-wlr
+    chmod +x /usr/libexec/xdg-desktop-portal-wlr
+fi
+# Without a fixed threshold the C library keeps large blocks that Luminus has given back, such as pictures that a card
+# in software had there. Then the memory says nothing about what Luminus itself still holds.
 cat > /home/trial/begin <<EOF
+export MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
 $card
 export XDG_RUNTIME_DIR=/run/user/$own WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 LANG=C.UTF-8 LC_ALL=
 export XDG_CURRENT_DESKTOP=Luminus:wlroots MOZ_DISABLE_CONTENT_SANDBOX=1 PYTHONDONTWRITEBYTECODE=1

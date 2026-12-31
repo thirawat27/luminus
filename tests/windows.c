@@ -1,6 +1,7 @@
 // Opens, moves, resizes and closes windows as a person and as programs do: windows <luminus>
 #include <linux/input-event-codes.h>
 #include <string.h>
+#include <time.h>
 
 #include "program.h"
 #include "wlr-foreign-toplevel-management-unstable-v1-client.h"
@@ -195,6 +196,64 @@ static void is_shared(struct program *program) {
 		shot = film_get(film, 2000);
 		CHECK(shot != NULL && shot_dot(shot, 200, 150) == red->color);
 	}
+
+	// What it drew before somebody asked is there at once.
+	for (int turn = 0; turn < 4; turn++) {
+		red->color = turn % 2 == 0 ? BLUE : RED;
+		sheet_paint(red);
+		nanosleep(&(struct timespec){.tv_nsec = turn < 2 ? 0 : 50000000}, NULL);
+		program_settle(program);
+		film_ask(film);
+		shot = film_get(film, 2000);
+		CHECK(shot != NULL && shot_dot(shot, 200, 150) == red->color);
+	}
+	film_end(film);
+	sheet_close(red);
+}
+
+static bool drawn;
+
+static void on_drawn(void *data, struct wl_callback *callback, uint32_t when) {
+	drawn = true;
+	wl_callback_destroy(callback);
+}
+
+static const struct wl_callback_listener drawn_listener = {.done = on_drawn};
+
+// How many pictures it may draw in this many milliseconds, when it begins each one after the last was shown.
+static int count_drawn(struct program *program, struct sheet *sheet, int during) {
+	struct timespec start, now;
+	clock_gettime(CLOCK_MONOTONIC, &start);
+	int count = 0;
+	drawn = true;
+	do {
+		if (drawn) {
+			drawn = false;
+			count++;
+			wl_callback_add_listener(wl_surface_frame(sheet->surface), &drawn_listener, NULL);
+			sheet_paint(sheet);
+		}
+		CHECK(wl_display_roundtrip(program->display) >= 0);
+		nanosleep(&(struct timespec){.tv_nsec = 1000000}, NULL);
+		clock_gettime(CLOCK_MONOTONIC, &now);
+	} while ((now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000 < during);
+	return count;
+}
+
+// Somebody has its picture and asks for no new one: it goes on drawing all the same, but not faster than a screen.
+static void goes_on(struct program *program) {
+	struct sheet *red = window_open(program, 400, 300, RED, "Red");
+	struct zwlr_foreign_toplevel_handle_v1 *handle = program->last_handle;
+	struct film *film = film_start(program, program->last_name);
+	film_ask(film);
+	CHECK(film_get(film, 2000) != NULL);
+	for (int away = 0; away < 2; away++) {
+		int count = count_drawn(program, red, 500);
+		fprintf(stderr, "%s: %d pictures in half a second\n", away ? "put away" : "on the screen", count);
+		CHECK(count >= 10 && count <= 60);
+		zwlr_foreign_toplevel_handle_v1_set_minimized(handle);
+		program_settle(program);
+	}
 	film_end(film);
 	sheet_close(red);
 }
@@ -270,6 +329,7 @@ int main(int count, char *words[]) {
 	filled(program);
 	put_away(program);
 	is_shared(program);
+	goes_on(program);
 	dialogs_go_along(program);
 	keyboard_of_layers(program);
 	// A program that ends without closing anything.
