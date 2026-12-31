@@ -20,13 +20,37 @@ lines still work.
 
 ## Install
 
-For now you have to [build it](docs/building.md). Then choose "Luminus" at the login screen, or type `luminus` in a
-console.
+On Debian 13, Ubuntu 26.04, Fedora 45 and Arch, with a processor of the kind x86_64, this is all of it:
+
+```sh
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh
+```
+
+**It works only once there is a release**, and there is none yet. For now you have to [build it](docs/building.md).
+
+It takes the right package, checks its SHA256 sum, and installs it together with a terminal and a launcher. Then choose
+"Luminus" at the login screen, or type `luminus` in a console. The same line brings Luminus up to date later. This one
+takes it away again, and leaves your settings:
+
+```sh
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --remove
+```
+
+To look at the script before it does anything:
+
+```sh
+curl -fsSLO https://github.com/thirawat27/luminus/releases/latest/download/install.sh
+less install.sh
+sh install.sh
+```
+
+[Installing](docs/install.md) has the way by hand, without `curl`, for a version before the first one such as
+1.0.0-alpha.0, and back to an older one.
 
 ## The first five minutes
 
 1. Press **Super+Enter** for a terminal. It opens the first one that you have, such as `foot` or `kitty`.
-2. Tap **Super** alone for a list of all programs. This needs a launcher, such as `fuzzel` or `wofi`.
+2. Tap **Super** alone for a list of all programs. This needs a launcher. `fuzzel` comes along with the installation.
 3. Press **Super+Left** and **Super+Right** to put windows side by side, and **Super+Up** to fill the screen.
 4. Press **Super+T**. Now the windows arrange themselves. Press it again for the next way.
 5. Open `~/.config/luminus/luminus.conf`. Luminus has written it for you, with every setting and every key in it. Take
@@ -63,6 +87,7 @@ Titles have buttons and no text, and there are no menus, unless [another program
 
 **To use it**
 
+- [Installing](docs/install.md), bringing it up to date, and removing it
 - [Getting started](docs/start.md)
 - [Settings](docs/settings.md): each one
 - [Keys and actions](docs/keys.md): each one
