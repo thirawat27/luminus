@@ -29,7 +29,9 @@
 #include "input/gesture.h"
 #include "input/hold.h"
 #include "input/keyboard.h"
+#include "input/pen.h"
 #include "input/pointer.h"
+#include "input/tablet.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
 #include "programs/idle.h"
@@ -121,6 +123,12 @@ static void add_input(struct server *server, struct wlr_input_device *device) {
 		// Where a program knows nothing of fingers they do what a mouse does.
 		devices_add(server, device);
 		can |= WL_SEAT_CAPABILITY_TOUCH | WL_SEAT_CAPABILITY_POINTER;
+	} else if (device->type == WLR_INPUT_DEVICE_TABLET) {
+		devices_add(server, device);
+		tablets_add(device);
+		can |= WL_SEAT_CAPABILITY_POINTER; // The same goes for pens.
+	} else if (device->type == WLR_INPUT_DEVICE_TABLET_PAD) {
+		tablets_add_pad(device);
 	}
 	wlr_seat_set_capabilities(server->seat, can);
 }
@@ -223,6 +231,8 @@ static bool start(struct server *server, const char *config) {
 	pointer_start(server);
 	hold_start(server);
 	claims_start(server);
+	tablets_start(server);
+	pens_start(server);
 	zoom_start(server);
 	follow_start(server);
 	touch_start(server);
@@ -328,6 +338,8 @@ static void finish(struct server *server) {
 	touch_finish(server);
 	follow_finish(server);
 	zoom_finish(server);
+	pens_finish(server);
+	tablets_finish(server);
 	claims_finish(server);
 	hold_finish(server);
 	pointer_finish(server);

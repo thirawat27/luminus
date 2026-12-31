@@ -207,8 +207,7 @@ void pointer_start(struct server *server) {
 	pointer->server = server;
 	pointer->cursor = server->cursor;
 
-	struct wlr_cursor_shape_manager_v1 *shapes = wlr_cursor_shape_manager_v1_create(server->display, 1);
-	listen(&shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
+	listen(&server->shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
 	listen(&pointer->cursor->events.motion, &pointer->motion, on_motion);
 	listen(&pointer->cursor->events.motion_absolute, &pointer->motion_absolute, on_motion_absolute);
 	listen(&pointer->cursor->events.button, &pointer->button, on_button);

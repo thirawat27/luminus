@@ -10,7 +10,7 @@
     from here. For mice and keyboards there are protocols that others know as well. In a session nobody ever sees this.
   </description>
 
-  <interface name="luminus_trial_v1" version="1">
+  <interface name="luminus_trial_v1" version="2">
     <description summary="a touchscreen, a touchpad and a pen">
       They are plugged in when somebody binds this. Places are points of all screens together.
     </description>
@@ -80,6 +80,25 @@
     <request name="pen_button">
       <arg name="button" type="uint" summary="as in linux/input-event-codes.h"/>
       <arg name="down" type="uint"/>
+    </request>
+
+    <request name="pen_lean" since="2">
+      <description summary="the pen is held at another angle, in degrees"/>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+    </request>
+    <request name="tablet_button" since="2">
+      <description summary="one of the 4 buttons on the tablet itself"/>
+      <arg name="button" type="uint" summary="counted from 0"/>
+      <arg name="down" type="uint"/>
+      <arg name="mode" type="uint" summary="0 or 1, as a light on it shows"/>
+    </request>
+    <request name="tablet_ring" since="2">
+      <description summary="a finger is on the ring of the tablet"/>
+      <arg name="angle" type="fixed" summary="in degrees, or less than 0 when it leaves"/>
+    </request>
+    <request name="tablet_out" since="2">
+      <description summary="the tablet is pulled out, with the pen and the buttons"/>
     </request>
   </interface>
 </protocol>

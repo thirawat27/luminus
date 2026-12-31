@@ -78,9 +78,11 @@ sources = files(
 	'src/input/grab.c',
 	'src/input/hold.c',
 	'src/input/keyboard.c',
+	'src/input/pen.c',
 	'src/input/point.c',
 	'src/input/pointer.c',
 	'src/input/press.c',
+	'src/input/tablet.c',
 	'src/input/touch.c',
 	'src/input/wheel.c',
 	'src/main.c',
@@ -187,7 +189,9 @@ protocols = {
 	'ext-image-copy-capture-v1': wayland_protocols / 'staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml',
 	'pointer-constraints-unstable-v1': wayland_protocols / 'unstable/pointer-constraints/pointer-constraints-unstable-v1.xml',
 	'pointer-gestures-unstable-v1': wayland_protocols / 'unstable/pointer-gestures/pointer-gestures-unstable-v1.xml',
+	'cursor-shape-v1': wayland_protocols / 'staging/cursor-shape/cursor-shape-v1.xml',
 	'relative-pointer-unstable-v1': wayland_protocols / 'unstable/relative-pointer/relative-pointer-unstable-v1.xml',
+	'tablet-unstable-v2': wayland_protocols / 'unstable/tablet/tablet-unstable-v2.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
@@ -216,13 +220,14 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'choice', 'claim', 'config', 'deeds', 'desktop', 'drag', 'effects', 'hold', 'idle', 'lock', 'long', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'choice', 'claim', 'config', 'deeds', 'desktop', 'drag', 'effects', 'hold', 'idle', 'lock', 'long', 'pen', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
 		'tests/camera.c',
 		'tests/finger.c',
 		'tests/holder.c',
+		'tests/painter.c',
 		'tests/program.c',
 		'tests/told.c',
 		test_code,

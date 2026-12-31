@@ -65,6 +65,7 @@ struct server {
 	bool locked; // the screens: see lock.h
 
 	struct wlr_cursor *cursor;
+	struct wlr_cursor_shape_manager_v1 *shapes; // through which programs ask for one by its name
 	struct pointer *pointer;
 	int title_height; // of the windows whose title we draw, or 0 while nobody draws any
 

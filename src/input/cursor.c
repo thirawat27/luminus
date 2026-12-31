@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_cursor.h>
+#include <wlr/types/wlr_cursor_shape_v1.h>
 #include <wlr/types/wlr_xcursor_manager.h>
 
 #include "base/server.h"
@@ -37,6 +38,10 @@ static void on_settings_change(struct wl_listener *listener, void *data) {
 
 void cursor_start(struct server *server) {
 	server->cursor = wlr_cursor_create();
+	server->shapes = wlr_cursor_shape_manager_v1_create(server->display, 1);
+	if (server->cursor == NULL || server->shapes == NULL) {
+		abort(); // At the start, when nothing is lost.
+	}
 	wlr_cursor_attach_output_layout(server->cursor, server->layout);
 	shapes = load();
 	owner = server;
