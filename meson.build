@@ -257,6 +257,7 @@ protocols = {
 	'wlr-layer-shell-unstable-v1': files(protocol / 'wlr-layer-shell-unstable-v1.xml'),
 	'wlr-output-management-unstable-v1': files(protocol / 'wlr-output-management-unstable-v1.xml'),
 	'wlr-output-power-management-unstable-v1': power,
+	'wlr-screencopy-unstable-v1': files(protocol / 'wlr-screencopy-unstable-v1.xml'),
 	'wlr-virtual-pointer-unstable-v1': files(protocol / 'wlr-virtual-pointer-unstable-v1.xml'),
 }
 foreach name, file : protocols
@@ -286,7 +287,6 @@ seldom = {
 	'xdg-foreign-unstable-v2': wayland_protocols / 'unstable/xdg-foreign/xdg-foreign-unstable-v2.xml',
 	'xdg-output-unstable-v1': wayland_protocols / 'unstable/xdg-output/xdg-output-unstable-v1.xml',
 	'wlr-data-control-unstable-v1': files(protocol / 'wlr-data-control-unstable-v1.xml'),
-	'wlr-screencopy-unstable-v1': files(protocol / 'wlr-screencopy-unstable-v1.xml'),
 }
 seldom_code = []
 foreach name, file : seldom

@@ -9,6 +9,7 @@
 #include "viewporter-client.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
 #include "wlr-output-management-unstable-v1-client.h"
+#include "wlr-screencopy-unstable-v1-client.h"
 #include "xdg-decoration-unstable-v1-client.h"
 #include "xdg-shell-client.h"
 
@@ -25,6 +26,7 @@ static struct {
 	struct wl_subcompositor *parts;
 	struct wp_viewporter *views;
 	struct zwlr_output_manager_v1 *screens;
+	struct zwlr_screencopy_manager_v1 *pictures;
 	struct zwlr_output_head_v1 *heads[4];
 	int count;
 	uint32_t serial;
@@ -55,6 +57,8 @@ static void on_global(void *data, struct wl_registry *registry, uint32_t name, c
 		odd.parts = wl_registry_bind(registry, name, &wl_subcompositor_interface, 1);
 	} else if (strcmp(interface, wp_viewporter_interface.name) == 0) {
 		odd.views = wl_registry_bind(registry, name, &wp_viewporter_interface, 1);
+	} else if (strcmp(interface, zwlr_screencopy_manager_v1_interface.name) == 0) {
+		odd.pictures = wl_registry_bind(registry, name, &zwlr_screencopy_manager_v1_interface, 1);
 	} else if (strcmp(interface, zwlr_output_manager_v1_interface.name) == 0) {
 		odd.screens = wl_registry_bind(registry, name, &zwlr_output_manager_v1_interface, 1);
 		zwlr_output_manager_v1_add_listener(odd.screens, &screens_listener, NULL);
@@ -356,6 +360,34 @@ static void small_screen(void) {
 	xdg_toplevel_set_maximized(window.toplevel);
 }
 
+static void on_picture(void *data, struct zwlr_screencopy_frame_v1 *frame, uint32_t format, uint32_t width,
+		uint32_t height, uint32_t stride) {
+	applied = true;
+}
+static void on_flags(void *data, struct zwlr_screencopy_frame_v1 *frame, uint32_t flags) {
+}
+static void on_ready(void *data, struct zwlr_screencopy_frame_v1 *frame, uint32_t high, uint32_t low, uint32_t rest) {
+}
+static void on_no_picture(void *data, struct zwlr_screencopy_frame_v1 *frame) {
+	refused = true;
+}
+static const struct zwlr_screencopy_frame_v1_listener picture_listener = {
+	.buffer = on_picture,
+	.flags = on_flags,
+	.ready = on_ready,
+	.failed = on_no_picture,
+};
+
+// Where the part ends is more than a number can say, and looked as if it was on the screen.
+static void far_picture(void) {
+	CHECK(odd.pictures != NULL);
+	applied = refused = false;
+	zwlr_screencopy_frame_v1_add_listener(zwlr_screencopy_manager_v1_capture_output_region(odd.pictures, 0,
+		odd.program->output, HUGE_SIZE - 10, 0, 100, 100), &picture_listener, NULL);
+	settle();
+	CHECK(refused && !applied);
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -370,6 +402,7 @@ static const struct {
 	{"greedy layer", greedy_layer},
 	{"far screens", far_screens},
 	{"small screen", small_screen},
+	{"far picture", far_picture},
 	{"deep menus", deep_menus},
 	{"early menu", early_menu},
 	{"deep parts", deep_parts},
