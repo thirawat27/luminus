@@ -146,6 +146,29 @@ static void finger_left_behind(void) {
 	drag_with_finger(NULL);
 }
 
+static void drag_with_hand(struct wl_data_source *source) {
+	hand_move(odd.program, 640, 360);
+	hand_press(odd.program, true);
+	wl_data_device_start_drag(odd.device, source, odd.red->surface, NULL, odd.program->serial);
+	hand_move(odd.program, 650, 370);
+}
+
+// What was dropped stays with the program, and it drags it once more.
+static void same_thing_twice(void) {
+	struct wl_data_source *source = carry();
+	drag_with_hand(source);
+	CHECK(odd.offer != NULL);
+	wl_data_offer_accept(odd.offer, odd.serial, type);
+	wl_data_offer_set_actions(odd.offer, WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY,
+		WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY);
+	program_settle(odd.program);
+	hand_press(odd.program, false);
+	CHECK(odd.dropped && !odd.cancelled);
+	drag_with_hand(source);
+	hand_move(odd.program, 5, 5);
+	hand_press(odd.program, false);
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -153,6 +176,7 @@ static const struct {
 	{"finger with nothing", finger_with_nothing},
 	{"lost finger", lost_finger},
 	{"finger left behind", finger_left_behind},
+	{"same thing twice", same_thing_twice},
 };
 
 int main(int count, char *words[]) {

@@ -1,0 +1,31 @@
+data-device: keep the source when it is dragged a second time
+
+After a drop the source stays, and a client may start another drag with it.
+The previous source was then destroyed, although it was the same one. This
+freed the drag that had just begun, while the seat went on using it.
+---
+--- a/types/data_device/wlr_drag.c
++++ b/types/data_device/wlr_drag.c
+@@ -527,12 +527,16 @@
+ 	seat->drag_serial = serial;
+ 
+ 	// We need to destroy the previous source, because listeners only expect one
+-	// active drag source at a time.
+-	wlr_data_source_destroy(seat->drag_source);
+-	seat->drag_source = drag->source;
+-	if (drag->source != NULL) {
+-		seat->drag_source_destroy.notify = seat_handle_drag_source_destroy;
+-		wl_signal_add(&drag->source->events.destroy, &seat->drag_source_destroy);
++	// active drag source at a time. A client may use the same one again, and
++	// then destroying it would free this drag.
++	if (seat->drag_source != drag->source) {
++		wlr_data_source_destroy(seat->drag_source);
++		seat->drag_source = drag->source;
++		if (drag->source != NULL) {
++			seat->drag_source_destroy.notify = seat_handle_drag_source_destroy;
++			wl_signal_add(&drag->source->events.destroy,
++				&seat->drag_source_destroy);
++		}
+ 	}
+ 
+ 	wl_signal_emit_mutable(&seat->events.start_drag, drag);
