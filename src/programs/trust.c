@@ -118,7 +118,8 @@ static bool keep(struct wl_list *list, struct wl_client *client) {
 	return true;
 }
 
-// The session of the program that has just come, or -1 when that is gone already: then its number may be that of another one.
+// The session of the program that has just come, or -1 when that is gone already: then its number may be that of
+// another one.
 static pid_t session_of(struct wl_client *client) {
 	pid_t number;
 	int program = -1;
@@ -146,7 +147,8 @@ static bool is_started_as_trusted(struct wl_client *client) {
 	return false;
 }
 
-// Nobody asks again later. The program may have ended by then and left its connection to another one, and its number too.
+// Nobody asks again later. The program may have ended by then and left its connection to another one, and its number
+// too.
 static void on_created(struct wl_listener *listener, void *data) {
 	if (is_started_as_trusted(data)) {
 		keep(&parts.started, data);

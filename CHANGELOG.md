@@ -66,6 +66,11 @@ These have changed since the first code. Only names of files are others, and not
   stood still now comes when it changes.
 - Whoever begins to take pictures with `ext-image-copy-capture` gets some without a change in the first 3 seconds.
 - While the screens are locked, no program gets a new picture of a window, also a trusted one.
+- Whether a program is trusted is decided once, when it connects.
+- `package/patches` has two new patches for wlroots. Without them any program with a window can end Luminus or hold it
+  up. A program that puts more than 64 menus or parts of a window into each other is thrown out.
+- Titles and names of programs in the lists of windows have at most 512 bytes. A bar that would leave less than 100
+  points of a screen to windows is shown, but keeps no place.
 - `SIGHUP` reads the settings again. Before, it ended Luminus. Without a file of settings nothing happens.
 - `wp_tearing_control_manager_v1` is new for all programs, once the setting `tearing` is `fullscreen`. Each screen in
   `luminus get screens` has `adaptive` and `tearing`.

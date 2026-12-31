@@ -23,6 +23,7 @@ Until the first release only the newest code is looked after.
 - While the screens are locked nothing else is seen, clicked or typed into, also if the program that locked them
   crashes. Those with whom you share a window see its last picture until you unlock them.
 - Only programs that a desktop has started through its own socket see `luminus-shell`.
+- No program can end Luminus with what it sends, such as impossible sizes or thousands of menus in each other.
 - Only programs of the same person can use `luminus do`, `get` and `watch`. The socket is closed for all others.
 
 If one of these is not so, it is a problem with security.
@@ -38,4 +39,5 @@ If one of these is not so, it is a problem with security.
   the screens.
 - Every program of yours can use `luminus do run`, so it can start others. It could do that without Luminus as well.
   Programs in a sandbox reach the socket only if the sandbox lets them.
+- A program can still use much memory and time of the computer, for example with thousands of windows.
 - `--trust-all` takes all of this protection away. It is only for tests.

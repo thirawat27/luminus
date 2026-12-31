@@ -87,8 +87,8 @@ static struct view look(struct wl_display *display) {
 }
 
 static int look_and_tell(const char *path, bool leaves) {
-	// Then a child goes its own way once it has come. What it may do was said by then: its number means nothing later, when
-	// it may be that of another program.
+	// Then a child goes its own way once it has come. What it may do was said by then: its number means nothing later,
+	// when it may be that of another program.
 	const pid_t child = leaves ? fork() : 0;
 	if (child != 0) {
 		CHECK(child > 0 && waitpid(child, NULL, 0) == child);

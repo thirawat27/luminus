@@ -61,7 +61,8 @@ static size_t letter(const unsigned char *at) {
 	return too_long || no_letter ? 0 : length;
 }
 
-// Whether it is one of the signs from U+0080 to U+009F, which some terminals take for orders as they do with those below 32.
+// Whether it is one of the signs from U+0080 to U+009F. Some terminals take them for orders, as they do with those
+// below 32.
 static bool is_order(const char *at, size_t length) {
 	return length == 2 && (unsigned char)at[0] == 0xc2 && (unsigned char)at[1] < 0xa0;
 }

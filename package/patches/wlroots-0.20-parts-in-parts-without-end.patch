@@ -1,0 +1,59 @@
+subcompositor: limit how many sub-surfaces lie in each other
+
+A client could hold up all others with a chain of thousands of them.
+---
+--- a/types/wlr_subcompositor.c
++++ b/types/wlr_subcompositor.c
+@@ -9,6 +9,7 @@
+ // Note: wl_subsurface becomes inert on parent surface destroy
+ 
+ #define SUBCOMPOSITOR_VERSION 1
++#define SUBSURFACE_DEPTH_MAX 64
+ 
+ static bool subsurface_is_synchronized(struct wlr_subsurface *subsurface) {
+ 	while (subsurface != NULL) {
+@@ -305,6 +306,22 @@
+ 	wl_resource_destroy(resource);
+ }
+ 
++// How many sub-surfaces lie in each other below this surface. Trees never get
++// deeper than SUBSURFACE_DEPTH_MAX, and neither does this.
++static int subsurface_tree_height(struct wlr_surface *surface) {
++	int height = 0;
++	struct wlr_subsurface *child;
++	wl_list_for_each(child, &surface->pending.subsurfaces_below, pending.link) {
++		int below = 1 + subsurface_tree_height(child->surface);
++		height = below > height ? below : height;
++	}
++	wl_list_for_each(child, &surface->pending.subsurfaces_above, pending.link) {
++		int below = 1 + subsurface_tree_height(child->surface);
++		height = below > height ? below : height;
++	}
++	return height;
++}
++
+ static void subcompositor_handle_get_subsurface(struct wl_client *client,
+ 		struct wl_resource *resource, uint32_t id,
+ 		struct wl_resource *surface_resource,
+@@ -332,6 +349,21 @@
+ 		free(subsurface);
+ 		return;
+ 	}
++
++	// Every commit goes through the whole tree, and a chain of thousands would
++	// hold all other clients up.
++	int depth = 1 + subsurface_tree_height(surface);
++	struct wlr_subsurface *ancestor;
++	for (struct wlr_surface *above = parent; depth <= SUBSURFACE_DEPTH_MAX &&
++			(ancestor = wlr_subsurface_try_from_wlr_surface(above)) != NULL; above = ancestor->parent) {
++		depth++;
++	}
++	if (depth > SUBSURFACE_DEPTH_MAX) {
++		wl_resource_post_error(resource, WL_SUBCOMPOSITOR_ERROR_BAD_PARENT,
++			"no more than %d sub-surfaces in each other", SUBSURFACE_DEPTH_MAX);
++		free(subsurface);
++		return;
++	}
+ 
+ 	if (!wlr_surface_synced_init(&subsurface->parent_synced, parent, &surface_synced_impl,
+ 			&subsurface->pending, &subsurface->current)) {

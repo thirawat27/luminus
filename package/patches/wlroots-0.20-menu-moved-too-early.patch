@@ -1,0 +1,21 @@
+xdg-popup: allow to reposition a popup before its first commit
+
+A client that asked for it ended the compositor, with the assertion in
+wlr_xdg_surface_schedule_configure().
+---
+--- a/types/xdg_shell/wlr_xdg_popup.c
++++ b/types/xdg_shell/wlr_xdg_popup.c
+@@ -337,6 +337,13 @@
+ 	popup->scheduled.fields |= WLR_XDG_POPUP_CONFIGURE_REPOSITION_TOKEN;
+ 	popup->scheduled.reposition_token = token;
+ 
++	// The first configure event brings all of this along. Before the first
++	// commit nothing may be sent, and wlr_xdg_surface_schedule_configure()
++	// would end the compositor.
++	if (!popup->base->initialized) {
++		return;
++	}
++
+ 	wlr_xdg_surface_schedule_configure(popup->base);
+ 
+ 	wl_signal_emit_mutable(&popup->events.reposition, NULL);

@@ -230,6 +230,37 @@ static void deep_menus(void) {
 	CHECK(wl_display_get_error(odd.program->display) != 0); // It is thrown out.
 }
 
+// A menu that is moved before it was ever there.
+static void early_menu(void) {
+	struct odd_window window = open();
+	struct xdg_popup *menu;
+	open_menu(window.xdg, place(10, 10, 0), &menu);
+	xdg_popup_reposition(menu, place(20, 20, 0), 1);
+}
+
+// Parts of a window in each other, without an end.
+static void deep_parts(void) {
+	struct odd_window window = open();
+	uint32_t *dots;
+	struct wl_buffer *buffer = program_buffer(odd.program, 64, 64, WL_SHM_FORMAT_ARGB8888, &dots);
+	struct wl_surface *parent = window.surface;
+	for (int depth = 0; depth < 200 && wl_display_get_error(odd.program->display) == 0; depth++) {
+		struct wl_surface *part = wl_compositor_create_surface(odd.program->compositor);
+		wl_subcompositor_get_subsurface(odd.parts, part, parent);
+		wl_surface_attach(part, buffer, 0, 0);
+		wl_surface_commit(part);
+		if (parent != window.surface) {
+			wl_surface_commit(parent);
+		}
+		parent = part;
+		if (depth % 100 == 0) {
+			wl_display_roundtrip(odd.program->display);
+		}
+	}
+	wl_display_roundtrip(odd.program->display);
+	CHECK(wl_display_get_error(odd.program->display) != 0); // It is thrown out.
+}
+
 // Layers
 
 static void on_layer_configure(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t serial, uint32_t width,
@@ -299,6 +330,8 @@ static const struct {
 	{"greedy layer", greedy_layer},
 	{"far screens", far_screens},
 	{"deep menus", deep_menus},
+	{"early menu", early_menu},
+	{"deep parts", deep_parts},
 };
 
 int main(int count, char *words[]) {

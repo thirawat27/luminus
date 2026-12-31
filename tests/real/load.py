@@ -152,7 +152,8 @@ def own_memory(number):
     most = sorted(parts.items(), key=lambda part: -part[1])[:6]
     print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
     # A picture of the whole screen is one large piece, and so it is seen how many of them there are.
-    print("   large pieces: " + ", ".join(f"{size / (1 << 20):.1f}" for size in sorted(pieces, reverse=True)), flush=True)
+    sizes = [f"{size / (1 << 20):.1f}" for size in sorted(pieces, reverse=True)]
+    print("   large pieces: " + ", ".join(sizes), flush=True)
     return sum(parts.values())
 
 
