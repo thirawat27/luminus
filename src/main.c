@@ -21,6 +21,7 @@
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/effects.h"
+#include "input/claim.h"
 #include "input/corner.h"
 #include "input/cursor.h"
 #include "input/device.h"
@@ -221,6 +222,7 @@ static bool start(struct server *server, const char *config) {
 	devices_start(server);
 	pointer_start(server);
 	hold_start(server);
+	claims_start(server);
 	zoom_start(server);
 	follow_start(server);
 	touch_start(server);
@@ -326,6 +328,7 @@ static void finish(struct server *server) {
 	touch_finish(server);
 	follow_finish(server);
 	zoom_finish(server);
+	claims_finish(server);
 	hold_finish(server);
 	pointer_finish(server);
 	devices_finish(server);

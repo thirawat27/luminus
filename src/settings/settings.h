@@ -29,6 +29,7 @@ struct settings {
 	char *layouts, *variants, *layout_options; // as XKB names them, or empty for those of the system
 	int repeat_rate, repeat_delay;
 	bool num_lock;
+	bool programs_take_keys; // see claim.h
 
 	// Mice and touchpads
 	int mouse_speed, touchpad_speed; // from -100 to 100

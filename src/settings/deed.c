@@ -7,6 +7,7 @@
 
 #include "base/server.h"
 #include "input/below.h"
+#include "input/claim.h"
 #include "input/cursor.h"
 #include "input/wheel.h"
 #include "programs/desktop.h"
@@ -222,7 +223,10 @@ void deed_choosable(struct server *server, uint32_t change) {
 void deed_all_keys(struct server *server, uint32_t change) {
 	struct window *window = window_meant(server);
 	if (window != NULL) {
-		window->takes_keys = changed(window->takes_keys, change);
+		// What a person said last counts, and not what the program wants.
+		window->takes_keys = changed(window_has_all_keys(window), change);
+		window->keeps_no_keys = !window->takes_keys;
+		claims_look();
 	}
 }
 

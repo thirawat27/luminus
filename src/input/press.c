@@ -90,7 +90,7 @@ static int name_of(uint32_t button) {
 // given all of them.
 static bool is_free(const struct server *server) {
 	return server->holder == NULL && !server->locked && !grab_is_on() &&
-		(server->active == NULL || !server->active->takes_keys);
+		(server->active == NULL || !window_has_all_keys(server->active));
 }
 
 bool press(struct server *server, uint32_t button, uint32_t time) {

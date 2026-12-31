@@ -189,7 +189,7 @@ const struct action table[] = {
 	{"choosable", .turns = deed_choosable, .help = "Let Alt+Tab come to the window, or not"},
 	{"all-keys", .turns = deed_all_keys,
 		.help = "Give all keys and buttons to the window, such as one with another computer in it, except for the key of "
-			"this"},
+			"this and Super+Escape"},
 	{"pointer hide", .does = deed_hide_pointer, .help = "Hide the pointer until it moves"},
 	{"pointer scroll", .turns = deed_wheel, .help = "Let the mouse scroll in place of moving the pointer, or not"},
 	{"pointer", .says = bounds_point, .can_say = bounds_can_point,

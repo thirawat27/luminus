@@ -59,6 +59,8 @@ static const struct row {
 		"After how many milliseconds that begins"},
 	{"keyboard numbers", TYPE_YES, offsetof(struct settings, num_lock), "no", 0, 0, {0},
 		"Whether the keys on the right of a keyboard write numbers from the beginning"},
+	{"programs take keys", TYPE_YES, offsetof(struct settings, programs_take_keys), "yes", 0, 0, {0},
+		"Whether a program with another computer in it may have all keys while it is used. Super+Escape takes them back"},
 	{"mouse speed", TYPE_NUMBER, offsetof(struct settings, mouse_speed), "0", -100, 100, {0}, "From -100 to 100"},
 	{"mouse even", TYPE_YES, offsetof(struct settings, mouse_even), "no", 0, 0, {0},
 		"Whether the pointer goes the same way however fast the hand is, which some like for games"},

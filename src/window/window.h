@@ -103,7 +103,9 @@ struct window {
 	bool deaf; // to its program, which wants to be used or to be somewhere else
 	bool unlisted; // bars do not hear of it
 	bool passed_over; // by Alt+Tab
-	bool takes_keys; // also those that belong to the window manager
+	bool takes_keys; // a person has given it all keys, also those that belong to the window manager
+	bool asks_keys; // its program wants them, and may: see claim.h
+	bool keeps_no_keys; // a person has taken them back, whatever its program wants
 	struct frame *frame; // or NULL
 
 	struct {
@@ -146,6 +148,9 @@ bool window_can_resize(const struct window *window);
 bool window_can_roll(const struct window *window);
 // Whether only its title is seen now. One without a title, or that fills something, is always seen as a whole.
 bool window_is_rolled(const struct window *window);
+
+// Whether the keys of the window manager go to it as well while it is used.
+bool window_has_all_keys(const struct window *window);
 
 // What the frame takes around the window.
 struct margins {

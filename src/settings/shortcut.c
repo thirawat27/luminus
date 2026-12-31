@@ -9,6 +9,7 @@
 #include "base/server.h"
 #include "base/words.h"
 #include "settings/action.h"
+#include "settings/deed.h"
 #include "settings/keys.h"
 #include "window/adjust.h"
 #include "window/choice.h"
@@ -219,9 +220,9 @@ bool shortcut_repeats(uint32_t key) {
 	return goes_on || (is_step && (choice_is_open() || adjust_is_on()));
 }
 
-// Somebody has given all keys to the window that is used, except for the one that takes them back.
+// The window that is used has all keys, except for the one that takes them back.
 static bool belongs_to_window(const struct server *server, const struct shortcut *shortcut) {
-	return server->active != NULL && server->active->takes_keys && !orders_give_keys_back(shortcut->orders);
+	return server->active != NULL && window_has_all_keys(server->active) && !orders_give_keys_back(shortcut->orders);
 }
 
 bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t key) {
@@ -238,6 +239,12 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 	const xkb_keysym_t sign = keys_sign(keyboard->keymap, code, layout);
 	if (plain == XKB_KEY_Super_L || plain == XKB_KEY_Super_R) {
 		return false; // This is for shortcut_tap.
+	}
+	// Always the same way out, whatever the settings say about this key.
+	const struct window *window = server->active;
+	if (plain == XKB_KEY_Escape && modifiers == SUPER && window != NULL && (window->takes_keys || window->asks_keys)) {
+		deed_all_keys(server, CHANGE_OTHER);
+		return true;
 	}
 	const struct shortcut *shortcut = find(modifiers, sign);
 	// Where the key has no Latin letter, as in Thai, it counts as the one at this place of an English keyboard. The same

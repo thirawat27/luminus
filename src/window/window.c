@@ -144,6 +144,10 @@ bool window_is_rolled(const struct window *window) {
 	return window->rolled && window_can_roll(window);
 }
 
+bool window_has_all_keys(const struct window *window) {
+	return window->takes_keys || (window->asks_keys && !window->keeps_no_keys);
+}
+
 struct margins window_margins(const struct window *window) {
 	int height = window->server->title_height;
 	if (!window_is_titled(window) || window->fullscreen || height == 0) {
