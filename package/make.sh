@@ -26,6 +26,7 @@ find "$root/usr/share/man" -type f -exec gzip -9n {} +
 # Only what a program loads. The links without a number are there to build with, but some libraries have no number.
 find $own/lib -maxdepth 1 \( -name 'lib*.so.*' -o -type f -name 'lib*.so' \) -exec cp -P {} "$root$own/lib/" \;
 find "$root$own" "$root/usr/bin" -type f -exec strip --strip-unneeded {} +
+find "$root$own" "$root/usr/bin" -type f -exec sh "$here/hard.sh" {} +
 
 # A version before the first one, such as 1.0.0-alpha.0, comes before 1.0.0.
 number=$(echo "$version" | sed 's/-/~/')

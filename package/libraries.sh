@@ -36,6 +36,7 @@ license_of_code() {
         }'
 }
 
+guard="-fstack-protector-strong -fstack-clash-protection -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 grep -v '^#' "$from/libraries" > "$work/list"
@@ -58,11 +59,11 @@ while read -r name enough version _ address sum options; do
     for patch in "$from/patches/$name"-*.patch; do
         [ ! -e "$patch" ] || patch --directory="$work/$name" --strip=1 --forward --fuzz=0 --input="$patch"
     done
-    # The options are words without spaces.
+    # The options are words without spaces. What stands behind `c_args` is what meson.build says for Luminus.
     # shellcheck disable=SC2086
     (cd "$work/$name" &&
         meson setup build --prefix=$place --libdir=lib --buildtype=release --wrap-mode=nofallback -Dwerror=false \
-            -Dc_link_args=-Wl,-rpath,$place/lib $options &&
+            -Dc_args="$guard" -Dc_link_args="-Wl,-rpath,$place/lib -Wl,-z,relro -Wl,-z,now" $options &&
         ninja -C build install) > "$work/log" 2>&1 < /dev/null || { tail -n 60 "$work/log" >&2; exit 1; }
     mkdir -p "$place/licenses/$name"
     for license in LICENSE COPYING; do
