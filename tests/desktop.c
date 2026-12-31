@@ -235,7 +235,7 @@ static void menus(struct program *program, const struct known *red, const struct
 	CHECK(all.asked[0] == '\0');
 	keys_press(program, SUPER, KEY_4, 0);
 	keys_alt(program, KEY_SPACE);
-	CHECK(all.menu == NULL && strcmp(all.asked, "menu") == 0);
+	CHECK(all.menu == NULL && strcmp(all.asked, "menu desktop") == 0);
 	keys_press(program, SUPER, KEY_1, 0);
 }
 

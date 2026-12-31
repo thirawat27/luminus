@@ -106,7 +106,7 @@ void pointer_button(struct server *server, uint32_t button, bool down, uint32_t 
 		}
 		return;
 	}
-	if (down && press(server, button, time)) {
+	if (down && press(server, button, time, server->seat->pointer_state.button_count > 0)) {
 		return;
 	}
 	wlr_seat_pointer_notify_button(server->seat, time, button, state);

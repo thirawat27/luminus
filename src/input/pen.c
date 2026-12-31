@@ -183,13 +183,14 @@ static void press_down(struct pen *pen, uint32_t button) {
 	if (held == NULL) {
 		return;
 	}
-	if (!holds(pen)) {
+	const bool goes_on = holds(pen);
+	if (!goes_on) {
 		hover(pen); // Something else may be below it by now.
 	}
 	held->button = button;
 	tap_spoil();
 	corners_button();
-	if (pen->role == ROLE_PROGRAM && press(parts.server, mouse_of(button), pen->time)) {
+	if (pen->role == ROLE_PROGRAM && press(parts.server, mouse_of(button), pen->time, goes_on)) {
 		// It is for the window manager, such as Super and the tip that move a window.
 		leave_program(pen);
 		pen->role = ROLE_MOUSE;

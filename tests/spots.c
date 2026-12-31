@@ -159,6 +159,14 @@ int main(int count, char *words[]) {
 	CHECK(!is_seen(program, RED));
 	scroll(program, -1);
 	CHECK(is_seen(program, RED) && program->clicks == 2 && program->scrolls == 1);
+	// A line that began in a window goes on beside it, and other buttons too are for its program.
+	CHECK(finds(program, RED, box));
+	hand_move(program, box[0] + 50, box[1] + 50);
+	hand_press(program, true);
+	hand_move(program, 1200, 700);
+	click(program, BTN_RIGHT, 1);
+	CHECK(is_seen(program, RED) && program->clicks == 4);
+	hand_press(program, false);
 
 	// Two clicks do something else, or nothing.
 	change(program, "mouse title double-left = roll\nmouse desktop double-left = show-desktop\n");

@@ -146,7 +146,7 @@ static bool hold(struct server *server, struct trigger trigger, struct window *w
 	return trigger_hold(server, trigger, window);
 }
 
-bool press(struct server *server, uint32_t button, uint32_t time) {
+bool press(struct server *server, uint32_t button, uint32_t time, bool held) {
 	glides_stop(); // so that it hits what it is about
 	const double x = server->cursor->x, y = server->cursor->y;
 	struct below below = below_at(server, x, y);
@@ -155,7 +155,7 @@ bool press(struct server *server, uint32_t button, uint32_t time) {
 		below = (struct below){.surface = server->seat->pointer_state.focused_surface, .owner = &server->active->owner};
 	}
 	struct window *window = below_window(&below);
-	const enum trigger_place place = place_of(server, &below, false);
+	const enum trigger_place place = held ? PLACE_ANY : place_of(server, &below, false);
 	press_use(server, &below);
 	struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server), .place = place};
 	struct trigger second = trigger;
