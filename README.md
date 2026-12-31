@@ -93,6 +93,7 @@ Titles have buttons and no text, unless [another program](docs/titles.md) draws 
 **To use it**
 
 - [Installing](docs/install.md), bringing it up to date, and removing it
+- [Try it from a USB stick](docs/hardware.md) without installing anything, and what to look at on real hardware
 - [Getting started](docs/start.md)
 - [Settings](docs/settings.md): each one
 - [Keys and actions](docs/keys.md): each one
