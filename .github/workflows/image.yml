@@ -1,5 +1,6 @@
 # Makes the image for a USB stick with which people try Luminus on their own computer: see docs/hardware.md. It is
-# large, so it is made only by hand and when what belongs to it has changed. It is no release: it can be loaded from the page of this run, for some days.
+# large, so it is made only by hand and when what belongs to it has changed. It is no release: it can be loaded from the
+# page of this run, for some days.
 name: Image
 
 on:
