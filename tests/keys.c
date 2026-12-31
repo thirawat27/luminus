@@ -10,6 +10,7 @@
 #include "program.h"
 #include "virtual-keyboard-unstable-v1-client.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
+#include "wlr-virtual-pointer-unstable-v1-client.h"
 
 enum {
 	RED = 0xffff0000,
@@ -189,6 +190,31 @@ static void places(struct program *program) {
 	CHECK(hears(program, ""));
 }
 
+// Each window keeps the layout that was used in it.
+static void layouts(struct program *program) {
+	save("keyboard remember = window\nmouse back = layout next\n");
+	usleep(150000);
+	keys_layout(program, "us,th");
+	struct sheet *left = window_open(program, 200, 200, RED, "left");
+	CHECK(program->layout == 0);
+	zwlr_virtual_pointer_v1_button(program->hand, 0, BTN_BACK, 1);
+	zwlr_virtual_pointer_v1_button(program->hand, 0, BTN_BACK, 0);
+	program_settle(program);
+	CHECK(program->layout == 1);
+	struct sheet *right = window_open(program, 200, 200, RED, "right");
+	CHECK(right->active && program->layout == 0);
+	sheet_close(right);
+	CHECK(left->active && program->layout == 1);
+
+	// Without this it is the same one everywhere.
+	save("");
+	usleep(150000);
+	right = window_open(program, 200, 200, RED, "right");
+	CHECK(right->active && program->layout == 1);
+	sheet_close(right);
+	sheet_close(left);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	CHECK(mkdtemp(folder) != NULL);
@@ -227,6 +253,7 @@ int main(int count, char *words[]) {
 	when_it_goes_up(program);
 	always(program);
 	places(program);
+	layouts(program);
 	program_end(program);
 	const char *const names[] = {"settings", "wpctl", "say", "xterm"};
 	for (size_t at = 0; at < sizeof(names) / sizeof(names[0]); at++) {

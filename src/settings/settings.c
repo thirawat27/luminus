@@ -59,6 +59,8 @@ static const struct row {
 		"A variant for each of the layouts, such as \"dvorak,\""},
 	{"keyboard options", TYPE_TEXT, offsetof(struct settings, layout_options), "", 0, 0, {0},
 		"Options of XKB, such as \"caps:escape, grp:alt_shift_toggle\""},
+	{"keyboard remember", TYPE_WORD, offsetof(struct settings, layout_for), "no", 0, 0, {"no", "window"},
+		"Whether each window keeps the layout that you have used in it last. A new one begins with the first layout"},
 	{"keyboard repeat", TYPE_NUMBER, offsetof(struct settings, repeat_rate), "25", 0, 200, {0},
 		"How often a key that is held comes again in a second. 0 is never"},
 	{"keyboard delay", TYPE_NUMBER, offsetof(struct settings, repeat_delay), "600", 50, 5000, {0},

@@ -3,15 +3,29 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wlr/interfaces/wlr_keyboard.h>
+#include <wlr/types/wlr_compositor.h>
+#include <wlr/types/wlr_seat.h>
 #include <wlr/util/log.h>
 #include <xkbcommon/xkbcommon.h>
 
 #include "base/server.h"
 #include "settings/settings.h"
 
+// The layout that somebody has used in a window last.
+struct memory {
+	struct wl_list link; // parts.memories
+	const struct wlr_surface *surface;
+	xkb_layout_index_t layout;
+	struct wl_listener destroy;
+};
+
 static struct {
+	struct server *server;
 	struct wl_list keyboards;
+	struct wl_list memories;
+	struct memory *last; // of the window that had the keyboard last, or NULL
 	struct wl_listener settings_change;
+	struct wl_listener focus_change;
 	struct xkb_keymap *keymap; // for all of them, or NULL
 	char *made_of; // the settings that it comes from
 } parts;
@@ -94,14 +108,89 @@ static void on_settings_change(struct wl_listener *listener, void *data) {
 	}
 }
 
+static xkb_layout_index_t layout_now(const struct wlr_keyboard *keyboard) {
+	return xkb_state_serialize_layout(keyboard->xkb_state, XKB_STATE_LAYOUT_EFFECTIVE);
+}
+
+static xkb_layout_index_t count_of(const struct wlr_keyboard *keyboard) {
+	return keyboard->keymap != NULL ? xkb_keymap_num_layouts(keyboard->keymap) : 0;
+}
+
+static void use(struct wlr_keyboard *keyboard, xkb_layout_index_t next) {
+	wlr_keyboard_notify_modifiers(keyboard, keyboard->modifiers.depressed, keyboard->modifiers.latched,
+		keyboard->modifiers.locked, next);
+}
+
+// One for each window
+
+static struct memory *memory_of(const struct wlr_surface *surface) {
+	struct memory *memory;
+	wl_list_for_each(memory, &parts.memories, link) {
+		if (memory->surface == surface) {
+			return memory;
+		}
+	}
+	return NULL;
+}
+
+static void forget(struct memory *memory) {
+	parts.last = parts.last != memory ? parts.last : NULL;
+	wl_list_remove(&memory->link);
+	wl_list_remove(&memory->destroy.link);
+	free(memory);
+}
+
+static void on_surface_destroy(struct wl_listener *listener, void *data) {
+	struct memory *memory = wl_container_of(listener, memory, destroy);
+	forget(memory);
+}
+
+// A window begins with the first layout.
+static void on_focus_change(struct wl_listener *listener, void *data) {
+	const struct wlr_seat_keyboard_focus_change_event *event = data;
+	const struct wlr_keyboard *used = wlr_seat_get_keyboard(parts.server->seat);
+	if (settings()->layout_for != LAYOUT_FOR_WINDOW || event->new_surface == NULL) {
+		return; // While nobody has the keyboard, the last one still counts.
+	}
+	struct memory *memory = memory_of(event->new_surface);
+	if (memory != NULL && memory == parts.last) {
+		return;
+	}
+	if (parts.last != NULL && used != NULL && used->xkb_state != NULL) {
+		parts.last->layout = layout_now(used);
+	}
+	if (memory == NULL && (memory = calloc(1, sizeof(*memory))) != NULL) {
+		memory->surface = event->new_surface;
+		memory->destroy.notify = on_surface_destroy;
+		wl_signal_add(&event->new_surface->events.destroy, &memory->destroy);
+		wl_list_insert(&parts.memories, &memory->link);
+	}
+	parts.last = memory;
+	const struct layout *layout;
+	wl_list_for_each(layout, &parts.keyboards, link) {
+		if (memory != NULL && memory->layout < count_of(layout->keyboard)) {
+			use(layout->keyboard, memory->layout);
+		}
+	}
+}
+
 void layouts_start(struct server *server) {
+	parts.server = server;
 	wl_list_init(&parts.keyboards);
+	wl_list_init(&parts.memories);
+	parts.focus_change.notify = on_focus_change;
+	wl_signal_add(&server->seat->keyboard_state.events.focus_change, &parts.focus_change);
 	make_keymap();
 	parts.settings_change.notify = on_settings_change;
 	wl_signal_add(&server->events.settings_change, &parts.settings_change);
 }
 
 void layouts_finish(struct server *server) {
+	struct memory *memory, *next;
+	wl_list_for_each_safe(memory, next, &parts.memories, link) {
+		forget(memory);
+	}
+	wl_list_remove(&parts.focus_change.link);
 	wl_list_remove(&parts.settings_change.link);
 	xkb_keymap_unref(parts.keymap);
 	parts.keymap = NULL;
@@ -122,12 +211,9 @@ void layout_remove(struct layout *layout) {
 void layout_go(struct server *server, uint32_t next) {
 	const struct layout *layout;
 	wl_list_for_each(layout, &parts.keyboards, link) {
-		struct wlr_keyboard *keyboard = layout->keyboard;
-		const xkb_layout_index_t count = keyboard->keymap != NULL ? xkb_keymap_num_layouts(keyboard->keymap) : 0;
+		const xkb_layout_index_t count = count_of(layout->keyboard);
 		if (count > 1) {
-			const xkb_layout_index_t now = xkb_state_serialize_layout(keyboard->xkb_state, XKB_STATE_LAYOUT_EFFECTIVE);
-			wlr_keyboard_notify_modifiers(keyboard, keyboard->modifiers.depressed, keyboard->modifiers.latched,
-				keyboard->modifiers.locked, (now + (next != 0 ? 1 : count - 1)) % count);
+			use(layout->keyboard, (layout_now(layout->keyboard) + (next != 0 ? 1 : count - 1)) % count);
 		}
 	}
 }

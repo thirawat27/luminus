@@ -64,6 +64,7 @@ This table is written by the program itself.
 | `keyboard layout` | text | empty | One or more layouts, such as "us, th". Super+Space goes to the next one. Empty is that of the system |
 | `keyboard variant` | text | empty | A variant for each of the layouts, such as "dvorak," |
 | `keyboard options` | text | empty | Options of XKB, such as "caps:escape, grp:alt_shift_toggle" |
+| `keyboard remember` | no or window | `no` | Whether each window keeps the layout that you have used in it last. A new one begins with the first layout |
 | `keyboard repeat` | 0 to 200 | `25` | How often a key that is held comes again in a second. 0 is never |
 | `keyboard delay` | 50 to 5000 | `600` | After how many milliseconds that begins |
 | `keyboard numbers` | yes or no | `no` | Whether the keys on the right of a keyboard write numbers from the beginning |
@@ -132,7 +133,8 @@ keyboard delay   = 300
 keyboard numbers = yes
 ```
 
-Super+Space goes to the next layout. The names are those of XKB, and `man xkeyboard-config` lists them. If there is no
+Super+Space goes to the next layout. With `keyboard remember = window` each window keeps its own: you write Thai in one
+and English in the other, and do not have to go back and forth. The names are those of XKB, and `man xkeyboard-config` lists them. If there is no
 such layout, Luminus says so in its log and keeps the one before. `luminus check` does not know the layouts.
 
 Keys such as Super+Q also work while you type Thai or Russian: where a key has no Latin letter, its place on an English

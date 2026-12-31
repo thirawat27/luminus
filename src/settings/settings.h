@@ -17,6 +17,11 @@ enum trust {
 	TRUST_ALL, // that are not in a sandbox
 };
 
+enum layout_for {
+	LAYOUT_FOR_ALL,
+	LAYOUT_FOR_WINDOW, // each one keeps its own
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
 	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
@@ -35,6 +40,7 @@ struct settings {
 	// Keyboards
 	bool usual_keys; // those of the lists in shortcut.c and trigger.c
 	char *layouts, *variants, *layout_options; // as XKB names them, or empty for those of the system
+	enum layout_for layout_for;
 	int repeat_rate, repeat_delay;
 	bool num_lock;
 	bool keys_by_place; // on an English keyboard, and not by their letters
