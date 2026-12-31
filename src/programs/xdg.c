@@ -121,8 +121,7 @@ static const struct window_kind kind = {
 
 static void on_map(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, map);
-	own->window.box.width = own->toplevel->base->geometry.width;
-	own->window.box.height = own->toplevel->base->geometry.height;
+	window_begins(&own->window, own->toplevel->base->geometry.width, own->toplevel->base->geometry.height);
 	windows_show(&own->window);
 }
 
@@ -237,7 +236,7 @@ static void on_request_menu(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, request_menu);
 	const struct wlr_xdg_toplevel_show_window_menu_event *event = data;
 	if (own->window.active) {
-		menu_window(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
+		menu_window(&own->window, (double)own->window.box.x + event->x, (double)own->window.box.y + event->y);
 	}
 }
 

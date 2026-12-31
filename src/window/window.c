@@ -6,6 +6,11 @@
 #include "draw/scene.h"
 #include "settings/settings.h"
 
+enum {
+	SMALLEST = 32, // so that it can always be seen and grabbed
+	LARGEST = 1 << 14, // as wide and as high as a screen can be, and never near the largest number
+};
+
 void window_init(struct window *window, struct server *server, const struct window_kind *kind, void *own) {
 	*window = (struct window){.owner = OWNER_WINDOW, .server = server, .kind = kind, .own = own};
 	window->tree = wlr_scene_tree_create(server->depths[DEPTH_WINDOWS]);
@@ -66,7 +71,19 @@ void window_move(struct window *window, int x, int y) {
 	put(window, x, y);
 }
 
+// A program can say that its window is as large as the largest number, or smaller than nothing.
+static int real_size(int size) {
+	return size < 1 ? 1 : size > LARGEST ? LARGEST : size;
+}
+
+void window_begins(struct window *window, int width, int height) {
+	window->box.width = real_size(width);
+	window->box.height = real_size(height);
+}
+
 void window_answered(struct window *window, int width, int height, uint32_t number) {
+	width = real_size(width);
+	height = real_size(height);
 	bool answers = window->waiting != 0 && (int32_t)(number - window->waiting) >= 0;
 	if (window->waiting == 0 && !window->resized && (width != window->box.width || height != window->box.height)) {
 		// It has chosen this size itself.
@@ -176,8 +193,6 @@ struct wlr_box window_outside(const struct window *window, struct wlr_box box) {
 		box.height + margins.top + margins.bottom};
 }
 
-enum { SMALLEST = 32 }; // so that it can always be seen and grabbed
-
 // On a small screen the gaps and the title can need more than there is. No program takes a size below nothing.
 struct wlr_box window_inside(const struct window *window, struct wlr_box box) {
 	const struct margins margins = window_margins(window);
@@ -187,6 +202,7 @@ struct wlr_box window_inside(const struct window *window, struct wlr_box box) {
 }
 
 static int between(int value, int least, int most) {
+	least = least < SMALLEST ? SMALLEST : least > LARGEST ? LARGEST : least;
 	if (value < least) {
 		return least;
 	}
@@ -195,8 +211,8 @@ static int between(int value, int least, int most) {
 
 struct wlr_box window_within_limits(const struct window *window, struct wlr_box box, uint32_t edges) {
 	struct limits limits = window->kind->limits(window);
-	int width = between(box.width, limits.least_width > SMALLEST ? limits.least_width : SMALLEST, limits.most_width);
-	int height = between(box.height, limits.least_height > SMALLEST ? limits.least_height : SMALLEST, limits.most_height);
+	int width = between(box.width, limits.least_width, limits.most_width);
+	int height = between(box.height, limits.least_height, limits.most_height);
 	if ((edges & WLR_EDGE_LEFT) != 0) {
 		box.x += box.width - width;
 	}

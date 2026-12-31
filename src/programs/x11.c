@@ -175,8 +175,7 @@ static void show(struct x11_window *own) {
 		return;
 	}
 	wlr_scene_subsurface_tree_create(own->inside, surface->surface);
-	window->box.width = surface->surface->current.width;
-	window->box.height = surface->surface->current.height;
+	window_begins(window, surface->surface->current.width, surface->surface->current.height);
 	window->maximized = surface->maximized_horz && surface->maximized_vert;
 	window->fullscreen = surface->fullscreen;
 	window->on_top = surface->above && !surface->below;
