@@ -40,6 +40,9 @@ Super is the key with the Windows sign.
 - Rest a window on the title of another one for a moment, and let go: now they are tabs.
 - Three fingers on a touchpad that go to the left or right change the workspace.
 - A finger does the same as a mouse. Where a program knows nothing of fingers, one that rests is the right button.
+- The pen of a drawing tablet is a mouse as well: its tip is the left button, and its buttons are the right and the
+  middle one. A program for drawing that knows of tablets gets it with its pressure and all.
+- A game may hold the pointer as long as you use its window. Go to another window with Alt+Tab to get out.
 
 More of these, and the corners of the screen, are in [Keys and actions](keys.md#mice-touchpads-corners-and-edges).
 

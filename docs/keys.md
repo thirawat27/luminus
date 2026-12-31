@@ -37,6 +37,20 @@ key super+n = workspace 3, run notify-send "Hello, you"
 - `super` alone is a tap on the key: it counts when nothing else happens meanwhile.
 - With `repeat` behind the key it goes on as long as you hold it.
 
+## All keys for one window
+
+A window with another computer in it needs keys such as Alt+Tab itself. Its program may ask for all keys, and has them
+while you use that window. **Super+Escape** takes them back, and gives them again. No setting changes that. `all-keys`
+does the same for any window:
+
+```conf
+key super+k            = all-keys
+window firefox         = all-keys off
+programs take keys     = no
+```
+
+What you said last counts for this window, whatever its program asks for later. The last line is for all programs.
+
 ## Take keys away
 
 ```conf
@@ -312,7 +326,7 @@ They are there without being written down. This table is written by the program 
 | `wishes [on\|off]` | Let the program itself bring the window to the front or move it, or not |
 | `listed [on\|off]` | Let bars show the window, or not |
 | `choosable [on\|off]` | Let Alt+Tab come to the window, or not |
-| `all-keys [on\|off]` | Give all keys and buttons to the window, such as one with another computer in it, except for the key of this |
+| `all-keys [on\|off]` | Give all keys and buttons to the window, such as one with another computer in it, except for the key of this and Super+Escape |
 | `pointer hide` | Hide the pointer until it moves |
 | `pointer scroll [on\|off]` | Let the mouse scroll in place of moving the pointer, or not |
 | `pointer` | Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 -10" |
