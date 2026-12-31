@@ -1,8 +1,10 @@
 #include "window/window.h"
 
+#include <stdlib.h>
 #include <wlr/util/edges.h>
 
 #include "draw/scene.h"
+#include "settings/settings.h"
 
 void window_init(struct window *window, struct server *server, const struct window_kind *kind, void *own) {
 	*window = (struct window){.owner = OWNER_WINDOW, .server = server, .kind = kind, .own = own};
@@ -16,12 +18,14 @@ void window_init(struct window *window, struct server *server, const struct wind
 }
 
 void window_finish(struct window *window) {
+	free(window->tag);
 	wlr_scene_node_destroy(&window->tree->node);
 }
 
 static void show_place(struct window *window) {
 	const bool moves = window->space != NULL && !window_root(window)->everywhere;
-	wlr_scene_node_set_position(&window->tree->node, window->box.x + (moves ? window->space->away : 0), window->box.y);
+	wlr_scene_node_set_position(&window->tree->node, window->box.x + window->off_x +
+		(moves ? window->space->away : 0), window->box.y + window->off_y);
 }
 
 static void put(struct window *window, int x, int y) {
@@ -136,6 +140,10 @@ bool window_can_resize(const struct window *window) {
 		limits.most_height > limits.least_height;
 }
 
+bool window_is_dialog(const struct window *window) {
+	return window->parent != NULL || !window_can_resize(window);
+}
+
 bool window_can_roll(const struct window *window) {
 	return window_margins(window).top > 0 && !window_fills(window);
 }
@@ -144,13 +152,21 @@ bool window_is_rolled(const struct window *window) {
 	return window->rolled && window_can_roll(window);
 }
 
+bool window_has_all_keys(const struct window *window) {
+	return window->takes_keys || (window->asks_keys && !window->keeps_no_keys);
+}
+
 struct margins window_margins(const struct window *window) {
 	int height = window->server->title_height;
 	if (!window_is_titled(window) || window->fullscreen || height == 0) {
 		return (struct margins){0};
 	}
+	// With tabs it is needed to go from one to the other.
+	if (window->maximized && !settings()->title_filled && window->tab == NULL) {
+		return (struct margins){0};
+	}
 	// The line only goes around a window that does not fill the screen.
-	int line = window->maximized ? 0 : 1;
+	int line = window->maximized ? 0 : settings()->line_width;
 	return (struct margins){line, height + line, line, line};
 }
 

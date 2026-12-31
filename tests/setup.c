@@ -256,8 +256,75 @@ static void two_screens(struct program *program, struct sheet *red) {
 	CHECK(named("HEADLESS-2") == NULL && named("HEADLESS-1")->on && red->width == 1280 && red->height == 720);
 }
 
+static void act(struct program *program, const char *manager, const char *what) {
+	char line[256];
+	snprintf(line, sizeof(line), "%s do '%s'", manager, what);
+	CHECK(system(line) == 0);
+	program_settle(program);
+}
+
+// The glass stays on the screen, also when that gets smaller or turns below the pointer.
+static void zoomed(struct program *program, const char *manager) {
+	const struct wish wishes[] = {
+		{"HEADLESS-1", true, 0, 0, 640, 480, 0, 1},
+		{"HEADLESS-1", true, 0, 0, 1280, 720, 1, 1.5},
+		{"HEADLESS-1", true, 0, 0, 800, 600, 3, 1},
+		{"HEADLESS-1", true, 300, 200, 720, 1280, 2, 2},
+		{"HEADLESS-1", true, 0, 0, 1280, 720, 0, 1},
+	};
+	// The picture of a window that fills the screen could go to the screen as it is, and it has another size there.
+	struct sheet *green = window_open(program, 400, 300, GREEN, "Film");
+	xdg_toplevel_set_fullscreen(green->toplevel, NULL);
+	struct wl_region *all = wl_compositor_create_region(program->compositor);
+	wl_region_add(all, 0, 0, 10000, 10000);
+	wl_surface_set_opaque_region(green->surface, all);
+	wl_region_destroy(all);
+	struct wish scaled = {"HEADLESS-1", true, 0, 0, 1280, 720, 0, 1.5};
+	CHECK(ask(program, &scaled, 1, false));
+	act(program, manager, "pointer screen 50% 50%, pointer hide, zoom on");
+	struct shot film = shot_screen(program);
+	CHECK(shot_dot(&film, 5, 5) == GREEN && shot_dot(&film, 1270, 710) == GREEN);
+	sheet_close(green);
+
+	for (size_t at = 0; at < sizeof(wishes) / sizeof(wishes[0]); at++) {
+		act(program, manager, "pointer screen 100% 100%");
+		CHECK(ask(program, &wishes[at], 1, false));
+		shot_screen(program);
+		act(program, manager, "pointer screen 0% 100%");
+		shot_screen(program);
+	}
+
+	// Between two screens there is a place that belongs to none, and there the pointer may be left.
+	CHECK(kill(program->manager, SIGUSR1) == 0);
+	program_settle(program);
+	const struct wish apart[] = {
+		{"HEADLESS-1", true, 0, 0, 640, 480, 0, 1},
+		{"HEADLESS-2", true, 1280, 0, 1280, 720, 0, 1},
+	};
+	act(program, manager, "screen go left, pointer screen 90% 90%");
+	CHECK(ask(program, apart, 2, false));
+	shot_screen(program);
+	CHECK(kill(program->manager, SIGUSR2) == 0);
+	program_settle(program);
+	CHECK(ask(program, &wishes[4], 1, false));
+	act(program, manager, "zoom off");
+}
+
+// One that only sleeps is still on for a program that sets the screens up, or it could change nothing until it wakes.
+static void asleep(struct program *program, const char *manager) {
+	act(program, manager, "screens off");
+	CHECK(kill(program->manager, SIGUSR1) == 0);
+	program_settle(program);
+	CHECK(named("HEADLESS-1")->on && named("HEADLESS-2")->on);
+	CHECK(kill(program->manager, SIGUSR2) == 0);
+	program_settle(program);
+	CHECK(named("HEADLESS-1")->on && named("HEADLESS-2") == NULL);
+	act(program, manager, "screens on");
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
+	unsetenv("LUMINUS_SOCKET");
 	struct program *program = program_start(words[1]);
 	struct wl_registry *registry = wl_display_get_registry(program->display);
 	wl_registry_add_listener(registry, &registry_listener, NULL);
@@ -268,6 +335,8 @@ int main(int count, char *words[]) {
 	program_settle(program);
 	one_screen(program, red);
 	corners(program);
+	zoomed(program, words[1]);
+	asleep(program, words[1]);
 	two_screens(program, red);
 	program_end(program);
 	return EXIT_SUCCESS;

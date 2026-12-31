@@ -1,0 +1,197 @@
+"""Much work for a long time: load.py [seconds] [number that says which work comes when]
+
+Windows open and close, each action comes in some order, the settings change all the time, screens come, go and change
+their size. Meanwhile it watches the memory, the open files and how fast Luminus answers. What is there at the end may
+only be a little more than after the first part.
+"""
+
+import random
+import subprocess
+import sys
+import time
+import traceback
+
+from luminus import (HOME, Failed, ask, begin, check, close_all, do, get, settings, wait, windows, write)
+
+MOST = 40  # windows
+SCREENS = 3
+SIZE = "1280x720"
+GROWS = 16 << 20  # bytes that may come on top
+SLOW = 3  # seconds for an answer. The computer has other work too.
+# These need a word, or a program that is not here, or are the end of the trial.
+NOT = ("ask", "end", "each", "if", "kill", "launcher", "lock", "menu", "none", "picture", "picture area", "run",
+       "run trusted", "screen add", "terminal", "play", "volume", "microphone", "brightness")
+
+
+def manager():
+    return int(subprocess.run(["pgrep", "-x", "luminus|luminus-plain"], capture_output=True, text=True,
+                              check=True).stdout.split()[0])
+
+
+def all_actions():
+    said = ask("actions").stdout
+    found = []
+    for line in said.splitlines():
+        name = line.strip().split("  ")[0].replace(" [on|off]", "").replace("[on|off]", "").strip()
+        name = name.replace("#", str(random.randint(1, 4)))
+        if name and not name.startswith(NOT) and ask("do", f"if fullscreen then {name}").returncode == 0:
+            found.append(name)
+    return found + ["center", "size 50%x50%", "size 900x500", "place 10 10", "workspace 2", "workspace 3", "use foot",
+                    "each window do back", "each hidden do go", "each fullscreen do fullscreen off", "zoom off"]
+
+
+def any_settings():
+    return "\n".join([
+        f"gap = {random.randint(0, 40)}",
+        f"corners = {random.randint(0, 30)}",
+        f"titles = {random.choice(['yes', 'no'])}",
+        f"title height = {random.randint(20, 60)}",
+        f"title color = #{random.randrange(1 << 24):06x}",
+        f"focus = {random.choice(['click', 'pointer'])}",
+        f"shadows = {random.choice(['yes', 'no'])}",
+        f"animations = {random.choice(['yes', 'no'])}",
+        f"workspaces = {random.randint(1, 6)}",
+        f"keyboard layout = {random.choice(['us', 'us, th', 'de'])}",
+        f"window foot = workspace {random.randint(1, 4)}, {random.choice(['maximize', 'on-top', 'snap left', 'center'])}",
+        f"key super+b = {random.choice(['maximize', 'hide', 'snap right'])}",
+        f"title left = {random.choice(['', 'menu', 'close, on-top', 'roll, everywhere'])}",
+        f"line width = {random.randint(0, 6)}",
+        f"edge pull = {random.choice([0, 8, 40])}",
+        f"region part = {random.randint(0, 50)}% 0 50% {random.randint(20, 100)}%",
+        f"key super+s = {random.choice(['fill region part', 'none'])}",
+        f"screen * = margin {random.randint(0, 60)}",
+        f"zoom lens = {random.choice([0, 0, 300, 2000])}",
+        f"zoom step = {random.randint(105, 300)}",
+        f"tearing = {random.choice(['no', 'fullscreen'])}",
+        f"remember = {random.choice(['yes', 'no'])}",
+        f"sticky keys = {random.choice(['no', 'shift', 'yes'])}",
+        f"mouse keys = {random.choice(['yes', 'no'])}",
+        f"rest click = {random.choice([0, 200])}",
+        f"cursor hide = {random.choice([0, 1])}",
+        f"workspace 2 = {random.choice(['Mail', 'Two words'])}",
+        f"this line is wrong {random.random()}",
+    ]) + "\n"
+
+
+class Work:
+    def __init__(self):
+        self.actions = all_actions()
+        self.programs = []
+        self.slowest = 0.0
+        self.done = 0
+
+    def open(self):
+        self.programs = [program for program in self.programs if program.poll() is None]
+        if len(windows()) < MOST:
+            kind = random.choice([["foot", "sleep", "3000"]] * 5 + [["xterm", "-e", "sleep", "3000"]])
+            self.programs.append(begin(*kind))
+
+    def close(self):
+        there = windows()
+        if there:
+            do(f"use {random.choice(there)['id']}, close")
+
+    def crash(self):
+        if self.programs:
+            random.choice(self.programs).kill()
+
+    def act(self):
+        there = windows()
+        what = ", ".join(random.choices(self.actions, k=random.randint(1, 3)))
+        if there and random.random() < 0.7:
+            ask("do", f"use {random.choice(there)['id']}")
+        begin_at = time.monotonic()
+        ask("do", what)
+        get("screens")
+        self.slowest = max(self.slowest, time.monotonic() - begin_at)
+
+    def change(self):
+        settings(any_settings())
+
+    def type(self):
+        write("-M", "logo", "-k", random.choice(["Left", "Right", "Up", "Down", "t", "d", "s", "Tab", "1", "2", "b"]), "-m",
+              "logo")
+        write("some words")
+
+    def screens(self):
+        name = random.choice(get("screens"))["name"]
+        size, scale = random.choice(["1280x720", "1920x1080", "800x600", "720x1280"]), random.choice(["1", "1.5", "2"])
+        subprocess.run(["wlr-randr", "--output", name, "--custom-mode", size, "--scale", scale], check=False, timeout=20,
+                       stderr=subprocess.DEVNULL)
+        if len(get("screens")) < SCREENS:
+            ask("do", "screen add")
+
+    def picture(self):
+        subprocess.run(["grim", f"{HOME}/load.png"], check=False, timeout=20, stderr=subprocess.DEVNULL)
+
+    def go_on(self, until):
+        kinds = [self.act] * 30 + [self.open] * 6 + [self.close] * 5 + [self.crash, self.change, self.type, self.screens,
+                                                                         self.picture]
+        while time.monotonic() < until:
+            random.choice(kinds)()
+            self.done += 1
+
+
+def own_memory(number):
+    """All of it, and in the log what needs the most of it."""
+    parts, name = {}, ""
+    with open(f"/proc/{number}/smaps", encoding="utf-8") as file:
+        for line in file:
+            words = line.split()
+            if not words[0].endswith(":"):
+                name = words[5] if len(words) > 5 else "without a name"
+            elif words[0] in ("Private_Clean:", "Private_Dirty:"):
+                parts[name] = parts.get(name, 0) + (int(words[1]) << 10)
+    most = sorted(parts.items(), key=lambda part: -part[1])[:6]
+    print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
+    return sum(parts.values())
+
+
+def state(number):
+    """The memory that is its own, and its open files, when no window is there and the screen is as in the beginning."""
+    settings("")
+    close_all()
+    while len(get("screens")) > 1:
+        do("screen remove")
+    # Without a card that draws, the pictures of a screen are in this memory, and those of a large one need more.
+    subprocess.run(["wlr-randr", "--output", get("screens")[0]["name"], "--custom-mode", SIZE, "--scale", "1",
+                    "--transform", "normal"], check=True, timeout=20)
+    time.sleep(2)
+    own = own_memory(number)
+    files = len(subprocess.run(["ls", f"/proc/{number}/fd"], capture_output=True, text=True, check=True).stdout.split())
+    return own, files
+
+
+def main():
+    seconds = int(sys.argv[1]) if len(sys.argv) > 1 else 120
+    seed = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(1 << 30)
+    print(f"{seconds} seconds with the number {seed}", flush=True)
+    random.seed(seed)
+    wait("Luminus answers", lambda: ask("get", "screens").returncode == 0)
+    number, work = manager(), Work()
+    print(f"{len(work.actions)} actions", flush=True)
+    parts = max(4, seconds // 300)
+    before = None
+    for part in range(parts):
+        work.go_on(time.monotonic() + seconds / parts)
+        check(manager() == number, "Luminus has ended")
+        own, files = state(number)
+        print(f"{part + 1}/{parts}: {work.done} things done, {own / (1 << 20):.1f} MB, {files} files, slowest answer "
+              f"{work.slowest:.2f} s", flush=True)
+        if before is None:
+            before = own, files  # What it loads only once is there now.
+    check(work.slowest < SLOW, f"an answer took {work.slowest:.2f} seconds")
+    check(own - before[0] < GROWS, f"it needs {(own - before[0]) >> 20} MB more than after the first part")
+    check(files <= before[1] + 2, f"it has {files - before[1]} more open files than after the first part")
+
+
+if __name__ == "__main__":
+    said = "right"
+    try:
+        main()
+    except (Failed, subprocess.SubprocessError, OSError) as wrong:
+        traceback.print_exc()
+        said = f"wrong: {wrong}"
+    print(said, flush=True)
+    with open(f"{HOME}/result", "w", encoding="utf-8") as result:
+        result.write(said)

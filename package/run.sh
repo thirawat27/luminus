@@ -4,8 +4,12 @@
 #   run.sh <distribution> checked [test]...  the same with the memory checkers
 #   run.sh <distribution> package <folder>   makes the package there
 #   run.sh <distribution> try <folder>       installs it in a clean system and opens a window in it
+#   run.sh <distribution> install <folder>   does with it what package/install.sh does with a release, and looks at that
+#   run.sh <distribution> programs <folder> [trial]...  uses it there with real programs: see tests/real/programs.py
+#   run.sh <distribution> load <folder> [seconds]       opens, closes and changes much in it, and watches its memory
 #   run.sh debian image <folder>             makes an image for a USB stick with the package there, to try Luminus
 #   run.sh debian machine <folder> [word]... starts that image in a virtual machine and tests it: see machine.sh
+# `programs` and `load` are for debian and arch. LUMINUS_KEPT names a folder for the logs and pictures of what went wrong.
 # The distributions are debian, ubuntu, fedora and arch. The libraries that Luminus brings along are kept in a volume of
 # Docker, or in the folder that LUMINUS_LIBRARIES names. LUMINUS_CARD names the graphics card where this script cannot see
 # it, such as /dev/dri/card0 for Docker on Windows, and LUMINUS_DOCKER has more words for `docker run`, such as
@@ -63,6 +67,20 @@ try)
     docker pull --quiet "$system" > /dev/null
     start --volume "$(where "$1"):/out:ro" "$system" sh -c "set -- /out/luminus*; [ \$# = 1 ] ||
         { echo 'there has to be one package' >&2; exit 1; }; exec sh $inside/package/try.sh \"\$1\"" ;;
+install)
+    [ $# = 1 ] || usage
+    docker pull --quiet "$system" > /dev/null
+    start --volume "$(where "$1"):/out:ro" "$system" sh "$inside/package/tryinstall.sh" /out ;;
+programs | load)
+    [ $# -ge 1 ] || usage
+    made=$(where "$1")
+    shift
+    kept=
+    [ -z "${LUMINUS_KEPT:-}" ] || { mkdir -p "$LUMINUS_KEPT" && kept="--volume $(where "$LUMINUS_KEPT"):/kept"; }
+    docker pull --quiet "$system" > /dev/null
+    # shellcheck disable=SC2086
+    start $kept --volume "$made:/out:ro" "$system" sh -c "exec sh $inside/package/programs.sh /out/luminus* $what.py \"\$@\"" \
+        sh "$@" ;;
 image | machine)
     [ "$name" = debian ] && [ $# -ge 1 ] || usage
     folder=$(where "$1")

@@ -7,6 +7,7 @@
 
 #include "base/server.h"
 #include "input/grab.h"
+#include "input/hold.h"
 #include "screen/screen.h"
 #include "settings/settings.h"
 #include "settings/trigger.h"
@@ -48,7 +49,7 @@ static int corner_at(const struct screen *screen, double x, double y) {
 static bool is_busy(void) {
 	const struct server *server = parts.server;
 	return server->holder != NULL || server->locked || server->seat->pointer_state.button_count > 0 ||
-		server->seat->drag != NULL ||
+		server->seat->drag != NULL || hold_is_on() ||
 		grab_is_on() || frame_held() != NULL;
 }
 

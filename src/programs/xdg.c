@@ -3,15 +3,18 @@
 #include <stdlib.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_seat.h>
+#include <wlr/types/wlr_xdg_dialog_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/scene.h"
 #include "input/grab.h"
-#include "programs/desktop.h"
+#include "input/pen.h"
+#include "programs/menu.h"
 #include "programs/popup.h"
 #include "screen/screen.h"
 #include "window/desk.h"
@@ -71,6 +74,11 @@ static pid_t get_process(const struct window *window) {
 	return process;
 }
 
+static bool is_modal(const struct window *window) {
+	const struct wlr_xdg_dialog_v1 *dialog = wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(toplevel_of(window));
+	return dialog != NULL && dialog->modal;
+}
+
 static uint32_t place(struct window *window, const struct wlr_box *box) {
 	return wlr_xdg_toplevel_set_size(toplevel_of(window), box->width, box->height);
 }
@@ -107,6 +115,7 @@ static const struct window_kind kind = {
 	.tell = tell,
 	.close = ask_to_close,
 	.process = get_process,
+	.modal = is_modal,
 	.draw = draw,
 };
 
@@ -191,7 +200,7 @@ static void on_request_minimize(struct wl_listener *listener, void *data) {
 	desk_minimize(&own->window, own->toplevel->requested.minimized);
 }
 
-// Only while a button or a finger is really held down on this window: no program may take hold of them by itself.
+// Only while a button, a finger or a pen is really held down on this window: no program may take hold of them by itself.
 static bool is_held(const struct xdg_window *own, uint32_t serial) {
 	struct wlr_seat *seat = own->window.server->seat;
 	struct wlr_surface *focused = seat->pointer_state.focused_surface;
@@ -199,6 +208,9 @@ static bool is_held(const struct xdg_window *own, uint32_t serial) {
 	const struct wlr_surface *surface = own->toplevel->base->surface;
 	if (wlr_seat_validate_touch_grab_serial(seat, NULL, serial, &finger)) {
 		return wlr_surface_get_root_surface(finger->surface) == surface;
+	}
+	if (pens_hold(surface, serial)) {
+		return true;
 	}
 	return focused != NULL && wlr_surface_get_root_surface(focused) == surface &&
 		wlr_seat_validate_pointer_grab_serial(seat, focused, serial);
@@ -225,7 +237,7 @@ static void on_request_menu(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, request_menu);
 	const struct wlr_xdg_toplevel_show_window_menu_event *event = data;
 	if (own->window.active) {
-		desktop_ask_menu(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
+		menu_window(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
 	}
 }
 
@@ -246,11 +258,6 @@ static void on_set_app_id(struct wl_listener *listener, void *data) {
 	wl_signal_emit_mutable(&own->window.events.change, &own->window);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	struct wlr_xdg_toplevel *toplevel = data;
 	struct xdg_window *own = calloc(1, sizeof(*own));
@@ -267,20 +274,20 @@ static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	frame_follow(&own->window, inside);
 
 	struct wlr_surface *surface = toplevel->base->surface;
-	listen(&surface->events.map, &own->map, on_map);
-	listen(&surface->events.unmap, &own->unmap, on_unmap);
-	listen(&surface->events.commit, &own->commit, on_commit);
-	listen(&toplevel->base->events.new_popup, &own->new_popup, on_new_popup);
-	listen(&toplevel->events.destroy, &own->destroy, on_destroy);
-	listen(&toplevel->events.request_maximize, &own->request_maximize, on_request_maximize);
-	listen(&toplevel->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
-	listen(&toplevel->events.request_minimize, &own->request_minimize, on_request_minimize);
-	listen(&toplevel->events.request_move, &own->request_move, on_request_move);
-	listen(&toplevel->events.request_resize, &own->request_resize, on_request_resize);
-	listen(&toplevel->events.request_show_window_menu, &own->request_menu, on_request_menu);
-	listen(&toplevel->events.set_parent, &own->set_parent, on_set_parent);
-	listen(&toplevel->events.set_title, &own->set_title, on_set_title);
-	listen(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
+	hear(&surface->events.map, &own->map, on_map);
+	hear(&surface->events.unmap, &own->unmap, on_unmap);
+	hear(&surface->events.commit, &own->commit, on_commit);
+	hear(&toplevel->base->events.new_popup, &own->new_popup, on_new_popup);
+	hear(&toplevel->events.destroy, &own->destroy, on_destroy);
+	hear(&toplevel->events.request_maximize, &own->request_maximize, on_request_maximize);
+	hear(&toplevel->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
+	hear(&toplevel->events.request_minimize, &own->request_minimize, on_request_minimize);
+	hear(&toplevel->events.request_move, &own->request_move, on_request_move);
+	hear(&toplevel->events.request_resize, &own->request_resize, on_request_resize);
+	hear(&toplevel->events.request_show_window_menu, &own->request_menu, on_request_menu);
+	hear(&toplevel->events.set_parent, &own->set_parent, on_set_parent);
+	hear(&toplevel->events.set_title, &own->set_title, on_set_title);
+	hear(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
 }
 
 void xdg_start(struct server *server) {

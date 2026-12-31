@@ -77,6 +77,17 @@ static bool has_keyboard(xcb_window_t window) {
 	return has;
 }
 
+static bool is_pointed(xcb_window_t window, int left, int top) {
+	xcb_query_pointer_reply_t *reply = xcb_query_pointer_reply(x, xcb_query_pointer(x, window), NULL);
+	CHECK(reply != NULL);
+	const bool right = reply->win_x == left && reply->win_y == top;
+	if (!right) {
+		fprintf(stderr, "the pointer is at %d,%d\n", reply->win_x, reply->win_y);
+	}
+	free(reply);
+	return right;
+}
+
 static void ask_state(xcb_window_t window, uint32_t action, const char *one, const char *other) {
 	xcb_client_message_event_t event = {
 		.response_type = XCB_CLIENT_MESSAGE,
@@ -88,6 +99,36 @@ static void ask_state(xcb_window_t window, uint32_t action, const char *one, con
 	xcb_send_event(x, 0, root, XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY | XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT,
 		(const char *)&event);
 	xcb_flush(x);
+}
+
+static bool has_state(xcb_window_t window, const char *name) {
+	xcb_get_property_reply_t *reply = xcb_get_property_reply(x,
+		xcb_get_property(x, 0, window, atom("_NET_WM_STATE"), XCB_ATOM_ATOM, 0, 32), NULL);
+	CHECK(reply != NULL);
+	const xcb_atom_t *all = xcb_get_property_value(reply), wanted = atom(name);
+	bool has = false;
+	for (unsigned at = 0; at < reply->value_len; at++) {
+		has = has || all[at] == wanted;
+	}
+	free(reply);
+	return has;
+}
+
+static void act(const char *manager, const char *what) {
+	char line[256];
+	snprintf(line, sizeof(line), "%s do %s", manager, what);
+	CHECK(system(line) == 0);
+}
+
+// Whether one of the windows is like that.
+static bool is_so(const char *manager, const char *what) {
+	char line[256], said[4096];
+	snprintf(line, sizeof(line), "%s get windows", manager);
+	FILE *pipe = popen(line, "r");
+	CHECK(pipe != NULL);
+	said[fread(said, 1, sizeof(said) - 1, pipe)] = '\0';
+	CHECK(pclose(pipe) == 0);
+	return strstr(said, what) != NULL;
 }
 
 static bool was_asked_to_close(void) {
@@ -143,6 +184,26 @@ int main(int count, char *words[]) {
 	UNTIL(is_seen(program, RED, 440, 210, 500, 320));
 	UNTIL(knows_place(red, 440, 210));
 
+	// It wants to be in front of the others, and hears when a person has done that or taken it back.
+	ask_state(red, 1, "_NET_WM_STATE_ABOVE", NULL);
+	UNTIL(is_so(words[1], "\"on-top\":true") && has_state(red, "_NET_WM_STATE_ABOVE"));
+	ask_state(red, 1, "_NET_WM_STATE_BELOW", NULL);
+	UNTIL(is_so(words[1], "\"on-bottom\":true") && is_so(words[1], "\"on-top\":false"));
+	UNTIL(has_state(red, "_NET_WM_STATE_BELOW") && !has_state(red, "_NET_WM_STATE_ABOVE"));
+	act(words[1], "on-top on");
+	UNTIL(has_state(red, "_NET_WM_STATE_ABOVE") && !has_state(red, "_NET_WM_STATE_BELOW"));
+	act(words[1], "on-top off");
+	UNTIL(!has_state(red, "_NET_WM_STATE_ABOVE"));
+	ask_state(red, 1, "_NET_WM_STATE_STICKY", NULL);
+	UNTIL(is_so(words[1], "\"everywhere\":true"));
+	// Not once nobody listens to it any more.
+	act(words[1], "everywhere off, wishes off");
+	ask_state(red, 1, "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY");
+	ask_state(red, 1, "_NET_WM_STATE_BELOW", NULL);
+	UNTIL(!has_state(red, "_NET_WM_STATE_ABOVE") && !has_state(red, "_NET_WM_STATE_BELOW"));
+	CHECK(is_so(words[1], "\"on-top\":false,\"on-bottom\":false,\"everywhere\":false"));
+	act(words[1], "wishes on");
+
 	// The keyboard goes from a Wayland window to this one and back.
 	struct sheet *blue = window_open(program, 200, 100, BLUE, "blue");
 	CHECK(blue->active && program->typed == blue->surface);
@@ -179,6 +240,21 @@ int main(int count, char *words[]) {
 	}
 	xcb_change_property(x, XCB_PROP_MODE_REPLACE, red, XCB_ATOM_WM_HINTS, XCB_ATOM_WM_HINTS, 32, 9, calm);
 	keys_alt(program, KEY_TAB);
+
+	// A game for X11 keeps the pointer in its window, and hides it to hold it.
+	UNTIL(blue->active && !has_keyboard(red));
+	keys_alt(program, KEY_TAB);
+	UNTIL(has_keyboard(red));
+	hand_move(program, 100, 100);
+	UNTIL(is_pointed(red, 100, 63));
+	xcb_grab_pointer(x, 1, red, XCB_EVENT_MASK_POINTER_MOTION, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC, red, XCB_NONE,
+		XCB_CURRENT_TIME);
+	// The wish is still on its way through Xwayland, and only counts once the pointer is there. Without it the pointer
+	// leaves the window each time, and the program never hears of its edge.
+	UNTIL((hand_move(program, 100, 100), hand_move(program, 900, 500), is_pointed(red, 499, 319)));
+	xcb_ungrab_pointer(x, XCB_CURRENT_TIME);
+	xcb_flush(x);
+	UNTIL((hand_move(program, 100, 100), hand_move(program, 900, 500), !is_pointed(red, 499, 319)));
 
 	// All its windows go with a program that ends.
 	open_window(0, 0, 100, 100, GREEN, true);

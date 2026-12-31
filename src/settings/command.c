@@ -10,35 +10,47 @@
 
 #include "base/text.h"
 #include "programs/talk.h"
+#include "screen/label.h"
+#include "settings/absence.h"
 #include "settings/action.h"
 #include "settings/config.h"
+#include "settings/items.h"
+#include "settings/gear.h"
 #include "settings/shortcut.h"
+#include "settings/start.h"
 #include "settings/trigger.h"
 
 static int wrongs;
 
-static void say(int line, const char *message) {
-	if (line > 0) {
-		printf("Line %d: %s\n", line, message);
-	} else {
-		printf("%s\n", message);
-	}
+static void say(const char *path, int line, const char *message) {
+	char whole[PATH_MAX + 512];
+	config_put(whole, sizeof(whole), path, line, message);
+	printf("%s\n", whole);
 	wrongs++;
 }
 
 static int check(const char *path) {
-	char usual[PATH_MAX];
+	char usual[PATH_MAX], base[PATH_MAX];
+	const bool is_usual = path == NULL;
 	if (path == NULL && config_usual_path(usual, sizeof(usual))) {
 		path = usual;
 	}
 	if (path == NULL || !shortcuts_start()) {
 		return 1;
 	}
+	if (is_usual && config_base_path(base, sizeof(base))) {
+		printf("%s\n", base);
+	}
 	printf("%s\n", path);
-	config_read(path, say);
+	config_read(path, is_usual, say);
 	if (wrongs == 0) {
 		printf("Everything is right.\n");
 	}
+	absences_reset();
+	items_reset();
+	labels_reset();
+	starts_reset();
+	gears_reset();
 	triggers_finish();
 	shortcuts_finish();
 	return wrongs > 0;
@@ -72,14 +84,13 @@ static int ask(int count, char *words[]) {
 	char *said = NULL;
 	size_t size = 0;
 	int code = 1; // unless it says something
-	while (getline(&said, &size, answer) > 0) {
-		if (strncmp(said, "wrong ", 6) == 0) {
+	for (bool first = true; getline(&said, &size, answer) > 0; first = false) {
+		if (first && strncmp(said, "wrong ", 6) == 0) {
 			fputs(said + 6, stderr);
-			code = 1;
 			break;
 		}
 		code = 0;
-		if (strcmp(said, "done\n") != 0 && (fputs(said, stdout) < 0 || fflush(stdout) != 0)) {
+		if (!(first && strcmp(said, "done\n") == 0) && (fputs(said, stdout) < 0 || fflush(stdout) != 0)) {
 			break; // Nobody reads it any more.
 		}
 	}

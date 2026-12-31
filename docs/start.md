@@ -5,7 +5,7 @@ luminus
 ```
 
 Type this in a console, and Luminus starts. If you are in another Wayland desktop, it starts in a window there, which is
-a good way to try it. After [the installation](building.md#install) it is also a session at the login screen.
+a good way to try it. After [the installation](install.md) it is also a session at the login screen.
 
 You see a dark screen and a pointer. That is all of it: Luminus brings no bar, no wallpaper and no launcher. You choose
 them yourself, [below](#make-it-yours).
@@ -40,6 +40,9 @@ Super is the key with the Windows sign.
 - Rest a window on the title of another one for a moment, and let go: now they are tabs.
 - Three fingers on a touchpad that go to the left or right change the workspace.
 - A finger does the same as a mouse. Where a program knows nothing of fingers, one that rests is the right button.
+- The pen of a drawing tablet is a mouse as well: its tip is the left button, and its buttons are the right and the
+  middle one. A program for drawing that knows of tablets gets it with its pressure and all.
+- A game may hold the pointer as long as you use its window. Go to another window with Alt+Tab to get out.
 
 More of these, and the corners of the screen, are in [Keys and actions](keys.md#mice-touchpads-corners-and-edges).
 
@@ -79,38 +82,64 @@ start = swaybg -i ~/Pictures/wallpaper.jpg
 start = mako
 ```
 
+Programs that only know X11 come through Xwayland. It starts with the first of them, and ends some time after the last
+one. With `x11 = always` it stays, so that the first one comes sooner. `start x11` has what these programs need each time:
+
+```conf
+start x11 = xrdb ~/.Xresources
+```
+
+After a login, D-Bus and systemd hear of Luminus as well. What they start comes to its screens, and services that belong
+to `graphical-session.target` begin and end with it. Do not start such a service here a second time. The setting
+`session` changes this, for example for a Luminus without a screen of its own that you look at from somewhere else.
+
+[Screenshots and sharing](share.md) tells of pictures of the screen, input methods, a keyboard on the screen and light
+for the night.
+
 Luminus speaks the protocols that bars, wallpapers and messages need: `wlr-layer-shell`, `ext-workspace`,
 `wlr-foreign-toplevel-management` and `wlr-output-management`.
 
 ## Lock the screen
 
-Luminus speaks `ext-session-lock`, so a program such as `swaylock` can do it:
+**Super+L** locks it, if one of `swaylock`, `hyprlock`, `gtklock` or `waylock` is installed. While the screen is locked
+nothing else is seen and no key does anything else, also if that program crashes.
+
+## When nobody is there
 
 ```conf
-key super+l = run swaylock
+away 5 minutes  = lock
+away 10 minutes = screens off
 ```
 
-While the screen is locked nothing else is seen and no key does anything else, also if that program crashes. Nobody has
-tried it with `swaylock` itself yet.
+Each line counts from the last time that you did something. Every action can stand there, also several with commas. The
+next key or the mouse switches the screens on again. As long as a film is seen, nobody counts as away.
 
-A program such as `swayidle` can do it when nobody is there, and `wlopm` can switch the screens off. Nobody has tried
-these two here yet either:
-
-```conf
-start = swayidle timeout 300 "swaylock -f" timeout 600 "wlopm --off '*'" resume "wlopm --on '*'"
-```
+If you want to do it with `swayidle`, that works too.
 
 ## Leave
+
+Press **Super+X** and choose "End Luminus". It asks once more, for this ends all programs too, so save your work first.
+From a terminal it goes at once:
 
 ```sh
 luminus do end
 ```
 
-This ends all programs too, so save your work first. If you want a key for it:
+If you want a key for it:
 
 ```conf
 key ctrl+alt+delete = end
 ```
+
+What has to happen before stands behind `end`, one command in each line:
+
+```conf
+end = playerctl pause
+end = rsync -a ~/Documents /mnt/copy
+```
+
+Programs are still there while these run. Luminus waits for all of them, but not for more than 3 seconds. If you ask
+again, it does not wait at all.
 
 Ctrl+Alt+F1 to Ctrl+Alt+F12 always lead to another console, whatever your settings are.
 

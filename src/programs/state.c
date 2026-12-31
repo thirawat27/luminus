@@ -7,6 +7,7 @@
 
 #include "base/server.h"
 #include "base/text.h"
+#include "screen/label.h"
 #include "screen/screen.h"
 #include "window/aside.h"
 #include "window/choice.h"
@@ -25,6 +26,10 @@ void state_add_window(struct text *text, struct window *window) {
 	text_add_quoted(text, window->kind->program(window));
 	text_add(text, ",\"title\":");
 	text_add_quoted(text, window->kind->title(window));
+	if (window->tag != NULL) {
+		text_add(text, ",\"tag\":");
+		text_add_quoted(text, window->tag);
+	}
 	if (window->space != NULL) {
 		text_add(text, ",\"screen\":");
 		text_add_quoted(text, window->space->screen->output->name);
@@ -60,6 +65,17 @@ void state_add_windows(struct text *text, struct server *server) {
 	text_add(text, "]");
 }
 
+void state_add_list(struct text *text, struct server *server) {
+	const struct window *window;
+	wl_list_for_each(window, &server->windows, link) {
+		text_add(text, "%s\t", window->identifier != NULL ? window->identifier : "");
+		text_add_plain(text, window->kind->program(window));
+		text_add(text, "\t");
+		text_add_plain(text, window->kind->title(window));
+		text_add(text, "\n");
+	}
+}
+
 static void add_spaces(struct text *text, const struct screen *screen) {
 	static const char *const ways[WAY_COUNT] = {"free", "halves", "main", "row", "one"};
 	const struct space *space;
@@ -72,7 +88,12 @@ static void add_spaces(struct text *text, const struct screen *screen) {
 		wl_list_for_each(window, &screen->server->windows, link) {
 			windows += window->space == space;
 		}
-		text_add(text, "%s{\"number\":%d,\"shown\":%s,\"windows\":%d,\"arranged\":\"%s\"}", between, number++,
+		text_add(text, "%s{\"number\":%d", between, number++);
+		if (labels_of(space) != NULL) {
+			text_add(text, ",\"name\":");
+			text_add_quoted(text, labels_of(space));
+		}
+		text_add(text, ",\"shown\":%s,\"windows\":%d,\"arranged\":\"%s\"}",
 			space == screen->space ? "true" : "false", windows, ways[space->way]);
 		between = ",";
 	}
@@ -93,6 +114,8 @@ void state_add_screens(struct text *text, struct server *server) {
 			box.height, screen->output->scale);
 		add_flag(text, "active", screen == used);
 		add_flag(text, "stage", screen->stage);
+		add_flag(text, "adaptive", screen->output->adaptive_sync_status == WLR_OUTPUT_ADAPTIVE_SYNC_ENABLED);
+		add_flag(text, "tearing", screen->pace.torn);
 		add_spaces(text, screen);
 		text_add(text, "}");
 		between = ",";

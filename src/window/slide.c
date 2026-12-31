@@ -6,6 +6,7 @@
 
 #include "base/server.h"
 #include "screen/screen.h"
+#include "settings/settings.h"
 #include "window/desk.h"
 #include "window/window.h"
 
@@ -171,7 +172,7 @@ void slide_let_go(bool cancelled) {
 		slide.beside = slide.still ? NULL : last;
 		slide.from += slide.still ? 0 : next ? 1 : -1;
 	}
-	if (slide.from == 0) {
+	if (slide.from == 0 || !settings_animated()) {
 		stop();
 		return;
 	}

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Asks for a screen when a key is pressed, as a page for calls does, and has the color in the middle of what it gets as its title. -->
+<title>waiting</title>
+<video id="seen" muted autoplay></video>
+<canvas id="one" width="1" height="1"></canvas>
+<script>
+async function share() {
+	try {
+		seen.srcObject = await navigator.mediaDevices.getDisplayMedia({video: true});
+	} catch (wrong) {
+		document.title = `refused ${wrong.name}`;
+		return;
+	}
+	const pen = one.getContext("2d");
+	setInterval(() => {
+		if (seen.videoWidth === 0) {
+			return;
+		}
+		pen.drawImage(seen, seen.videoWidth / 2, seen.videoHeight - 40, 1, 1, 0, 0, 1, 1);
+		const [red, green, blue] = pen.getImageData(0, 0, 1, 1).data;
+		document.title = `shared ${seen.videoWidth}x${seen.videoHeight} ${red} ${green} ${blue}`;
+	}, 200);
+}
+addEventListener("keydown", share, {once: true});
+</script>

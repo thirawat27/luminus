@@ -12,6 +12,7 @@
 #include "draw/scene.h"
 #include "programs/popup.h"
 #include "screen/screen.h"
+#include "screen/wanted.h"
 #include "window/desk.h"
 #include "window/window.h"
 
@@ -39,6 +40,7 @@ static struct {
 	struct wl_listener screen_gone;
 	struct wl_listener stage_change;
 	struct wl_listener lock_change;
+	struct wl_listener settings_change;
 } parts;
 
 static struct wlr_scene_tree *tree_for(struct server *server, enum zwlr_layer_shell_v1_layer layer) {
@@ -91,6 +93,8 @@ static void arrange(struct server *server, const struct wlr_output *output) {
 	struct wlr_box free = screens_box(server, screen);
 	arrange_some(screen, server, true, &free);
 	arrange_some(screen, server, false, &free);
+	// Bars stay at the edges, and only windows keep away from them.
+	free = screen->stage ? free : wanted_room(screen->output, screen->name, free);
 	if (!wlr_box_equal(&free, &screen->free)) {
 		screen->free = free;
 		wl_signal_emit_mutable(&server->events.screen_free, screen);
@@ -258,6 +262,8 @@ void layers_start(struct server *server) {
 	wl_signal_add(&server->events.lock_change, &parts.lock_change);
 	parts.layout_change.notify = on_layout_change;
 	wl_signal_add(&server->layout->events.change, &parts.layout_change);
+	parts.settings_change.notify = on_layout_change;
+	wl_signal_add(&server->events.settings_change, &parts.settings_change);
 }
 
 void layers_finish(struct server *server) {
@@ -266,4 +272,5 @@ void layers_finish(struct server *server) {
 	wl_list_remove(&parts.screen_gone.link);
 	wl_list_remove(&parts.stage_change.link);
 	wl_list_remove(&parts.lock_change.link);
+	wl_list_remove(&parts.settings_change.link);
 }

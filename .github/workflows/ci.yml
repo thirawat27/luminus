@@ -4,7 +4,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Also what is not in main yet, so that main stays as it should be. A tag has a workflow of its own.
+    branches: ['**']
   pull_request:
   workflow_call:
   workflow_dispatch:
@@ -84,9 +85,41 @@ jobs:
       - run: sh package/run.sh ${{ matrix.distribution }} package made
       - name: Install it in a clean system and open a window
         run: sh package/run.sh ${{ matrix.distribution }} try made
+      - name: Install it as package/install.sh does, and remove it again
+        run: sh package/run.sh ${{ matrix.distribution }} install made
       - uses: actions/upload-artifact@v7
         with:
           name: package-${{ matrix.distribution }}
           path: made/luminus*
           if-no-files-found: error
+          retention-days: 7
+
+  # What the tests cannot say: Luminus with real programs, and with much work.
+  programs:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [debian, arch]
+        what: [programs, load]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sh package/card.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.distribution }}
+          path: made
+      - run: sh package/run.sh ${{ matrix.distribution }} ${{ matrix.what }} made
+        env:
+          LUMINUS_KEPT: ${{ github.workspace }}/kept
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: kept-${{ matrix.distribution }}-${{ matrix.what }}
+          path: kept
+          if-no-files-found: ignore
           retention-days: 7

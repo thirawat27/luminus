@@ -11,8 +11,11 @@
 #include "base/words.h"
 #include "programs/desktop.h"
 #include "programs/state.h"
+#include "programs/trust.h"
 #include "screen/space.h"
 #include "settings/deed.h"
+#include "settings/settings.h"
+#include "settings/region.h"
 #include "settings/table.h"
 #include "settings/which.h"
 #include "window/desk.h"
@@ -24,6 +27,12 @@
 
 // What a part of a line inside of another one has wrong, as long as somebody reads it. Otherwise it is empty.
 static char deeper[WORDS_MESSAGE];
+
+static bool by_script;
+
+void orders_by_script(bool so) {
+	by_script = so;
+}
 
 static bool can_do(const char *text) {
 	char wrong[WORDS_MESSAGE];
@@ -194,6 +203,16 @@ static bool has_text(const struct action *action) {
 	return action->says != NULL || action->within != WITHIN_NOTHING;
 }
 
+// Whether somebody asks for it who may not.
+static bool is_refused(const struct action *action) {
+	if (!action->trusted || !by_script || settings()->trust == TRUST_ALL) {
+		return false;
+	}
+	snprintf(deeper, sizeof(deeper), "\"%s\" lets a program see the screen, so a script cannot ask for it. Give it a key in "
+		"your settings, or write \"trust = all\" there", action->name);
+	return true;
+}
+
 static bool fits(const struct action *action, const char *text, struct order *order) {
 	const char *rest, *place = number_of(action->name);
 	int number;
@@ -223,7 +242,13 @@ static bool fits(const struct action *action, const char *text, struct order *or
 static bool read_one(struct orders *orders, const char *text) {
 	deeper[0] = '\0';
 	for (int at = 0; table[at].name != NULL; at++) {
-		if (fits(&table[at], text, &orders->list[orders->count])) {
+		struct order *order = &orders->list[orders->count];
+		if (fits(&table[at], text, order)) {
+			if (is_refused(&table[at])) {
+				free(order->text);
+				order->text = NULL;
+				return false;
+			}
 			orders->count++;
 			return true;
 		}
@@ -234,14 +259,18 @@ static bool read_one(struct orders *orders, const char *text) {
 static void complain(const char *text, char wrong[]) {
 	struct near near = near_to(text);
 	const struct action *known = NULL; // one that is right as far as its name
+	const char *rest;
 	for (int at = 0; table[at].name != NULL; at++) {
-		const char *rest;
 		near_try(&near, table[at].name);
 		if ((table[at].turns != NULL || has_text(&table[at])) && words_begin(text, table[at].name, &rest)) {
 			known = &table[at];
 		}
 	}
-	if (deeper[0] != '\0') {
+	if (known != NULL && known->complains != NULL && words_begin(text, known->name, &rest) && rest[0] != '\0') {
+		known->complains(rest, wrong);
+	} else if (words_begin(text, "fill", &rest) && words_begin(rest, "region", &rest) && rest[0] != '\0') {
+		region_complain(rest, wrong);
+	} else if (deeper[0] != '\0') {
 		snprintf(wrong, WORDS_MESSAGE, "%s", deeper);
 	} else if (text[0] == '\0') {
 		snprintf(wrong, WORDS_MESSAGE, "It does not say what to do");
@@ -322,6 +351,15 @@ bool orders_give_keys_back(const struct orders *orders) {
 	return false;
 }
 
+const char *orders_wrong_while_locked(const struct orders *orders, bool asked) {
+	for (int at = 0; at < orders->count; at++) {
+		if (orders->list[at].action->locked < (asked ? LOCKED_ASKED : LOCKED_USUAL)) {
+			return orders->list[at].action->name;
+		}
+	}
+	return NULL;
+}
+
 // What "maximize" without "on" or "off" means now, also inside of an "if".
 static uint32_t bare = CHANGE_OTHER;
 
@@ -329,7 +367,7 @@ static void do_one(struct server *server, const struct order *order) {
 	const struct action *action = order->action;
 	if (action->line != NULL) {
 		if (!desktop_ask(action->name)) {
-			run(action->line);
+			(action->trusted ? trust_run : run)(action->line);
 		}
 	} else if (action->within != WITHIN_NOTHING) {
 		within[action->within].does(server, order->text);

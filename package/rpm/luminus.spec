@@ -15,8 +15,19 @@ URL: https://github.com/thirawat27/luminus
 Requires: polkit
 Requires: systemd-pam
 Requires: xkeyboard-config
+# What the first start needs. A choice such as (foot or kitty) would not take the first one here.
+Recommends: adwaita-cursor-theme
 Recommends: foot
+Recommends: fuzzel
+Recommends: grim
 Recommends: mesa-dri-drivers
+Recommends: slurp
+Recommends: swaylock
+Recommends: wireplumber
+Recommends: wl-clipboard
+Recommends: xdg-desktop-portal
+Recommends: xdg-desktop-portal-gtk
+Recommends: xdg-desktop-portal-wlr
 Recommends: xorg-x11-server-Xwayland
 
 %description

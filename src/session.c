@@ -9,6 +9,8 @@
 
 #include "base/run.h"
 #include "base/server.h"
+#include "programs/trust.h"
+#include "settings/settings.h"
 
 void session_become_plain(char *words[]) {
 	static const char ending[] = "-plain";
@@ -23,13 +25,40 @@ void session_become_plain(char *words[]) {
 	wlr_log_errno(WLR_ERROR, "Cannot start it");
 }
 
-void session_tell(const struct server *server) {
+// What a program needs to find this display, and to look like the others on it.
+#define NAMES "WAYLAND_DISPLAY DISPLAY LUMINUS_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XCURSOR_THEME XCURSOR_SIZE"
+#define HAS(program) "command -v " program " > /dev/null"
+#define TARGET "luminus-session.target"
+
+enum {
+	UNTELL = 3000, // milliseconds, for systemd ends the programs of the target first
+};
+
+void session_tell(struct server *server) {
+	const enum session kind = settings()->session;
 	setenv("XDG_CURRENT_DESKTOP", "Luminus:wlroots", 0);
 	setenv("XDG_SESSION_TYPE", "wayland", 1);
-	if (server->session == NULL) {
+	if (kind == SESSION_NO || (kind == SESSION_CONSOLE && server->session == NULL)) {
 		return; // It runs in a window of another desktop, whose programs go on there.
 	}
-	// What D-Bus and systemd start otherwise knows nothing of this display.
-	run("if command -v dbus-update-activation-environment > /dev/null; then exec dbus-update-activation-environment "
-		"--systemd WAYLAND_DISPLAY DISPLAY LUMINUS_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE; fi");
+	server->is_session = true;
+	// What D-Bus and systemd start otherwise knows nothing of this display. Without systemd, or without its file, there is
+	// no such target.
+	run("if " HAS("dbus-update-activation-environment") "; then dbus-update-activation-environment --systemd " NAMES "; fi; "
+		"if " HAS("systemctl") "; then exec systemctl --user --quiet --no-block start " TARGET " 2> /dev/null; fi");
+	if (settings()->sharing) {
+		trust_run("[ ! -e " LUMINUS_SHARE "/share.sh ] || exec sh " LUMINUS_SHARE "/share.sh");
+	}
+}
+
+void session_untell(struct server *server) {
+	if (!server->is_session) {
+		return;
+	}
+	server->is_session = false;
+	// D-Bus cannot forget a name, but it can be empty. systemd hears of that as well, so its turn comes afterwards.
+	run_wait("if " HAS("systemctl") "; then systemctl --user --quiet stop " TARGET "; fi 2> /dev/null; "
+		"if " HAS("dbus-update-activation-environment") "; then "
+		"for name in " NAMES "; do set -- \"$@\" $name=; done; dbus-update-activation-environment \"$@\"; fi; "
+		"if " HAS("systemctl") "; then systemctl --user --quiet unset-environment " NAMES "; fi 2> /dev/null", UNTELL);
 }

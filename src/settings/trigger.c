@@ -17,7 +17,7 @@
 #include "window/choice.h"
 
 enum {
-	WORDS = 10, // of one kind, with its end
+	WORDS = 13, // of one kind, with its end
 	FINGERS_LEAST = 3, // two scroll and zoom
 	FINGERS_MOST = 4,
 };
@@ -28,7 +28,7 @@ static const struct {
 	bool counts; // the fingers
 } kinds[] = {
 	[TRIGGER_MOUSE] = {"mouse", {"left", "middle", "right", "back", "forward", "scroll-up", "scroll-down",
-		"scroll-left", "scroll-right"}, false},
+		"scroll-left", "scroll-right", "double-left", "double-middle", "double-right"}, false},
 	[TRIGGER_SWIPE] = {"swipe", {"left", "right", "up", "down"}, true},
 	[TRIGGER_PINCH] = {"pinch", {"in", "out"}, true},
 	[TRIGGER_CORNER] = {"corner", {"top-left", "top-right", "bottom-left", "bottom-right"}, false},
@@ -40,8 +40,15 @@ static const struct {
 } usual[] = {
 	{"mouse super+left", "move"},
 	{"mouse super+right", "resize"},
+	{"mouse desktop right", "menu desktop"},
 	{"swipe 3 left", "workspace next"},
 	{"swipe 3 right", "workspace previous"},
+};
+
+static const char *const places[] = {
+	[PLACE_TITLE] = "title",
+	[PLACE_BORDER] = "border",
+	[PLACE_DESKTOP] = "desktop",
 };
 
 #define COUNT(list) (sizeof(list) / sizeof((list)[0]))
@@ -60,7 +67,7 @@ static struct entry *find(struct trigger trigger) {
 	wl_list_for_each(entry, &all, link) {
 		const struct trigger *its = &entry->trigger;
 		if (its->kind == trigger.kind && its->which == trigger.which && its->modifiers == trigger.modifiers &&
-				its->fingers == trigger.fingers) {
+				its->fingers == trigger.fingers && its->place == trigger.place) {
 			return entry;
 		}
 	}
@@ -87,7 +94,7 @@ static void drop_all(bool only_usual) {
 static void complain(const char *text, enum trigger_kind kind, const char *word, char wrong[]) {
 	struct near whole = near_to(text), near = near_to(word);
 	settings_suggest(&whole); // such as "mouse speed"
-	char list[128] = "";
+	char list[192] = "";
 	for (int at = 0; kinds[kind].words[at] != NULL; at++) {
 		near_try(&near, kinds[kind].words[at]);
 		const size_t length = strlen(list);
@@ -121,12 +128,39 @@ static char *read_fingers(char *text, enum trigger_kind kind, int *fingers, char
 
 // Programs could not be used any more without these.
 static bool is_needed(const struct trigger *trigger) {
-	return trigger->kind == TRIGGER_MOUSE && (trigger->modifiers & ~(uint32_t)WLR_MODIFIER_SHIFT) == 0 &&
-		trigger->which != MOUSE_BACK && trigger->which != MOUSE_FORWARD;
+	return trigger->kind == TRIGGER_MOUSE && trigger->place == PLACE_ANY &&
+		(trigger->modifiers & ~(uint32_t)WLR_MODIFIER_SHIFT) == 0 && trigger->which != MOUSE_BACK && trigger->which != MOUSE_FORWARD;
+}
+
+// "title" and the other places stand before everything else. Returns what comes after it.
+static const char *read_place(const char *text, enum trigger_place *place, char wrong[]) {
+	char first[32];
+	snprintf(first, sizeof(first), "%.*s", (int)strcspn(text, " "), text);
+	struct near near = near_to(first);
+	for (size_t at = PLACE_TITLE; at < COUNT(places); at++) {
+		const char *rest;
+		if (words_begin(text, places[at], &rest)) {
+			*place = (enum trigger_place)at;
+			if (rest[0] == '\0') {
+				snprintf(wrong, WORDS_MESSAGE, "\"mouse %s\" does not say which button, such as \"mouse %s middle\"",
+					places[at], places[at]);
+			}
+			return rest;
+		}
+		near_try(&near, places[at]);
+	}
+	if (near.best != NULL && strchr(text, ' ') != NULL) {
+		snprintf(wrong, WORDS_MESSAGE, "\"mouse\" knows no \"%s\". Perhaps it is \"%s\"", first, near.best);
+	}
+	return text;
 }
 
 static struct trigger read_trigger(const char *text, enum trigger_kind kind, const char *rest, char wrong[]) {
 	struct trigger trigger = {.kind = kind};
+	rest = kind == TRIGGER_MOUSE ? read_place(rest, &trigger.place, wrong) : rest;
+	if (wrong[0] != '\0') {
+		return trigger;
+	}
 	char copy[128];
 	snprintf(copy, sizeof(copy), "%s", rest);
 	char *word = copy;
@@ -173,7 +207,9 @@ static bool set(const char *text, const char *orders, bool is_usual, char wrong[
 	if (last != NULL) {
 		drop(last);
 	}
-	struct entry *entry = strcasecmp(orders, "none") != 0 ? calloc(1, sizeof(*entry)) : NULL;
+	// No program waits for what happens on a title, and there "none" also takes away what it does by itself.
+	const bool goes = strcasecmp(orders, "none") == 0 && trigger.place == PLACE_ANY;
+	struct entry *entry = goes ? NULL : calloc(1, sizeof(*entry));
 	if (entry == NULL) {
 		orders_free(read);
 		return true;
@@ -249,6 +285,13 @@ bool trigger_do(struct server *server, struct trigger trigger) {
 		end_choice(server);
 	}
 	return entry != NULL;
+}
+
+bool trigger_do_with(struct server *server, struct trigger trigger, struct window *window) {
+	server->meant = window;
+	const bool done = trigger_do(server, trigger);
+	server->meant = NULL;
+	return done;
 }
 
 bool trigger_hold(struct server *server, struct trigger trigger, struct window *window) {

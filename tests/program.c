@@ -58,6 +58,7 @@ static void on_pointer_button(void *data, struct wl_pointer *pointer, uint32_t s
 }
 static void on_pointer_axis(void *data, struct wl_pointer *pointer, uint32_t time, uint32_t axis, wl_fixed_t value) {
 	((struct program *)data)->scrolls++;
+	((struct program *)data)->scrolled = wl_fixed_to_int(value);
 }
 static const struct wl_pointer_listener pointer_listener = {
 	.enter = on_pointer_enter,
@@ -68,6 +69,7 @@ static const struct wl_pointer_listener pointer_listener = {
 };
 
 static void on_keymap(void *data, struct wl_keyboard *keyboard, uint32_t format, int32_t file, uint32_t size) {
+	CHECK(format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1); // Programs such as swaylock end otherwise.
 	close(file);
 }
 static void on_keyboard_enter(void *data, struct wl_keyboard *keyboard, uint32_t serial, struct wl_surface *surface,
@@ -79,11 +81,14 @@ static void on_keyboard_leave(void *data, struct wl_keyboard *keyboard, uint32_t
 }
 static void on_key(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t time, uint32_t key,
 		uint32_t state) {
-	((struct program *)data)->keys_heard++;
+	struct program *program = data;
+	program->keys_heard++;
+	program->key = state == WL_KEYBOARD_KEY_STATE_PRESSED ? key : program->key;
 }
 static void on_modifiers(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t down, uint32_t latched,
 		uint32_t locked, uint32_t group) {
 	((struct program *)data)->layout = group;
+	((struct program *)data)->modifiers = down | latched;
 }
 static const struct wl_keyboard_listener keyboard_listener = {
 	.keymap = on_keymap,
@@ -189,10 +194,9 @@ static const struct wl_registry_listener registry_listener = {
 
 // Starting and ending
 
-static void bring_keyboard(struct program *program) {
-	program->keys = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(program->keyboards, program->seat);
+void keys_layout(struct program *program, const char *layouts) {
 	struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-	const struct xkb_rule_names names = {.layout = "us,th"};
+	const struct xkb_rule_names names = {.layout = layouts};
 	struct xkb_keymap *keymap = xkb_keymap_new_from_names(context, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
 	CHECK(keymap != NULL);
 	char *text = xkb_keymap_get_as_string(keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
@@ -220,7 +224,8 @@ static void connect_to(struct program *program, const char *socket) {
 	ext_foreign_toplevel_list_v1_add_listener(program->names, &names_listener, program);
 	zwlr_foreign_toplevel_manager_v1_add_listener(program->handles, &handles_listener, program);
 	program->hand = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(program->pointers, program->seat);
-	bring_keyboard(program);
+	program->keys = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(program->keyboards, program->seat);
+	keys_layout(program, "us,th");
 	program_settle(program);
 	CHECK(program->pointer != NULL && program->keyboard != NULL);
 }
@@ -235,6 +240,7 @@ struct program *program_start_with(const char *manager, const char *config) {
 	CHECK(mkdtemp(program->folder) != NULL && chmod(program->folder, 0700) == 0);
 	setenv("XDG_RUNTIME_DIR", program->folder, 1);
 	setenv("WLR_BACKENDS", "headless", 1);
+	setenv("LUMINUS_STILL", "1", 0); // Everything is where it belongs at once.
 
 	int ends[2];
 	CHECK(pipe(ends) == 0);
@@ -262,7 +268,8 @@ struct program *program_start_with(const char *manager, const char *config) {
 	close(ends[0]);
 	socket[got] = '\0';
 	char *display = strchr(socket, '\n');
-	CHECK(display != NULL && display != socket && display[1] == ':' && socket[got - 1] == '\n');
+	const char begins = getenv("TEST_WITHOUT_X11") != NULL ? '\n' : ':'; // An empty line says that there is none.
+	CHECK(display != NULL && display != socket && display[1] == begins && socket[got - 1] == '\n');
 	*display++ = '\0';
 	socket[got - 1] = '\0';
 	setenv("DISPLAY", display, 1);
@@ -385,6 +392,10 @@ struct sheet *window_open_as(struct program *program, const char *name, int widt
 	xdg_toplevel_set_title(sheet->toplevel, title);
 	if (name != NULL) {
 		xdg_toplevel_set_app_id(sheet->toplevel, name);
+	}
+	if (program->fixed) {
+		xdg_toplevel_set_min_size(sheet->toplevel, width, height);
+		xdg_toplevel_set_max_size(sheet->toplevel, width, height);
 	}
 	if (program->wants_frames) {
 		sheet->frame = zxdg_decoration_manager_v1_get_toplevel_decoration(program->frames, sheet->toplevel);

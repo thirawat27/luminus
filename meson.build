@@ -1,7 +1,7 @@
 project(
 	'luminus',
 	'c',
-	version: '1.0.0-alpha.0',
+	version: '1.0.0',
 	license: 'Apache-2.0',
 	license_files: 'LICENSE',
 	meson_version: '>=1.3',
@@ -25,7 +25,7 @@ wlroots = dependency('wlroots-0.20', version: ['>=0.20.3', '<0.21'])
 pixman = dependency('pixman-1')
 open_gl = [dependency('egl'), dependency('gbm'), dependency('glesv2')]
 xkbcommon = dependency('xkbcommon')
-libinput = dependency('libinput')
+libinput = dependency('libinput', version: '>=1.28')
 math = meson.get_compiler('c').find_library('m')
 
 scenefx = dependency('scenefx-0.5')
@@ -56,6 +56,7 @@ foreach file : [background_effect, shell, trial]
 endforeach
 
 sources = files(
+	'src/base/hear.c',
 	'src/base/near.c',
 	'src/base/run.c',
 	'src/base/tap.c',
@@ -66,28 +67,41 @@ sources = files(
 	'src/draw/card.c',
 	'src/draw/effects.c',
 	'src/draw/picture.c',
+	'src/draw/renew.c',
 	'src/draw/shape.c',
 	'src/input/across.c',
 	'src/input/below.c',
+	'src/input/claim.c',
 	'src/input/corner.c',
 	'src/input/cursor.c',
 	'src/input/device.c',
+	'src/input/dwell.c',
 	'src/input/follow.c',
 	'src/input/gesture.c',
+	'src/input/ghost.c',
 	'src/input/grab.c',
+	'src/input/hold.c',
 	'src/input/keyboard.c',
+	'src/input/method.c',
+	'src/input/number.c',
+	'src/input/pen.c',
 	'src/input/point.c',
 	'src/input/pointer.c',
 	'src/input/press.c',
+	'src/input/steady.c',
+	'src/input/tablet.c',
 	'src/input/touch.c',
 	'src/input/wheel.c',
 	'src/main.c',
 	'src/programs/desktop.c',
+	'src/programs/hints.c',
 	'src/programs/idle.c',
 	'src/programs/layer.c',
 	'src/programs/list.c',
 	'src/programs/lock.c',
+	'src/programs/menu.c',
 	'src/programs/popup.c',
+	'src/programs/play.c',
 	'src/programs/programs.c',
 	'src/programs/state.c',
 	'src/programs/talk.c',
@@ -96,27 +110,41 @@ sources = files(
 	'src/programs/watch.c',
 	'src/programs/wish.c',
 	'src/programs/x11.c',
+	'src/programs/x11tell.c',
 	'src/programs/xdg.c',
 	'src/screen/arrange.c',
 	'src/screen/away.c',
+	'src/screen/card.c',
 	'src/screen/extra.c',
+	'src/screen/label.c',
 	'src/screen/mode.c',
+	'src/screen/pace.c',
+	'src/screen/power.c',
 	'src/screen/screen.c',
 	'src/screen/space.c',
 	'src/screen/stage.c',
 	'src/screen/wanted.c',
 	'src/screen/zoom.c',
 	'src/session.c',
+	'src/settings/absence.c',
 	'src/settings/action.c',
 	'src/settings/bounds.c',
 	'src/settings/command.c',
 	'src/settings/config.c',
 	'src/settings/deed.c',
+	'src/settings/items.c',
+	'src/settings/files.c',
+	'src/settings/gear.c',
 	'src/settings/keys.c',
 	'src/settings/layout.c',
+	'src/settings/lines.c',
+	'src/settings/notice.c',
+	'src/settings/length.c',
+	'src/settings/region.c',
 	'src/settings/rule.c',
 	'src/settings/settings.c',
 	'src/settings/shortcut.c',
+	'src/settings/start.c',
 	'src/settings/table.c',
 	'src/settings/which.c',
 	'src/settings/trigger.c',
@@ -127,8 +155,12 @@ sources = files(
 	'src/window/choice.c',
 	'src/window/desk.c',
 	'src/window/frame.c',
+	'src/window/memory.c',
+	'src/window/glide.c',
+	'src/window/outline.c',
 	'src/window/place.c',
 	'src/window/plain.c',
+	'src/window/pull.c',
 	'src/window/rearrange.c',
 	'src/window/slide.c',
 	'src/window/snap.c',
@@ -140,10 +172,18 @@ sources = files(
 	'src/window/windows.c',
 )
 
+# What lets programs ask for the picture of a screen.
+share = get_option('prefix') / get_option('datadir') / 'luminus'
 # A desktop that starts Luminus itself keeps it to itself.
 place = get_option('session') ? get_option('bindir') : get_option('libexecdir') / 'plumora'
 if get_option('session')
 	install_data('data/luminus.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
+	install_data('data/luminus-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+	install_data('data/share.sh', 'data/choose.sh', 'data/menu.sh', install_dir: share)
+	# Where systemd is, it finds this. Where it is not, it is only a file.
+	install_data('data/luminus-session.target', install_dir: get_option('prefix') / 'lib/systemd/user')
+	configure_file(input: 'data/share.conf', output: 'share.conf', configuration: {'folder': share}, format: 'cmake@',
+		install_dir: share)
 	install_man('data/luminus.1', 'data/luminus.conf.5')
 	pages = get_option('datadir') / 'doc/luminus'
 	install_data('README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', install_dir: pages)
@@ -161,7 +201,7 @@ foreach name, effects : {'luminus': 1, 'luminus-plain': 0}
 			sources,
 			server_code,
 			include_directories: 'src',
-			c_args: '-DLUMINUS_EFFECTS=@0@'.format(effects),
+			c_args: ['-DLUMINUS_EFFECTS=@0@'.format(effects), '-DLUMINUS_SHARE="@0@"'.format(share)],
 			# SceneFX comes first: it takes the place of the scene in wlroots.
 			dependencies: [effects == 1 ? [scenefx] : [], wlroots, wayland_server, pixman, open_gl, xkbcommon, libinput, math],
 			install: true,
@@ -177,18 +217,32 @@ protocols = {
 	'ext-background-effect-v1': background_effect,
 	'luminus-shell-v1': shell,
 	'luminus-trial-v1': trial,
+	'ext-data-control-v1': wayland_protocols / 'staging/ext-data-control/ext-data-control-v1.xml',
 	'ext-foreign-toplevel-list-v1': wayland_protocols / 'staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml',
 	'ext-idle-notify-v1': wayland_protocols / 'staging/ext-idle-notify/ext-idle-notify-v1.xml',
 	'ext-session-lock-v1': wayland_protocols / 'staging/ext-session-lock/ext-session-lock-v1.xml',
 	'ext-workspace-v1': wayland_protocols / 'staging/ext-workspace/ext-workspace-v1.xml',
 	'ext-image-capture-source-v1': wayland_protocols / 'staging/ext-image-capture-source/ext-image-capture-source-v1.xml',
 	'ext-image-copy-capture-v1': wayland_protocols / 'staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml',
+	'pointer-constraints-unstable-v1': wayland_protocols / 'unstable/pointer-constraints/pointer-constraints-unstable-v1.xml',
 	'pointer-gestures-unstable-v1': wayland_protocols / 'unstable/pointer-gestures/pointer-gestures-unstable-v1.xml',
+	'security-context-v1': wayland_protocols / 'staging/security-context/security-context-v1.xml',
+	'tearing-control-v1': wayland_protocols / 'staging/tearing-control/tearing-control-v1.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
+	'xdg-dialog-v1': wayland_protocols / 'staging/xdg-dialog/xdg-dialog-v1.xml',
+	'xdg-system-bell-v1': wayland_protocols / 'staging/xdg-system-bell/xdg-system-bell-v1.xml',
+	'xdg-toplevel-tag-v1': wayland_protocols / 'staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
+	'input-method-unstable-v2': files(protocol / 'input-method-unstable-v2.xml'),
+	'text-input-unstable-v3': wayland_protocols / 'unstable/text-input/text-input-unstable-v3.xml',
+	'cursor-shape-v1': wayland_protocols / 'staging/cursor-shape/cursor-shape-v1.xml',
+	'relative-pointer-unstable-v1': wayland_protocols / 'unstable/relative-pointer/relative-pointer-unstable-v1.xml',
+	'tablet-unstable-v2': wayland_protocols / 'unstable/tablet/tablet-unstable-v2.xml',
+	'keyboard-shortcuts-inhibit-unstable-v1': wayland_protocols / 'unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml',
 	'virtual-keyboard-unstable-v1': files(protocol / 'virtual-keyboard-unstable-v1.xml'),
 	'wlr-foreign-toplevel-management-unstable-v1': files(protocol / 'wlr-foreign-toplevel-management-unstable-v1.xml'),
+	'wlr-gamma-control-unstable-v1': files(protocol / 'wlr-gamma-control-unstable-v1.xml'),
 	'wlr-layer-shell-unstable-v1': files(protocol / 'wlr-layer-shell-unstable-v1.xml'),
 	'wlr-output-management-unstable-v1': files(protocol / 'wlr-output-management-unstable-v1.xml'),
 	'wlr-output-power-management-unstable-v1': power,
@@ -211,19 +265,36 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+# There is no mouse here that a real driver knows.
+driver = shared_module(
+	'driver',
+	'tests/driver.c',
+	c_args: ['-Wno-missing-prototypes'],
+	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
+	override_options: ['b_sanitize=none'],
+)
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
 		'tests/camera.c',
 		'tests/finger.c',
+		'tests/holder.c',
+		'tests/painter.c',
 		'tests/program.c',
 		'tests/told.c',
 		test_code,
 		dependencies: [wayland_client, xkbcommon, math, dependency('xcb')],
 	)
+	# The memory checkers want to be loaded before everything else.
+	before = name != 'devices' ? {} : {
+		'LUMINUS_PRELOAD': driver.full_path(),
+		'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
+	}
+	needs = name != 'devices' ? [] : [driver]
 	if name != 'effects'
-		test(name + ' plain', program, args: wms['luminus-plain'], env: {'WLR_RENDERER': 'pixman'}, timeout: 60)
+		plain = {'WLR_RENDERER': 'pixman'} + before
+		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
 	endif
 	if card
 		software = {
@@ -232,7 +303,7 @@ foreach name : ['adjust', 'aside', 'attention', 'choice', 'config', 'deeds', 'de
 			'MESA_LOADER_DRIVER_OVERRIDE': 'kms_swrast',
 			'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path()),
 		}
-		test(name, program, args: wms['luminus'], env: software, timeout: 60)
+		test(name, program, args: wms['luminus'], env: software + before, depends: needs, timeout: 60)
 	endif
 	if name == 'x11'
 		ahead = shared_module(

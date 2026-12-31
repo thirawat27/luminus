@@ -1,24 +1,23 @@
 #include "programs/idle.h"
 
 #include <stdlib.h>
-#include <time.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_idle_inhibit_v1.h>
 #include <wlr/types/wlr_idle_notify_v1.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_power_management_v1.h>
-#include <wlr/util/log.h>
 
 #include "base/server.h"
 #include "draw/scene.h"
 #include "programs/trust.h"
+#include "screen/power.h"
 #include "screen/screen.h"
+#include "settings/absence.h"
 
 enum {
 	LOOK = 2000, // milliseconds between two looks at the films that play
-	CALM = 500, // milliseconds, in which the key that switched the screens off goes up again
-	SIGNALS = 9,
+	SIGNALS = 13,
 };
 
 static struct {
@@ -28,12 +27,10 @@ static struct {
 	struct wlr_output_power_manager_v1 *power;
 	struct wl_event_source *look;
 	bool inhibited;
-	bool asleep; // at least one screen
-	int64_t since; // the milliseconds when the last one fell asleep
 
 	struct wl_listener new_inhibitor;
 	struct wl_listener set_power;
-	struct wl_listener moves[SIGNALS]; // of the pointer and of fingers
+	struct wl_listener moves[SIGNALS]; // of the pointer, of fingers and of pens
 } parts;
 
 bool idle_hides(const struct wl_client *client, const struct wl_global *global) {
@@ -74,6 +71,7 @@ static int on_look(void *data) {
 	if (inhibited != parts.inhibited) {
 		parts.inhibited = inhibited;
 		wlr_idle_notifier_v1_set_inhibited(parts.notifier, inhibited);
+		absences_hold(inhibited);
 	}
 	wl_event_source_timer_update(parts.look, wl_list_empty(&parts.inhibitors->inhibitors) ? 0 : LOOK);
 	return 0;
@@ -85,45 +83,18 @@ static void on_new_inhibitor(struct wl_listener *listener, void *data) {
 
 // Screens
 
-static int64_t now(void) {
-	struct timespec time;
-	clock_gettime(CLOCK_MONOTONIC, &time);
-	return (int64_t)time.tv_sec * 1000 + time.tv_nsec / 1000000;
-}
-
-// Everything stays where it is on it meanwhile.
-static void set_power(struct screen *screen, bool on) {
-	if (screen->output->enabled == on) {
-		return;
-	}
-	struct setup setup = screen->setup;
-	setup.on = on;
-	if (!mode_set(screen->output, &setup)) {
-		wlr_log(WLR_ERROR, "Cannot switch the screen %s %s", screen->output->name, on ? "on" : "off");
-	} else if (!on) {
-		parts.asleep = true;
-		parts.since = now();
-	}
-}
-
 static void on_set_power(struct wl_listener *listener, void *data) {
 	const struct wlr_output_power_v1_set_mode_event *event = data;
 	struct screen *screen = screens_of(parts.server, event->output);
 	if (screen != NULL) {
-		set_power(screen, event->mode == ZWLR_OUTPUT_POWER_V1_MODE_ON);
+		power_set(screen, event->mode == ZWLR_OUTPUT_POWER_V1_MODE_ON);
 	}
 }
 
 void idle_end(void) {
 	wlr_idle_notifier_v1_notify_activity(parts.notifier, parts.server->seat);
-	// A program that has broken meanwhile would leave a person with black screens.
-	if (parts.asleep && now() - parts.since > CALM) {
-		parts.asleep = false;
-		struct screen *screen;
-		wl_list_for_each(screen, &parts.server->screens, link) {
-			set_power(screen, true);
-		}
-	}
+	absences_end();
+	power_wake(parts.server);
 }
 
 static void on_move(struct wl_listener *listener, void *data) {
@@ -147,7 +118,8 @@ void idle_start(struct server *server) {
 	struct wlr_cursor *cursor = server->cursor;
 	struct wl_signal *signals[SIGNALS] = {&cursor->events.motion, &cursor->events.motion_absolute, &cursor->events.button,
 		&cursor->events.axis, &cursor->events.touch_down, &cursor->events.touch_motion, &cursor->events.swipe_begin,
-		&cursor->events.pinch_begin, &cursor->events.hold_begin};
+		&cursor->events.pinch_begin, &cursor->events.hold_begin, &cursor->events.tablet_tool_proximity,
+		&cursor->events.tablet_tool_axis, &cursor->events.tablet_tool_tip, &cursor->events.tablet_tool_button};
 	for (int at = 0; at < SIGNALS; at++) {
 		parts.moves[at].notify = on_move;
 		wl_signal_add(signals[at], &parts.moves[at]);

@@ -9,10 +9,12 @@
 #include <wlr/types/wlr_touch.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/scene.h"
 #include "input/below.h"
 #include "input/cursor.h"
+#include "input/device.h"
 #include "input/grab.h"
 #include "input/point.h"
 #include "input/pointer.h"
@@ -20,6 +22,7 @@
 #include "screen/screen.h"
 #include "settings/trigger.h"
 #include "window/frame.h"
+#include "window/glide.h"
 
 enum {
 	REST = 500, // milliseconds, until a finger that does not move means the right button
@@ -177,7 +180,7 @@ static int on_rest(void *data) {
 }
 
 static void follow(struct finger *finger, struct wlr_input_device *device, double x, double y) {
-	wlr_cursor_absolute_to_layout_coords(parts.server->cursor, device, x, y, &finger->x, &finger->y);
+	devices_place(device, x, y, &finger->x, &finger->y);
 }
 
 static void on_down(struct wl_listener *listener, void *data) {
@@ -191,6 +194,7 @@ static void on_down(struct wl_listener *listener, void *data) {
 	if (parts.first != NULL && parts.first->role == ROLE_EDGE) {
 		leave_edge(parts.first, event->time_msec); // Two of them are no swipe.
 	}
+	glides_stop();
 	const bool alone = wl_list_empty(&parts.fingers) && !grab_is_on();
 	finger->id = event->touch_id;
 	wl_list_insert(&parts.fingers, &finger->link);
@@ -336,20 +340,15 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	wlr_seat_pointer_notify_frame(parts.server->seat);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void touch_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.fingers);
 	parts.rest = wl_event_loop_add_timer(server->loop, on_rest, NULL);
-	listen(&server->cursor->events.touch_down, &parts.down, on_down);
-	listen(&server->cursor->events.touch_motion, &parts.motion, on_motion);
-	listen(&server->cursor->events.touch_up, &parts.up, on_up);
-	listen(&server->cursor->events.touch_cancel, &parts.cancel, on_cancel);
-	listen(&server->cursor->events.touch_frame, &parts.frame, on_frame);
+	hear(&server->cursor->events.touch_down, &parts.down, on_down);
+	hear(&server->cursor->events.touch_motion, &parts.motion, on_motion);
+	hear(&server->cursor->events.touch_up, &parts.up, on_up);
+	hear(&server->cursor->events.touch_cancel, &parts.cancel, on_cancel);
+	hear(&server->cursor->events.touch_frame, &parts.frame, on_frame);
 }
 
 void touch_finish(struct server *server) {

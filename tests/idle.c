@@ -5,6 +5,7 @@
 
 #include "ext-idle-notify-v1-client.h"
 #include "idle-inhibit-unstable-v1-client.h"
+#include "luminus-trial-v1-client.h"
 #include "program.h"
 #include "wlr-output-power-management-unstable-v1-client.h"
 #include "xdg-shell-client.h"
@@ -78,6 +79,20 @@ int main(int count, char *words[]) {
 	hand_move(program, 300, 300);
 	program_settle(program);
 	CHECK(!idle);
+	// A pen, and the buttons on its tablet.
+	struct luminus_trial_v1 *trial =
+		wl_registry_bind(program->registry, program->trial_name, &luminus_trial_v1_interface, 2);
+	rest(program, 400);
+	CHECK(idle);
+	luminus_trial_v1_pen_near(trial, 1, wl_fixed_from_int(310), wl_fixed_from_int(310));
+	program_settle(program);
+	CHECK(!idle);
+	rest(program, 400);
+	CHECK(idle);
+	luminus_trial_v1_tablet_button(trial, 1, 1, 0);
+	program_settle(program);
+	CHECK(!idle);
+	luminus_trial_v1_pen_near(trial, 0, 0, 0);
 
 	// A film keeps the screens awake, but not when nobody sees it.
 	struct zwp_idle_inhibitor_v1 *film = zwp_idle_inhibit_manager_v1_create_inhibitor(films, red->surface);

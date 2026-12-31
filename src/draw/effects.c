@@ -51,14 +51,15 @@ struct wlr_scene_node *effects_line(struct wlr_scene_tree *tree) {
 	return line != NULL ? &line->node : NULL;
 }
 
-void effects_line_place(struct wlr_scene_node *node, struct wlr_box box, int radius, const float color[4]) {
+void effects_line_place(struct wlr_scene_node *node, struct wlr_box box, int radius, int width,
+		const float color[4]) {
 	struct wlr_scene_rect *line = wlr_scene_rect_from_node(node);
 	wlr_scene_node_set_position(node, box.x, box.y);
 	wlr_scene_rect_set_size(line, box.width, box.height);
 	wlr_scene_rect_set_corner_radius(line, radius);
 	wlr_scene_rect_set_clipped_region(line, (struct clipped_region){
-		.area = {1, 1, box.width - 2, box.height - 2},
-		.corners = corner_radii_all(radius - 1),
+		.area = {width, width, box.width - 2 * width, box.height - 2 * width},
+		.corners = corner_radii_all(radius > width ? radius - width : 0),
 	});
 	wlr_scene_rect_set_color(line, color);
 }
@@ -121,17 +122,15 @@ void effects_round_rect(struct wlr_scene_rect *rect, struct corners corners) {
 struct wlr_scene_node *effects_line(struct wlr_scene_tree *tree) {
 	const float none[4] = {0};
 	struct wlr_scene_rect *line = wlr_scene_rect_create(tree, 0, 0, none);
-	if (line == NULL) {
-		return NULL;
-	}
-	wlr_scene_rect_set_border(line, 1);
-	return &line->node;
+	return line != NULL ? &line->node : NULL;
 }
 
-void effects_line_place(struct wlr_scene_node *node, struct wlr_box box, int radius, const float color[4]) {
+void effects_line_place(struct wlr_scene_node *node, struct wlr_box box, int radius, int width,
+		const float color[4]) {
 	struct wlr_scene_rect *line = wlr_scene_rect_from_node(node);
 	wlr_scene_node_set_position(node, box.x, box.y);
 	wlr_scene_rect_set_size(line, box.width, box.height);
+	wlr_scene_rect_set_border(line, width);
 	effects_round_rect(line, (struct corners){radius, radius, radius, radius});
 	wlr_scene_rect_set_color(line, color);
 }

@@ -22,7 +22,15 @@ Ask `luminus check`. It reads the same file, and says which line is wrong. If it
   other programs: see [the end of the list](keys.md#all-actions).
 - Try the action by itself: `luminus do terminal`.
 - A menu or a program that keeps the whole keyboard gets all keys first.
-- Alt+Space asks for a menu that only a desktop shows.
+- Menus and the list of windows need a program such as `fuzzel`, as the launcher does.
+- A program with another computer in it, such as a virtual machine, may have all keys while you use its window.
+  **Super+Escape** takes them back. `programs take keys = no` keeps them from all programs.
+
+## The pointer does not come out of a window
+
+A game may hold the pointer. It has it only as long as you use its window, so a key gets you out: Alt+Tab goes to
+another window, and where there is no other one, Super opens your launcher. If the game has all keys as well, press
+Super+Escape first.
 
 ## A window is gone
 
@@ -69,24 +77,44 @@ luminus do run swaylock
 
 Then go back to the console of Luminus.
 
-## What does not work yet
+## A program cannot see the screen or type
 
-Luminus 1.0.0-alpha.0 does not speak these protocols, so no program can add them:
+`compositor doesn't support wlr-screencopy-unstable-v1`, `no virtual keyboard`, and the like: only programs that you name
+may do that. Start it with `run trusted`, or write `trust = all`: see
+[who may see the screen](share.md#who-may-see-the-screen).
+
+## Nothing happens when I share the screen
+
+- Choose a screen in the list. If there is no list, install `fuzzel`.
+- Install `xdg-desktop-portal-wlr` and `pipewire`, and start Luminus again.
+- The browser has to run as a program for Wayland.
+
+## What does not work yet
 
 | What | Why |
 |---|---|
-| Screenshots and sharing the screen, also with the action `picture` | No program may see the screen yet |
-| Input methods, such as for Chinese and Japanese, and keyboards on the screen | No `input-method` and no `virtual-keyboard` |
-| Games that hold the pointer | No `pointer-constraints` and no `relative-pointer` |
-| Night light, such as `gammastep` | No `wlr-gamma-control` |
+| Sharing one window and not the whole screen | `xdg-desktop-portal-wlr` can do that from 0.8 on, and nobody has tried it here |
+
+Some things only work in part:
+
+- With a pen you cannot drag something out of a program that knows of drawing tablets. Use a mouse for that.
+- The buttons on a drawing tablet itself only do something in programs that know of them. The settings cannot give them
+  an action.
+- Programs for X11 cannot ask for all keys. Give them with `all-keys`.
 
 ## What nobody has tried yet
 
-The tests use a screen, a mouse and fingers that exist only in the test. Not tried yet are real graphics cards, real
-screens, touchpads and touchscreens, the settings for mice and touchpads, and the session at the login screen. Lock
-screens and what happens when nobody is there were tried with programs of the tests, and not with `swaylock` and
-`swayidle`. If you try one of them, tell how it went, also
-when all is well.
+The tests use a screen, a mouse, fingers and a drawing tablet that exist only in the test. Not tried yet are real
+graphics cards and screens, what programs do together with the card (explicit sync, glasses for games, pictures that are
+torn, a screen that adapts, going on after it was reset), touchpads, touchscreens and drawing tablets, the settings for
+mice and touchpads, and the session at the login screen. Nobody has tried a real game, a real program for drawing or a real virtual machine either:
+programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
+
+Tried with the real programs, but on a screen that nobody sees: Firefox, `foot`, programs with GTK and Qt, `swaylock`,
+`swayidle`, `waybar`, `fuzzel`, `fcitx5` and [some more](tests.md#with-real-programs). Whether the light really gets
+warmer at night needs a real screen: `wlsunset` was only seen to start.
+
+If you try one of these, tell how it went, also when all is well.
 
 ## Tell of a problem
 

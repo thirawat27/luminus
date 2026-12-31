@@ -44,6 +44,14 @@ struct limits {
 	int most_width, most_height; // 0 is no limit
 };
 
+// What an X11 program says about a window. Programs for Wayland have no words for it.
+enum window_sort {
+	WINDOW_USUAL,
+	WINDOW_DIALOG,
+	WINDOW_SPLASH, // seen while its program starts
+	WINDOW_UTILITY, // such as a box of tools
+};
+
 // How a window of one kind is spoken to.
 struct window_kind {
 	struct wlr_surface *(*surface)(const struct window *window);
@@ -56,8 +64,11 @@ struct window_kind {
 	void (*close)(struct window *window);
 	// That of its program, or 0 when nobody knows it.
 	pid_t (*process)(const struct window *window);
+	// Whether it has to be answered before the window that it is a dialog of.
+	bool (*modal)(const struct window *window);
 	// Puts what it shows into another tree as well.
 	void (*draw)(struct window *window, struct wlr_scene_tree *tree);
+	enum window_sort (*sort)(const struct window *window); // or NULL for a window of Wayland
 };
 
 struct window {
@@ -73,10 +84,12 @@ struct window {
 	struct wlr_box box; // where it is, without its frame and shadow
 	struct wlr_box wanted; // where it will be once it has answered
 	struct wlr_box before; // where it was before it filled something, or took a part of the screen
+	int off_x, off_y; // from there to where it is seen, while it glides: see glide.h
 	uint32_t waiting; // the number of the answer, or 0
 	uint32_t edges; // enum wlr_edges that move while it is resized
 
 	const char *identifier; // on the list of windows, or NULL
+	char *tag; // which of the windows of its program it is, as that says itself, or NULL
 	bool shown;
 	bool active;
 	bool calls; // somebody should look at it: see attention.h
@@ -103,7 +116,9 @@ struct window {
 	bool deaf; // to its program, which wants to be used or to be somewhere else
 	bool unlisted; // bars do not hear of it
 	bool passed_over; // by Alt+Tab
-	bool takes_keys; // also those that belong to the window manager
+	bool takes_keys; // a person has given it all keys, also those that belong to the window manager
+	bool asks_keys; // its program wants them, and may: see claim.h
+	bool keeps_no_keys; // a person has taken them back, whatever its program wants
 	struct frame *frame; // or NULL
 
 	struct {
@@ -140,12 +155,17 @@ bool window_is_minimized(const struct window *window);
 bool window_is_drawn(const struct window *window);
 // Whether it has a title of ours.
 bool window_is_titled(const struct window *window);
+// Whether it belongs to another one, or has only one size.
+bool window_is_dialog(const struct window *window);
 // Whether it can have more than one size.
 bool window_can_resize(const struct window *window);
 // Whether it has a title that would be left, and does not fill anything.
 bool window_can_roll(const struct window *window);
 // Whether only its title is seen now. One without a title, or that fills something, is always seen as a whole.
 bool window_is_rolled(const struct window *window);
+
+// Whether the keys of the window manager go to it as well while it is used.
+bool window_has_all_keys(const struct window *window);
 
 // What the frame takes around the window.
 struct margins {

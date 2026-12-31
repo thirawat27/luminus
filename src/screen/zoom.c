@@ -13,8 +13,11 @@
 
 #include "base/server.h"
 #include "draw/scene.h"
+#include "settings/settings.h"
 
-static const double step = 1.25, most = 16;
+static const double largest = 16;
+
+enum { RIM = 2 }; // points around the lens
 
 static struct {
 	struct server *server;
@@ -24,6 +27,7 @@ static struct {
 	struct wlr_swapchain *pictures; // of that screen as it would be without the glass, or NULL
 	struct wl_listener gone;
 	struct wl_listener move;
+	struct wl_listener renewed;
 } parts = {.times = 1, .last = 2};
 
 static void let_go(void) {
@@ -48,11 +52,18 @@ static void draw_again(struct wlr_output *output) {
 	pixman_region32_fini(&all);
 }
 
+// The card would draw the pointer as small as ever. And while one window fills the screen, its own picture would come in
+// place of that of the screen, in a size of its own.
+static void hold(struct wlr_output *output, bool on) {
+	wlr_output_lock_software_cursors(output, on);
+	wlr_output_lock_attach_render(output, on);
+}
+
 static void lay_down(void) {
 	struct wlr_output *output = parts.output;
 	if (output != NULL) {
 		let_go();
-		wlr_output_lock_software_cursors(output, false);
+		hold(output, false);
 		draw_again(output);
 	}
 }
@@ -68,8 +79,7 @@ static void follow(void) {
 	parts.output = output;
 	parts.gone.notify = on_gone;
 	wl_signal_add(&output->events.destroy, &parts.gone);
-	// The card would draw the pointer as small as ever.
-	wlr_output_lock_software_cursors(output, true);
+	hold(output, true);
 	draw_again(output);
 }
 
@@ -89,7 +99,7 @@ static void on_move(struct wl_listener *listener, void *data) {
 }
 
 static void set(double times) {
-	parts.times = times < 1 ? 1 : times > most ? most : times;
+	parts.times = times < 1 ? 1 : times > largest ? largest : times;
 	if (!zoom_is_on()) {
 		lay_down();
 		return;
@@ -103,26 +113,51 @@ void zoom_set(bool on) {
 }
 
 void zoom_step(struct server *server, uint32_t back) {
+	const double step = settings()->zoom_step / 100.0;
 	const double times = back != 0 ? parts.times / step : parts.times * step;
 	set(times < 1.01 ? 1 : times); // After as many steps back as there were steps nearer all is as usual.
 }
 
-// The part that is seen. The pointer stays at the same place of the screen, so that it reaches every corner.
-static struct wlr_fbox part_of(struct wlr_output *output) {
+// What is seen larger, and where, both in dots of the picture.
+struct glass {
+	struct wlr_fbox part;
+	struct wlr_box place;
+	int rim;
+};
+
+static double between(double value, double least, double most) {
+	return value < least ? least : value > most ? most : value;
+}
+
+// The pointer stays at the same place of the screen, so that it reaches every corner.
+static struct glass find_glass(struct wlr_output *output) {
 	const struct wlr_cursor *cursor = parts.server->cursor;
 	struct wlr_box place;
 	int width, height;
 	wlr_output_layout_get_box(parts.server->layout, output, &place);
 	wlr_output_transformed_resolution(output, &width, &height);
+	const double x = between((cursor->x - place.x) / place.width, 0, 1) * width;
+	const double y = between((cursor->y - place.y) / place.height, 0, 1) * height;
+	struct glass glass = {.place = {0, 0, width, height}};
+	const int lens = settings()->zoom_lens;
+	if (lens > 0) {
+		glass.place.width = (int)between(lens * output->scale, 1, width);
+		glass.place.height = (int)between(lens * output->scale * 2 / 3, 1, height);
+		glass.place.x = (int)between(x - glass.place.width / 2.0, 0, width - glass.place.width);
+		glass.place.y = (int)between(y - glass.place.height / 2.0, 0, height - glass.place.height);
+		glass.rim = (int)(RIM * output->scale);
+	}
 	const double rest = 1 - 1 / parts.times;
-	struct wlr_fbox part = {
-		.x = (cursor->x - place.x) / place.width * width * rest,
-		.y = (cursor->y - place.y) / place.height * height * rest,
-		.width = width / parts.times,
-		.height = height / parts.times,
+	glass.part = (struct wlr_fbox){
+		.x = glass.place.x + (x - glass.place.x) * rest,
+		.y = glass.place.y + (y - glass.place.y) * rest,
+		.width = glass.place.width / parts.times,
+		.height = glass.place.height / parts.times,
 	};
-	wlr_fbox_transform(&part, &part, wlr_output_transform_invert(output->transform), width, height);
-	return part;
+	const enum wl_output_transform back = wlr_output_transform_invert(output->transform);
+	wlr_fbox_transform(&glass.part, &glass.part, back, width, height);
+	wlr_box_transform(&glass.place, &glass.place, back, width, height);
+	return glass;
 }
 
 // Without its first picture nobody knows yet what a picture of this screen is like.
@@ -139,23 +174,49 @@ static bool find_pictures(const struct wlr_output *output) {
 	return parts.pictures != NULL;
 }
 
-static bool enlarge(struct wlr_output *output, struct wlr_buffer *picture) {
-	struct wlr_texture *texture = wlr_texture_from_buffer(output->renderer, picture);
+// All beside the lens, and its rim
+static void draw_around(struct wlr_render_pass *pass, struct wlr_render_texture_options picture, const struct glass *glass) {
+	const unsigned color = settings()->line_color;
+	picture.dst_box = (struct wlr_box){0, 0, (int)picture.texture->width, (int)picture.texture->height};
+	wlr_render_pass_add_texture(pass, &picture);
+	wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){
+		.box = {glass->place.x - glass->rim, glass->place.y - glass->rim, glass->place.width + 2 * glass->rim,
+			glass->place.height + 2 * glass->rim},
+		.color = {(float)(color >> 16 & 255) / 255, (float)(color >> 8 & 255) / 255, (float)(color & 255) / 255, 1},
+		.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
+	});
+}
+
+static bool enlarge(struct wlr_output *output, const struct wlr_output_state *usual) {
+	struct wlr_texture *texture = wlr_texture_from_buffer(output->renderer, usual->buffer);
 	if (texture == NULL) {
 		return false;
 	}
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
+	if (usual->committed & WLR_OUTPUT_STATE_COLOR_TRANSFORM) {
+		// The light for the night has just changed.
+		wlr_output_state_set_color_transform(&state, usual->color_transform);
+	}
+	// The picture without the glass may not be ready yet.
+	const bool waits = (usual->committed & WLR_OUTPUT_STATE_WAIT_TIMELINE) != 0;
 	struct wlr_render_pass *pass = wlr_output_begin_render_pass(output, &state, NULL);
 	bool done = pass != NULL;
 	if (done) {
-		wlr_render_pass_add_texture(pass, &(struct wlr_render_texture_options){
+		const struct glass glass = find_glass(output);
+		struct wlr_render_texture_options picture = {
 			.texture = texture,
-			.src_box = part_of(output),
-			.dst_box = {0, 0, output->width, output->height},
-			.filter_mode = WLR_SCALE_FILTER_BILINEAR,
+			.filter_mode = settings()->zoom_smooth ? WLR_SCALE_FILTER_BILINEAR : WLR_SCALE_FILTER_NEAREST,
 			.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
-		});
+			.wait_timeline = waits ? usual->wait_timeline : NULL,
+			.wait_point = waits ? usual->wait_point : 0,
+		};
+		if (glass.rim > 0) {
+			draw_around(pass, picture, &glass);
+		}
+		picture.src_box = glass.part;
+		picture.dst_box = glass.place;
+		wlr_render_pass_add_texture(pass, &picture);
 		done = wlr_render_pass_submit(pass) && wlr_output_commit_state(output, &state);
 	}
 	wlr_output_state_finish(&state);
@@ -178,7 +239,7 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	wlr_output_state_init(&state);
 	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures};
 	const bool done = wlr_scene_output_build_state(scene_output, &state, &options) && state.buffer != NULL &&
-		enlarge(output, state.buffer);
+		enlarge(output, &state);
 	wlr_output_state_finish(&state);
 	if (!done) {
 		wlr_log(WLR_ERROR, "Cannot show the screen %s larger", output->name);
@@ -188,13 +249,21 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	return done;
 }
 
+static void on_renewed(struct wl_listener *listener, void *data) {
+	wlr_swapchain_destroy(parts.pictures);
+	parts.pictures = NULL;
+}
+
 void zoom_start(struct server *server) {
 	parts.server = server;
+	parts.renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &parts.renewed);
 	parts.move.notify = on_move;
 	wl_signal_add(&server->cursor->events.frame, &parts.move);
 }
 
 void zoom_finish(struct server *server) {
+	wl_list_remove(&parts.renewed.link);
 	wl_list_remove(&parts.move.link);
 	parts.times = 1;
 	let_go();

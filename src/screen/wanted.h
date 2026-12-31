@@ -2,6 +2,8 @@
 #ifndef LUMINUS_WANTED_H
 #define LUMINUS_WANTED_H
 
+#include <wlr/util/box.h>
+
 struct setup;
 struct wlr_output;
 
@@ -11,5 +13,7 @@ void wanted_reset(void);
 void wanted_add(const char *which, const char *what, char wrong[]);
 // Changes what the lines for this screen name, one line after the other. `name` is what the screen says about itself.
 void wanted_apply(const struct wlr_output *output, const char *name, struct setup *setup);
+// What is left of this part of the screen without the margins that somebody wants.
+struct wlr_box wanted_room(const struct wlr_output *output, const char *name, struct wlr_box box);
 
 #endif

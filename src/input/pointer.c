@@ -11,21 +11,26 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_subcompositor.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/tap.h"
 #include "draw/scene.h"
 #include "input/corner.h"
 #include "input/cursor.h"
+#include "input/device.h"
 #include "input/grab.h"
+#include "input/hold.h"
 #include "input/point.h"
 #include "input/press.h"
+#include "input/steady.h"
 #include "input/wheel.h"
-#include "settings/settings.h"
 #include "window/frame.h"
 
 struct pointer {
 	struct server *server;
 	struct wlr_cursor *cursor;
+	bool by_place; // the last device said where it was, and not how far it went
+	double last_x, last_y; // that place
 
 	struct wl_listener motion;
 	struct wl_listener motion_absolute;
@@ -40,25 +45,48 @@ struct pointer {
 	struct wl_listener let_go;
 };
 
+static void go(struct server *server, struct wlr_input_device *device, double x, double y, uint32_t time) {
+	if (hold_allows(&x, &y)) {
+		wlr_cursor_warp_closest(server->cursor, device, x, y);
+		point_moved(server, time);
+		hold_look();
+		corners_pointer();
+	}
+}
+
+void pointer_to(struct server *server, struct wlr_input_device *device, double x, double y, uint32_t time) {
+	struct pointer *pointer = server->pointer;
+	const struct wlr_cursor *cursor = server->cursor;
+	// The pointer may be held, and then only the last place says how far the hand has gone.
+	const double across = x - (pointer->by_place ? pointer->last_x : cursor->x);
+	const double down = y - (pointer->by_place ? pointer->last_y : cursor->y);
+	pointer->by_place = true;
+	pointer->last_x = x;
+	pointer->last_y = y;
+	cursor_reveal(server);
+	hold_tell(time, across, down, across, down);
+	go(server, device, x, y, time);
+}
+
 static void on_motion(struct wl_listener *listener, void *data) {
 	struct pointer *pointer = wl_container_of(listener, pointer, motion);
 	const struct wlr_pointer_motion_event *event = data;
+	pointer->by_place = false;
 	cursor_reveal(pointer->server);
 	if (wheel_turn(pointer->server, event)) {
 		return;
 	}
-	wlr_cursor_move(pointer->cursor, &event->pointer->base, event->delta_x, event->delta_y);
-	point_moved(pointer->server, event->time_msec);
-	corners_pointer();
+	hold_tell(event->time_msec, event->delta_x, event->delta_y, event->unaccel_dx, event->unaccel_dy);
+	go(pointer->server, &event->pointer->base, pointer->cursor->x + event->delta_x, pointer->cursor->y + event->delta_y,
+		event->time_msec);
 }
 
 static void on_motion_absolute(struct wl_listener *listener, void *data) {
 	struct pointer *pointer = wl_container_of(listener, pointer, motion_absolute);
 	const struct wlr_pointer_motion_absolute_event *event = data;
-	cursor_reveal(pointer->server);
-	wlr_cursor_warp_absolute(pointer->cursor, &event->pointer->base, event->x, event->y);
-	point_moved(pointer->server, event->time_msec);
-	corners_pointer();
+	double x, y;
+	devices_place(&event->pointer->base, event->x, event->y, &x, &y);
+	pointer_to(pointer->server, &event->pointer->base, x, y, event->time_msec);
 }
 
 void pointer_button(struct server *server, uint32_t button, bool down, uint32_t time) {
@@ -78,7 +106,7 @@ void pointer_button(struct server *server, uint32_t button, bool down, uint32_t 
 		}
 		return;
 	}
-	if (down && press(server, button, time)) {
+	if (down && press(server, button, time, server->seat->pointer_state.button_count > 0)) {
 		return;
 	}
 	wlr_seat_pointer_notify_button(server->seat, time, button, state);
@@ -94,17 +122,18 @@ static void on_button(struct wl_listener *listener, void *data) {
 	tap_spoil();
 	corners_button();
 	pointer_button(pointer->server, event->button, event->state == WL_POINTER_BUTTON_STATE_PRESSED, event->time_msec);
+	steady_click(event->state == WL_POINTER_BUTTON_STATE_PRESSED);
 }
 
 static void on_axis(struct wl_listener *listener, void *data) {
 	struct pointer *pointer = wl_container_of(listener, pointer, axis);
 	const struct wlr_pointer_axis_event *event = data;
 	tap_spoil();
+	cursor_reveal(pointer->server);
 	if (press_scroll(pointer->server, event)) {
 		return;
 	}
-	const bool by_fingers = event->source == WL_POINTER_AXIS_SOURCE_FINGER;
-	const double times = (by_fingers ? settings()->touchpad_scroll : settings()->mouse_scroll) / 100.0;
+	const double times = devices_scroll(&event->pointer->base, event->source == WL_POINTER_AXIS_SOURCE_FINGER);
 	wlr_seat_pointer_notify_axis(pointer->server->seat, event->time_msec, event->orientation, event->delta * times,
 		(int32_t)lround(event->delta_discrete * times), event->source, event->relative_direction);
 }
@@ -167,11 +196,6 @@ static void on_let_go(struct wl_listener *listener, void *data) {
 	point_pass(pointer->server, 0);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void pointer_start(struct server *server) {
 	struct pointer *pointer = calloc(1, sizeof(*pointer));
 	if (pointer == NULL) {
@@ -181,18 +205,17 @@ void pointer_start(struct server *server) {
 	pointer->server = server;
 	pointer->cursor = server->cursor;
 
-	struct wlr_cursor_shape_manager_v1 *shapes = wlr_cursor_shape_manager_v1_create(server->display, 1);
-	listen(&shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
-	listen(&pointer->cursor->events.motion, &pointer->motion, on_motion);
-	listen(&pointer->cursor->events.motion_absolute, &pointer->motion_absolute, on_motion_absolute);
-	listen(&pointer->cursor->events.button, &pointer->button, on_button);
-	listen(&pointer->cursor->events.axis, &pointer->axis, on_axis);
-	listen(&pointer->cursor->events.frame, &pointer->frame, on_frame);
-	listen(&server->seat->events.request_set_cursor, &pointer->request_cursor, on_request_cursor);
-	listen(&server->seat->pointer_state.events.focus_change, &pointer->focus_change, on_focus_change);
-	listen(&server->seat->events.request_start_drag, &pointer->request_start_drag, on_request_start_drag);
-	listen(&server->seat->events.start_drag, &pointer->start_drag, on_start_drag);
-	listen(&server->events.let_go, &pointer->let_go, on_let_go);
+	hear(&server->shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
+	hear(&pointer->cursor->events.motion, &pointer->motion, on_motion);
+	hear(&pointer->cursor->events.motion_absolute, &pointer->motion_absolute, on_motion_absolute);
+	hear(&pointer->cursor->events.button, &pointer->button, on_button);
+	hear(&pointer->cursor->events.axis, &pointer->axis, on_axis);
+	hear(&pointer->cursor->events.frame, &pointer->frame, on_frame);
+	hear(&server->seat->events.request_set_cursor, &pointer->request_cursor, on_request_cursor);
+	hear(&server->seat->pointer_state.events.focus_change, &pointer->focus_change, on_focus_change);
+	hear(&server->seat->events.request_start_drag, &pointer->request_start_drag, on_request_start_drag);
+	hear(&server->seat->events.start_drag, &pointer->start_drag, on_start_drag);
+	hear(&server->events.let_go, &pointer->let_go, on_let_go);
 }
 
 void pointer_finish(struct server *server) {

@@ -1,7 +1,7 @@
-# The C libraries that Plumora brings along, in the order in which they are built. For each one: its pkg-config name, the
+# The C libraries that Luminus brings along, in the order in which they are built. For each one: its pkg-config name, the
 # version that is enough (`always` for ours in every package), the version here, its Git repository, the address of its
 # source code, the SHA-256 of that file and the options of meson. A distribution that has enough keeps its own.
-# `cargo plumora news` says which ones have a newer version.
+# A desktop that builds on Luminus reads this file too, so its columns stay as they are.
 wayland-server 1.24.0 1.26.0 https://gitlab.freedesktop.org/wayland/wayland.git https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.26.0/downloads/wayland-1.26.0.tar.xz 64176eaa46e4969903e286f8e5ef8331affc17fdf03ac9b58381d2b23162b7a3 -Dtests=false -Ddocumentation=false -Ddtd_validation=false
 wayland-protocols 1.47 1.50 https://gitlab.freedesktop.org/wayland/wayland-protocols.git https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/1.50/downloads/wayland-protocols-1.50.tar.xz 4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5 -Dtests=false
 libdrm 2.4.129 2.4.134 https://gitlab.freedesktop.org/mesa/drm.git https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95 -Dtests=false -Dman-pages=disabled -Dvalgrind=disabled -Dcairo-tests=disabled

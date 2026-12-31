@@ -16,6 +16,10 @@ Everything else goes through protocols that you know: `wlr-layer-shell` for bars
 `ext-foreign-toplevel-list` and `wlr-foreign-toplevel-management` for windows, `wlr-output-management` for screens, and
 `ext-background-effect` for blur. Every program sees these.
 
+Some protocols that you know are for trusted programs as well: those to see the screen (`wlr-screencopy`,
+`wlr-export-dmabuf`, `ext-image-copy-capture`), to type and click (`virtual-keyboard`, `wlr-virtual-pointer`), for input
+methods (`input-method`), and for the colors of the screens (`wlr-gamma-control`).
+
 ## How a program is trusted
 
 1. The desktop makes a pair of sockets, and starts `luminus --ready <number> --trusted <number>` with one of them.
@@ -65,7 +69,8 @@ key super+tab = ask overview
 ```
 
 If a program has bound `luminus_desktop_v1`, it also gets the actions that Luminus would do with a line for the shell,
-such as `launcher`, `terminal`, `picture` and `volume up`.
+such as `launcher`, `terminal`, `picture` and `volume up`. `menu` comes as an `ask` when there is no window for it, for
+example with `mouse desktop right = menu`: it means the menu of the desktop.
 
 ## What the desktop can ask for
 

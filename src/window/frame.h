@@ -25,7 +25,16 @@ struct grip {
 	uint32_t edges;
 	struct window *window; // of the tab
 };
-struct grip frame_press(uint32_t time);
+// Twice says that it is the second click of a double one.
+struct grip frame_press(bool twice);
+// What of the frame of this window is here, where the window itself is not.
+enum frame_part {
+	FRAME_BORDER,
+	FRAME_TITLE, // beside its buttons and tabs
+	FRAME_BUTTON,
+	FRAME_TAB,
+};
+enum frame_part frame_part_at(const struct window *window, double x, double y);
 // Asks for the menu of the window, or of the one whose tab is here. Beside the title nothing happens.
 void frame_ask_menu(struct window *window, double x, double y);
 // The window whose tab is here on the title of this one, or NULL.

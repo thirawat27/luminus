@@ -73,7 +73,9 @@ static void commands(const char *manager) {
 
 	write_to(path, "gap = 8\ngap = many\ngapp = 8\nkey super+q = maximise\nkey supper+q = close\nkey super+escpe = close\n"
 		"key super+q\nfocus = click\nkey super+q = firefox\nkey super+q = workspace 0\nkye super+q = close\n"
-		"gap = -1\nfocus = no\nkey super+q = close,\nkey super+q = run\n = 3\nzzzzzzzzz = 3\n");
+		"gap = -1\nfocus = no\nkey super+q = close,\nkey super+q = run\n = 3\nzzzzzzzzz = 3\n"
+		"key super+m loked = volume mute\nkey super+m locked = volume mute, terminal\nkey super+m repeat release = hide\n"
+		"device Logi* = sped 3\ndevice X = turn up\ndevice = off\ndevice X = scroll way finger\ntouchpad rest = no\n");
 	CHECK(ask(manager, words, said, sizeof(said)) == 1);
 	fputs(said, stderr);
 	static const char *const expected[] = {
@@ -92,6 +94,14 @@ static void commands(const char *manager) {
 		"Line 15: \"run\" does not say what\n",
 		"Line 16: ",
 		"Line 17: There is no setting \"zzzzzzzzz\"\n",
+		"Line 18: No key has \"loked\" behind it. Perhaps it is \"locked\"\n",
+		"Line 21: A device has no \"sped 3\". Perhaps it is \"speed\"\n",
+		"Line 22: Behind \"turn\" there has to be something like left, right, over or none\n",
+		"Line 23: It does not say which device",
+		"Line 24: \"scroll way\" is either usual, fingers, edge, button or never\n",
+		"Line 25: \"touchpad rest\" is either never, always or mouse\n",
+		"Line 20: A key goes up only once",
+		"Line 19: No key does \"terminal\" while the screens are locked",
 	};
 	for (size_t at = 0; at < sizeof(expected) / sizeof(expected[0]); at++) {
 		CHECK(strstr(said, expected[at]) != NULL);
@@ -99,7 +109,9 @@ static void commands(const char *manager) {
 	CHECK(strstr(said, "Line 1:") == NULL && strstr(said, "Line 8:") == NULL);
 	CHECK(ask(manager, "check /nowhere/at/all", said, sizeof(said)) == 1);
 
-	// Everything in the example is right when it is no remark any more.
+	// Everything in the example is right when it is no remark any more, once there is the other file that it names.
+	snprintf(words, sizeof(words), "%s/other.conf", folder);
+	write_to(words, "gap = 8\n");
 	snprintf(words, sizeof(words), "example | sed -E 's/^#([a-z])/\\1/' > %s", path);
 	CHECK(ask(manager, words, said, sizeof(said)) == 0);
 	snprintf(words, sizeof(words), "check %s", path);

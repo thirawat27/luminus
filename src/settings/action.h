@@ -17,12 +17,17 @@ struct orders;
 // "each" and "else" have more of the same behind them. NULL when
 // there is something wrong with it, and then `wrong` says what.
 struct orders *orders_read(const char *text, char wrong[]);
+// While a script asks, nothing makes sense that would let a program see the screen, unless the settings trust all.
+void orders_by_script(bool so);
 // Whether this one thing has a name.
 bool orders_known(const char *text);
 // Whether it goes on to the end of its line, as "run" does, so that the commas in it are its own.
 bool orders_take_all(const char *text);
 // Whether they are for a window that gets all keys as well, as its only way out.
 bool orders_give_keys_back(const struct orders *orders);
+// The first one of them that no key does while the screens are locked, or NULL. When nobody has asked for that, it is
+// all but the sound, the light and the music.
+const char *orders_wrong_while_locked(const struct orders *orders, bool asked);
 void orders_free(struct orders *orders);
 void orders_do(struct server *server, const struct orders *orders);
 // The same for a window that has just come: "maximize" makes it so, also when it already is.

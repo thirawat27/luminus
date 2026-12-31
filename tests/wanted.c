@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include "program.h"
+#include "xdg-shell-client.h"
 
 static const char *manager;
 static char path[] = "/tmp/luminus-wanted-XXXXXX";
@@ -78,6 +79,20 @@ int main(int count, char *words[]) {
 	save(program, "screen HEADLESS-1 = scal 2\nscreen HEADLESS-1 = size 0x0\nscreen HEADLESS-1 = scale nan\n"
 		"screen HEADLESS-1 = place 5\nscreen = off\nscreen HEADLESS-1 = scale 1.6\n");
 	CHECK(is("HEADLESS-1", "\"x\":0,\"y\":0,\"width\":800,\"height\":450,\"scale\":1.6,"));
+
+	// Room that windows leave free
+	save(program, "titles = no\ngap = 0\nscreen HEADLESS-1 = margin 10 20 30 40\nscreen HEADLESS-2 = off\n");
+	struct sheet *red = window_open(program, 300, 200, 0xffff0000, "red");
+	xdg_toplevel_set_maximized(red->toplevel);
+	program_settle(program);
+	CHECK(red->width == 1280 - 60 && red->height == 720 - 40);
+	const struct shot shot = shot_screen(program);
+	int box[4];
+	CHECK(shot_find(&shot, 0xffff0000, box) && box[0] == 40 && box[1] == 10);
+	save(program, "titles = no\ngap = 0\nscreen HEADLESS-1 = margin 5\nscreen HEADLESS-2 = off\n");
+	CHECK(red->width == 1270 && red->height == 710);
+	save(program, "titles = no\ngap = 0\nscreen HEADLESS-1 = margin 1 2\nscreen HEADLESS-2 = off\n");
+	CHECK(red->width == 1280 && red->height == 720);
 	program_end(program);
 	unlink(path);
 	return EXIT_SUCCESS;

@@ -13,9 +13,11 @@
 #include "base/server.h"
 #include "base/text.h"
 #include "base/words.h"
+#include "input/device.h"
 #include "programs/state.h"
 #include "programs/watch.h"
 #include "settings/action.h"
+#include "settings/items.h"
 
 enum {
 	LONGEST = 4096, // that somebody may ask
@@ -105,14 +107,17 @@ static void hear(const char *line) {
 
 static void do_it(struct guest *guest, const char *what) {
 	char wrong[WORDS_MESSAGE];
+	orders_by_script(true);
 	struct orders *orders = orders_read(what, wrong);
 	if (orders == NULL) {
+		orders_by_script(false);
 		text_add(&guest->answer, "wrong %s\n", wrong);
 		return;
 	}
 	// Whatever happens now, this one hears of it first.
 	text_add(&guest->answer, "done\n");
 	orders_do(parts.server, orders);
+	orders_by_script(false);
 	orders_free(orders);
 }
 
@@ -126,6 +131,15 @@ static void ask(struct guest *guest, const char *line) {
 		text_add(&guest->answer, "\n");
 	} else if (words_begin(line, "get", &what) && strcmp(what, "screens") == 0) {
 		state_add_screens(&guest->answer, parts.server);
+		text_add(&guest->answer, "\n");
+	} else if (words_begin(line, "get", &what) && strcmp(what, "list") == 0) {
+		text_add(&guest->answer, "done\n"); // for there may be none
+		state_add_list(&guest->answer, parts.server);
+	} else if (words_begin(line, "get", &what) && strcmp(what, "menu") == 0) {
+		text_add(&guest->answer, "done\n");
+		items_tell(&guest->answer);
+	} else if (words_begin(line, "get", &what) && strcmp(what, "devices") == 0) {
+		devices_tell(&guest->answer);
 		text_add(&guest->answer, "\n");
 	} else if (strcmp(line, "watch") == 0) {
 		guest->ends = false;

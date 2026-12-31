@@ -16,6 +16,8 @@ struct keys keys_read(struct xkb_keymap *english, const char *text, char wrong[]
 // Only the part before the last plus, such as "super+shift+" of "super+shift+left". Returns what comes after it, in
 // place.
 char *keys_read_modifiers(char *text, uint32_t *held, char wrong[]);
+// Whether it is made for one thing alone, such as the volume, the light or the music.
+bool keys_are_special(xkb_keysym_t sign);
 xkb_keysym_t keys_sign(struct xkb_keymap *keymap, xkb_keycode_t code, xkb_layout_index_t layout);
 
 #endif

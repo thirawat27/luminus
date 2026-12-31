@@ -21,19 +21,31 @@
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/effects.h"
+#include "input/claim.h"
+#include "draw/renew.h"
 #include "input/corner.h"
 #include "input/cursor.h"
 #include "input/device.h"
+#include "input/dwell.h"
 #include "input/follow.h"
 #include "input/gesture.h"
+#include "input/ghost.h"
+#include "input/hold.h"
 #include "input/keyboard.h"
+#include "input/method.h"
+#include "input/number.h"
+#include "input/pen.h"
 #include "input/pointer.h"
+#include "input/steady.h"
+#include "input/tablet.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
+#include "programs/hints.h"
 #include "programs/idle.h"
 #include "programs/layer.h"
 #include "programs/list.h"
 #include "programs/lock.h"
+#include "programs/play.h"
 #include "programs/programs.h"
 #include "programs/talk.h"
 #include "programs/trial.h"
@@ -43,18 +55,24 @@
 #include "programs/x11.h"
 #include "programs/xdg.h"
 #include "screen/arrange.h"
+#include "screen/card.h"
 #include "screen/screen.h"
 #include "screen/space.h"
 #include "screen/stage.h"
 #include "screen/zoom.h"
 #include "session.h"
+#include "settings/absence.h"
 #include "settings/command.h"
 #include "settings/config.h"
 #include "settings/layout.h"
 #include "settings/rule.h"
 #include "settings/shortcut.h"
+#include "settings/start.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
+#include "window/glide.h"
+#include "window/memory.h"
+#include "window/outline.h"
 #include "window/slide.h"
 #include "window/tile.h"
 #include "window/title.h"
@@ -66,7 +84,8 @@ static const char help[] =
 	"luminus actions                  lists everything that a key can do\n"
 	"luminus example                  shows a file with all settings\n"
 	"luminus do <what>                does one of the actions now, such as: luminus do workspace next, maximize\n"
-	"luminus get windows|screens      tells what there is, as JSON\n"
+	"luminus get windows              tells what there is, as JSON. Also with \"screens\" or \"devices\"\n"
+	"luminus get list|menu            the windows, or what the settings add to the menu, in lines with tabs\n"
 	"luminus watch                    goes on to tell what changes, a line of JSON for each thing\n"
 	"\n"
 	"The settings are in ~/.config/luminus/luminus.conf. As a window manager it also takes:\n"
@@ -93,8 +112,13 @@ static struct {
 } parts;
 
 static int on_signal(int number, void *data) {
+	starts_end(data);
+	return 0;
+}
+
+static int on_hang_up(int number, void *data) {
 	struct server *server = data;
-	wl_display_terminate(server->display);
+	wl_signal_emit_mutable(&server->events.reload, NULL);
 	return 0;
 }
 
@@ -119,6 +143,12 @@ static void add_input(struct server *server, struct wlr_input_device *device) {
 		// Where a program knows nothing of fingers they do what a mouse does.
 		devices_add(server, device);
 		can |= WL_SEAT_CAPABILITY_TOUCH | WL_SEAT_CAPABILITY_POINTER;
+	} else if (device->type == WLR_INPUT_DEVICE_TABLET) {
+		devices_add(server, device);
+		tablets_add(device);
+		can |= WL_SEAT_CAPABILITY_POINTER; // The same goes for pens.
+	} else if (device->type == WLR_INPUT_DEVICE_TABLET_PAD) {
+		tablets_add_pad(device);
 	}
 	wlr_seat_set_capabilities(server->seat, can);
 }
@@ -138,7 +168,8 @@ static void on_new_virtual_pointer(struct wl_listener *listener, void *data) {
 	add_input(parts.server, &event->new_pointer->pointer.base);
 }
 
-static void trust_all(struct server *server) {
+// For those that may see the screen, type and click: see trust.h.
+static void trusted_start(struct server *server) {
 	struct wlr_virtual_keyboard_manager_v1 *keyboards = wlr_virtual_keyboard_manager_v1_create(server->display);
 	parts.new_virtual_keyboard.notify = on_new_virtual_keyboard;
 	wl_signal_add(&keyboards->events.new_virtual_keyboard, &parts.new_virtual_keyboard);
@@ -148,7 +179,9 @@ static void trust_all(struct server *server) {
 	wlr_screencopy_manager_v1_create(server->display);
 	wlr_ext_output_image_capture_source_manager_v1_create(server->display, 1);
 	wlr_ext_image_copy_capture_manager_v1_create(server->display, 1);
-	trial_start(server);
+	if (server->trusts_all) {
+		trial_start(server);
+	}
 }
 
 static bool start(struct server *server, const char *config) {
@@ -161,6 +194,8 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.space_gone);
 	wl_signal_init(&server->events.spaces_change);
 	wl_signal_init(&server->events.screen_free);
+	wl_signal_init(&server->events.screen_draws);
+	wl_signal_init(&server->events.renewed);
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
 	wl_signal_init(&server->events.let_go);
@@ -174,7 +209,8 @@ static bool start(struct server *server, const char *config) {
 	server->loop = wl_display_get_event_loop(server->display);
 	server->asked_to_end[0] = wl_event_loop_add_signal(server->loop, SIGTERM, on_signal, server);
 	server->asked_to_end[1] = wl_event_loop_add_signal(server->loop, SIGINT, on_signal, server);
-	if (server->asked_to_end[0] == NULL || server->asked_to_end[1] == NULL) {
+	server->asked_to_read = wl_event_loop_add_signal(server->loop, SIGHUP, on_hang_up, server);
+	if (server->asked_to_end[0] == NULL || server->asked_to_end[1] == NULL || server->asked_to_read == NULL) {
 		return false;
 	}
 
@@ -211,14 +247,25 @@ static bool start(struct server *server, const char *config) {
 		return false;
 	}
 	layouts_start(server);
+	cards_start(server);
 	screens_start(server);
+	renew_start(server);
 	effects_start(server);
 	background_start(server);
 	programs_start(server);
 	keyboards_start(server);
+	methods_start(server);
 	cursor_start(server);
 	devices_start(server);
 	pointer_start(server);
+	steady_start(server);
+	ghost_start(server);
+	numbers_start(server);
+	dwell_start(server);
+	hold_start(server);
+	claims_start(server);
+	tablets_start(server);
+	pens_start(server);
 	zoom_start(server);
 	follow_start(server);
 	touch_start(server);
@@ -226,25 +273,29 @@ static bool start(struct server *server, const char *config) {
 	gestures_start(server);
 	windows_start(server);
 	slides_start(server);
+	glides_start(server);
 	tiles_start(server);
+	memory_start(server);
 	titles_start(server);
 	layers_start(server);
 	xdg_start(server);
 	wishes_start(server);
 	x11_start(server);
+	plays_start(server);
+	hints_start(server);
 	attention_start(server);
 	list_start(server);
 	desktop_start(server);
+	outline_start(server);
 	rules_start(server);
 	spaces_start(server);
 	arrange_start(server);
 	stage_start(server);
 	lock_start(server);
+	absences_start(server);
 	idle_start(server);
 	watch_start(server);
-	if (server->trusts_all) {
-		trust_all(server);
-	}
+	trusted_start(server);
 	parts.new_input.notify = on_new_input;
 	wl_signal_add(&server->backend->events.new_input, &parts.new_input);
 	return true;
@@ -283,53 +334,72 @@ static bool run(struct server *server, int ready) {
 		talk_start(server);
 		session_tell(server);
 	}
-	config_begin();
+	starts_begin();
 	wl_display_run(server->display);
 	return true;
 }
 
 static void finish(struct server *server) {
+	starts_finish(server);
+	session_untell(server);
 	server->ends = true;
 	trust_finish(server);
 	x11_finish(server);
 	wl_display_destroy_clients(server->display);
 	wl_list_remove(&parts.new_input.link);
+	wl_list_remove(&parts.new_virtual_keyboard.link);
+	wl_list_remove(&parts.new_virtual_pointer.link);
 	if (server->trusts_all) {
-		wl_list_remove(&parts.new_virtual_keyboard.link);
-		wl_list_remove(&parts.new_virtual_pointer.link);
 		trial_finish(server);
 	}
 	talk_finish(server);
 	watch_finish(server);
 	idle_finish(server);
+	absences_finish(server);
 	lock_finish(server);
 	stage_finish(server);
 	arrange_finish(server);
 	spaces_finish(server);
 	rules_finish(server);
+	outline_finish(server);
 	desktop_finish(server);
 	list_finish(server);
 	attention_finish(server);
+	hints_finish(server);
+	plays_finish(server);
 	wishes_finish(server);
 	xdg_finish(server);
 	layers_finish(server);
+	memory_finish(server);
 	tiles_finish(server);
+	glides_finish(server);
 	slides_finish(server);
 	windows_finish(server);
 	config_finish(server);
 	triggers_finish();
 	shortcuts_finish();
+	methods_finish(server);
 	gestures_finish(server);
 	corners_finish(server);
 	touch_finish(server);
 	follow_finish(server);
 	zoom_finish(server);
+	pens_finish(server);
+	tablets_finish(server);
+	claims_finish(server);
+	hold_finish(server);
+	dwell_finish(server);
+	numbers_finish(server);
+	ghost_finish(server);
+	steady_finish(server);
 	pointer_finish(server);
 	devices_finish(server);
 	cursor_finish(server);
 	programs_finish(server);
 	layouts_finish(server);
+	renew_finish(server);
 	screens_finish(server);
+	cards_finish(server);
 	wl_list_remove(&parts.backend_destroy.link);
 	// The keyboards and screens leave with it, while what they lie in is still there.
 	wlr_backend_destroy(server->backend);
@@ -337,6 +407,7 @@ static void finish(struct server *server) {
 	wlr_renderer_destroy(server->renderer);
 	wl_event_source_remove(server->asked_to_end[0]);
 	wl_event_source_remove(server->asked_to_end[1]);
+	wl_event_source_remove(server->asked_to_read);
 	wl_display_destroy(server->display);
 }
 

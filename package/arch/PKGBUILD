@@ -8,7 +8,19 @@ url='https://github.com/thirawat27/luminus'
 license=(Apache-2.0 MIT)
 depends=(glibc hwdata lcms2 libdisplay-info libdrm libglvnd libinput libliftoff libxcb libxkbcommon mesa pixman polkit
     seatd systemd-libs vulkan-icd-loader wayland xcb-util-errors xcb-util-renderutil xcb-util-wm xkeyboard-config)
-optdepends=('foot: the terminal that opens when no other one is there'
+# pacman does not install these by itself. package/install.sh does.
+optdepends=('adwaita-cursors: a pointer that looks the same everywhere'
+    'default-cursors: programs find that pointer'
+    'foot: the terminal that opens when no other one is there'
+    'fuzzel: the list of all programs'
+    'grim: pictures of the screen'
+    'slurp: pictures of a part of the screen'
+    'swaylock: locks the screen'
+    'wireplumber: sharing the screen, and the keys for sound'
+    'wl-clipboard: pictures of the screen in the clipboard'
+    'xdg-desktop-portal: sharing the screen'
+    'xdg-desktop-portal-gtk: what programs ask, such as for a file'
+    'xdg-desktop-portal-wlr: sharing the screen'
     'xorg-xwayland: programs that only know X11')
 options=(!strip !debug)
 

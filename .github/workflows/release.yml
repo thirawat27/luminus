@@ -48,10 +48,13 @@ jobs:
           version=$(sh package/version.sh)
           git archive --format=tar.gz --prefix="luminus-$version/" --output="made/luminus-$version.tar.gz" HEAD
           sh package/version.sh "$GITHUB_REF_NAME" > notes.md
+          cp package/install.sh made/
           cd made
+          # GitHub would make a dot of the ~ in the name for Fedora, and the sums would have another name.
+          for file in *~*; do [ ! -e "$file" ] || mv "$file" "$(echo "$file" | tr '~' .)"; done
           sha256sum -- * > SHA256SUMS
-          # Four packages, the source code and the sums.
-          [ "$(find . -type f | wc -l)" = 6 ]
+          # Four packages, the source code, install.sh and the sums.
+          [ "$(find . -type f | wc -l)" = 7 ]
           cat SHA256SUMS
       - name: Make the draft
         env:
@@ -60,5 +63,11 @@ jobs:
         run: |
           before=
           case $GITHUB_REF_NAME in *-*) before=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag $before \
-            --title "Luminus ${GITHUB_REF_NAME#v}" --notes-file notes.md made/*
+          # When this runs a second time, the files of the draft become new, and one that is published stays as it is.
+          releases=$(gh release list --limit 1000 --json tagName,isDraft --jq '.[] | "\(.tagName) \(.isDraft)"')
+          case $(echo "$releases" | grep -F "$GITHUB_REF_NAME " | grep -x "$GITHUB_REF_NAME .*") in
+          '') gh release create "$GITHUB_REF_NAME" --draft --verify-tag $before \
+            --title "Luminus ${GITHUB_REF_NAME#v}" --notes-file notes.md made/* ;;
+          *' true') gh release upload "$GITHUB_REF_NAME" --clobber made/* ;;
+          *) echo "$GITHUB_REF_NAME is published already" >&2; exit 1 ;;
+          esac

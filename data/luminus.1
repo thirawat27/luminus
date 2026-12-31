@@ -1,4 +1,4 @@
-.TH LUMINUS 1 "" "Luminus 1.0.0-alpha.0" "Luminus"
+.TH LUMINUS 1 "" "Luminus 1.0.0" "Luminus"
 .SH NAME
 luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .SH SYNOPSIS
@@ -21,7 +21,7 @@ luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .B luminus do
 .I actions
 .br
-.B luminus get windows\fR|\fBscreens
+.B luminus get windows\fR|\fBscreens\fR|\fBdevices
 .br
 .B luminus watch
 .br
@@ -74,6 +74,9 @@ Tells of all windows as a line of JSON. The one that was used last comes first.
 .TP
 .B get screens
 Tells of the screens and their workspaces.
+.TP
+.B get devices
+Tells of the mice, touchpads, touchscreens and tablets.
 .TP
 .B watch
 Tells first how all is, and then goes on with a line of JSON for each thing that changes.
@@ -134,7 +137,16 @@ Close the window.
 End the program of the window at once. What is not saved is lost.
 .TP
 \fBmenu\fR
-Show the menu of the window.
+Show the menu of the window, or that for all else when there is none.
+.TP
+\fBmenu desktop\fR
+Show a menu with programs, what the lines with "menu" add, and how to leave.
+.TP
+\fBmenu end\fR
+Ask whether to end Luminus and all programs in it.
+.TP
+\fBmenu windows\fR
+Show a list of all windows to choose one.
 .TP
 \fBmove\fR
 Move the window with the arrows, or the mouse. Enter keeps it, Escape takes it back.
@@ -179,7 +191,7 @@ On the upper half, or the whole screen.
 On the lower half, or back to where it was.
 .TP
 \fBfill\fR
-Put the window on a half or a quarter of the screen, such as "fill left" or "fill up\-right".
+Put the window on a half or a quarter of the screen, such as "fill left" or "fill up\-right", or into one of your regions with "fill region wide".
 .TP
 \fBback\fR
 Take the window back to where it was before it filled something.
@@ -286,6 +298,15 @@ To the one on the right.
 \fBworkspace send last\fR
 To the one that was shown before.
 .TP
+\fBworkspace to\fR
+Go to the workspace with this name, such as "workspace to Mail".
+.TP
+\fBworkspace take to\fR
+Take the window along to the workspace with this name.
+.TP
+\fBworkspace send to\fR
+Send the window to the workspace with this name, and stay here.
+.TP
 \fBworkspace add\fR
 Make another workspace.
 .TP
@@ -315,6 +336,9 @@ Add a screen that only programs see, to send its picture away, such as "screen a
 .TP
 \fBscreen remove\fR
 Remove the one that was added last.
+.TP
+\fBscreens [on|off]\fR
+Switch all screens on or off. They are on again as soon as somebody types or moves something.
 .TP
 \fBstage\fR
 Make the screen a stage for others to look at, or no longer.
@@ -353,7 +377,7 @@ Let bars show the window, or not.
 Let Alt+Tab come to the window, or not.
 .TP
 \fBall\-keys [on|off]\fR
-Give all keys and buttons to the window, such as one with another computer in it, except for the key of this.
+Give all keys and buttons to the window, such as one with another computer in it, except for the key of this and Super+Escape.
 .TP
 \fBpointer hide\fR
 Hide the pointer until it moves.
@@ -363,6 +387,39 @@ Let the mouse scroll in place of moving the pointer, or not.
 .TP
 \fBpointer\fR
 Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 \-10".
+.TP
+\fBtouchpad [on|off]\fR
+Let the touchpad rest, or use it again. It counts until the settings are read again.
+.TP
+\fBsticky\-keys [on|off]\fR
+Let Shift, Ctrl, Alt and Super count for the next key when you tap them, or no longer.
+.TP
+\fBslow\-keys [on|off]\fR
+Let keys count only when you hold them for a moment, or at once.
+.TP
+\fBbounce\-keys [on|off]\fR
+Do not let the same key count again at once, or do.
+.TP
+\fBmouse\-keys [on|off]\fR
+Let the numbers at the right side of the keyboard move the pointer, or type.
+.TP
+\fBrest\-click [on|off]\fR
+Let the pointer click when it has moved and rests, or no longer.
+.TP
+\fBrest\-click next left\fR
+Let it click as usual the next time.
+.TP
+\fBrest\-click next right\fR
+With the right button, the next time only.
+.TP
+\fBrest\-click next middle\fR
+With the middle button.
+.TP
+\fBrest\-click next double\fR
+Twice.
+.TP
+\fBrest\-click next hold\fR
+Hold the left button, to drag something. It lets go when the pointer rests again.
 .TP
 \fBzoom in\fR
 Show what is near the pointer larger.
@@ -412,8 +469,14 @@ Open a terminal: that of $TERMINAL, or the first one that is installed.
 \fBlauncher\fR
 Open a list of all programs.
 .TP
+\fBlock\fR
+Lock the screens. This needs a program such as swaylock.
+.TP
 \fBpicture\fR
 Keep a picture of the screen in the folder Pictures. This needs grim.
+.TP
+\fBpicture area\fR
+The same with a part of it, that you choose with the mouse. This needs slurp as well.
 .TP
 \fBvolume up\fR
 Make it louder.
@@ -441,6 +504,9 @@ Play what comes next.
 .TP
 \fBplay previous\fR
 Or what was before.
+.TP
+\fBrun trusted\fR
+Start a program that may see the screen, type for you and hear every key.
 .TP
 \fBrun\fR
 Start a program: everything to the end of the line belongs to it.
@@ -502,6 +568,9 @@ opens.
 .TP
 .I ~/.config/luminus/luminus.conf
 The settings. Luminus writes one with everything in it when there is none.
+.TP
+.I /etc/xdg/luminus/luminus.conf
+The same for everybody at this computer. It is read first.
 .SH SEE ALSO
 .BR luminus.conf (5)
 .PP

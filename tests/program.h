@@ -21,6 +21,7 @@
 struct program {
 	pid_t manager;
 	char folder[32];
+	bool fixed; // the next window has only one size
 	struct wl_display *display;
 	struct wl_registry *registry;
 	struct wl_compositor *compositor;
@@ -53,10 +54,13 @@ struct program {
 	int pointed_x, pointed_y; // the place in it
 	struct wl_surface *typed; // the surface with the keyboard
 	unsigned keys_heard; // how often a key went down or up
+	uint32_t key; // the last one that went down
+	uint32_t modifiers; // that are held or count, as bits of XKB
 	uint32_t layout; // of the keyboard, the first one is 0
 	uint32_t serial, button; // of the last button
 	unsigned clicks; // how often a button went down
 	unsigned scrolls; // how often it heard of a wheel
+	int scrolled; // how far the last time
 	struct ext_foreign_toplevel_handle_v1 *last_name;
 	struct zwlr_foreign_toplevel_handle_v1 *last_handle;
 };
@@ -105,6 +109,8 @@ void hand_press(struct program *program, bool down);
 // A key of linux/input-event-codes.h together with others, which are bits as in XKB: 1 is Shift, 4 Ctrl, 8 Alt and 64
 // Super. The second layout is Thai.
 void keys_press(struct program *program, uint32_t others, uint32_t key, uint32_t layout);
+// Another keyboard from now on, with these layouts of XKB in the place of "us,th".
+void keys_layout(struct program *program, const char *layouts);
 void keys_alt(struct program *program, uint32_t key);
 
 struct shot shot_screen(struct program *program);

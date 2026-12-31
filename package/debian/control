@@ -4,7 +4,10 @@ Architecture: @architecture@
 Maintainer: Thirawat27 <96830223+thirawat27@users.noreply.github.com>
 Installed-Size: @size@
 Depends: @libraries@, libpam-systemd, polkitd, xkb-data
-Recommends: dbus-bin, foot | x-terminal-emulator, xwayland
+Recommends: adwaita-icon-theme | breeze-cursor-theme | dmz-cursor-theme, dbus-bin,
+ foot | kitty | alacritty | ghostty | konsole | ptyxis | gnome-console | gnome-terminal | xfce4-terminal | xterm,
+ fuzzel | wofi, grim, slurp, swaylock, wireplumber, wl-clipboard,
+ xdg-desktop-portal, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, xwayland
 Section: x11
 Priority: optional
 Homepage: https://github.com/thirawat27/luminus

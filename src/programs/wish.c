@@ -7,6 +7,7 @@
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "window/window.h"
 #include "window/windows.h"
@@ -25,11 +26,6 @@ static struct {
 	struct wl_listener new_decoration;
 	struct wl_listener new_older;
 } parts;
-
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
 
 static void set_framed(struct wlr_surface *surface, bool framed) {
 	struct wlr_xdg_toplevel *toplevel = wlr_xdg_toplevel_try_from_wlr_surface(surface);
@@ -82,9 +78,9 @@ static struct wish *new_wish(struct wlr_surface *surface, struct wl_signal *mode
 		wlr_log_errno(WLR_ERROR, "Cannot keep who draws a frame");
 		return NULL;
 	}
-	listen(&surface->events.commit, &wish->commit, on_wish_commit);
-	listen(mode, &wish->mode, on_mode);
-	listen(destroy, &wish->destroy, on_wish_destroy);
+	hear(&surface->events.commit, &wish->commit, on_wish_commit);
+	hear(mode, &wish->mode, on_mode);
+	hear(destroy, &wish->destroy, on_wish_destroy);
 	return wish;
 }
 
@@ -109,10 +105,10 @@ static void on_new_older(struct wl_listener *listener, void *data) {
 
 void wishes_start(struct server *server) {
 	struct wlr_xdg_decoration_manager_v1 *manager = wlr_xdg_decoration_manager_v1_create(server->display);
-	listen(&manager->events.new_toplevel_decoration, &parts.new_decoration, on_new_decoration);
+	hear(&manager->events.new_toplevel_decoration, &parts.new_decoration, on_new_decoration);
 	struct wlr_server_decoration_manager *older = wlr_server_decoration_manager_create(server->display);
 	wlr_server_decoration_manager_set_default_mode(older, WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
-	listen(&older->events.new_decoration, &parts.new_older, on_new_older);
+	hear(&older->events.new_decoration, &parts.new_older, on_new_older);
 }
 
 void wishes_finish(struct server *server) {

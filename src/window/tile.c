@@ -5,6 +5,7 @@
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "screen/screen.h"
 #include "window/desk.h"
@@ -235,11 +236,6 @@ static void on_window_hidden(struct wl_listener *listener, void *data) {
 	tiles_soon();
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 static void on_window_shown(struct wl_listener *listener, void *data) {
 	struct window *window = data;
 	struct wl_list *place = parts.server->tiles.prev;
@@ -254,8 +250,8 @@ static void on_window_shown(struct wl_listener *listener, void *data) {
 	}
 	window->tile = (struct tile){.space = space, .column = ++parts.columns};
 	wl_list_insert(place, &window->tile.link);
-	listen(&window->events.change, &window->tile.change, on_window_change);
-	listen(&window->events.hidden, &window->tile.hidden, on_window_hidden);
+	hear(&window->events.change, &window->tile.change, on_window_change);
+	hear(&window->events.hidden, &window->tile.hidden, on_window_hidden);
 	tiles_soon();
 }
 
@@ -266,10 +262,10 @@ static void on_change(struct wl_listener *listener, void *data) {
 void tiles_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&server->tiles);
-	listen(&server->events.window_shown, &parts.window_shown, on_window_shown);
-	listen(&server->events.spaces_change, &parts.spaces_change, on_change);
-	listen(&server->events.screen_free, &parts.screen_free, on_change);
-	listen(&server->events.titles_change, &parts.titles_change, on_change);
+	hear(&server->events.window_shown, &parts.window_shown, on_window_shown);
+	hear(&server->events.spaces_change, &parts.spaces_change, on_change);
+	hear(&server->events.screen_free, &parts.screen_free, on_change);
+	hear(&server->events.titles_change, &parts.titles_change, on_change);
 }
 
 void tiles_finish(struct server *server) {

@@ -7,6 +7,7 @@
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "luminus-shell-v1-protocol.h"
 #include "programs/trust.h"
@@ -143,11 +144,15 @@ bool desktop_ask(const char *action) {
 	return !wl_list_empty(&parts.viewers);
 }
 
-void desktop_ask_menu(struct window *window, double x, double y) {
+bool desktop_is_there(void) {
+	return !wl_list_empty(&parts.viewers);
+}
+
+bool desktop_ask_menu(struct window *window, double x, double y) {
 	const struct viewer *viewer;
 	const struct screen *screen = screens_at(window->server, x, y);
 	if (screen == NULL) {
-		return;
+		return false;
 	}
 	const struct wlr_box box = screens_box(window->server, screen);
 	wl_list_for_each(viewer, &parts.viewers, link) {
@@ -157,6 +162,7 @@ void desktop_ask_menu(struct window *window, double x, double y) {
 				(int)lround(y) - box.y);
 		}
 	}
+	return !wl_list_empty(&parts.viewers);
 }
 
 // What a program asks of a window. The window may be gone by then.
@@ -384,11 +390,6 @@ static void on_bind(struct wl_client *client, void *data, uint32_t version, uint
 	}
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void desktop_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.viewers);
@@ -397,10 +398,10 @@ void desktop_start(struct server *server) {
 	if (parts.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot tell the desktop of windows");
 	}
-	listen(&server->events.window_shown, &parts.window_shown, on_window_shown);
-	listen(&server->events.spaces_change, &parts.spaces_change, tell_all);
-	listen(&server->events.titles_change, &parts.titles_change, tell_all);
-	listen(&server->events.choice_change, &parts.choice_change, on_choice_change);
+	hear(&server->events.window_shown, &parts.window_shown, on_window_shown);
+	hear(&server->events.spaces_change, &parts.spaces_change, tell_all);
+	hear(&server->events.titles_change, &parts.titles_change, tell_all);
+	hear(&server->events.choice_change, &parts.choice_change, on_choice_change);
 }
 
 void desktop_finish(struct server *server) {

@@ -16,7 +16,7 @@ enum way {
 	WAY_COUNT,
 };
 
-// A half is named by one of enum wlr_edges, and a quarter by two. 0 is all of it.
+// A half is named by one of enum wlr_edges, a quarter by two, and a region by its number. 0 is all of it.
 struct wlr_box place_part(struct wlr_box free, uint32_t side);
 
 // Shares it among all of these for WAY_HALVES or WAY_MAIN. The first one gets this part of it.

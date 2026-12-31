@@ -30,6 +30,9 @@ Nothing is called "maximise". Perhaps it is "maximize"
 `windows next` is for a key that is held with Alt. In a script, use `use` with the name of a program or the `id` of a
 window.
 
+A script cannot use `picture` and `run trusted`, because these see the screen, and every program of yours can run a
+script. [Who may see the screen](share.md#who-may-see-the-screen) tells how to change that.
+
 ## Get
 
 `luminus get windows` answers with one line. Here it is with room between the parts:
@@ -64,6 +67,7 @@ window.
 |---|---|
 | `id` | Says which window it is, as long as it is there. `luminus do use` takes it as well |
 | `program`, `title` | What a [rule](rules.md) compares |
+| `tag` | Which of the windows of its program it is, if the program says so |
 | `screen`, `workspace` | Where it is. Both are missing while there is no screen |
 | `x`, `y`, `width`, `height` | In points, without the title, across all screens |
 | `active` | It has the keyboard |
@@ -88,21 +92,35 @@ The window that was used last comes first.
     "scale": 1,
     "active": true,
     "stage": false,
+    "adaptive": false,
+    "tearing": false,
     "workspaces": [
-      {"number": 1, "shown": true, "windows": 2, "arranged": "free"},
+      {"number": 1, "name": "Mail", "shown": true, "windows": 2, "arranged": "free"},
       {"number": 2, "shown": false, "windows": 0, "arranged": "free"}
     ]
   }
 ]
 ```
 
-`active` is the screen that was used last. `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+`name` is only there for a workspace that has one. `active` is the screen that was used last. `adaptive` and `tearing` are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+
+`luminus get devices` tells what there is to point with, for [lines with `device`](settings.md#one-device). The kind is
+`mouse`, `touchpad`, `touchscreen` or `tablet`, and the screen is there for those that belong to one:
+
+```json
+[{"name": "ELAN Touchscreen", "kind": "touchscreen", "screen": "eDP-1"}]
+```
 
 With `jq` you take out what you need:
 
 ```sh
 luminus get windows | jq -r '.[] | select(.active) | .title'
 ```
+
+For a script in the shell there are two that need no JSON. Each line has columns with a tab between them:
+
+- `luminus get list` tells the id, the program and the title of each window.
+- `luminus get menu` tells the name and the actions of each line that the settings add to [the menu](keys.md#menus).
 
 ## Watch
 
@@ -141,7 +159,7 @@ start = python3 ~/.config/luminus/status.py > /tmp/status
 
 The command talks to a socket, `$LUMINUS_SOCKET`. Write one line, such as `get windows`, and read until the end:
 
-- `get` answers with a line of JSON.
+- `get` answers with a line of JSON. `get list` and `get menu` answer with `done` and then their lines.
 - `do` answers with `done`.
 - `watch` goes on with one line for each thing.
 - If something is wrong, the answer is `wrong` and the reason.
