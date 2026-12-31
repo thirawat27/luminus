@@ -156,6 +156,25 @@ static void ends(const char *manager) {
 	CHECK(now() - began < 2.5);
 }
 
+static void tells_what_is_wrong(const char *manager) {
+	struct program *program = start_with(manager, "session = yes\ngapp = 8\nfocus = 'no' & <b>\n");
+	CHECK(strstr(said(), "notify-send") == NULL); // What shows it begins only now.
+	usleep(1500000);
+	CHECK(says("notify-send --app-name=Luminus -- 2 lines of the settings are wrong Line 2: There is no setting \"gapp\". "
+		"Perhaps it is \"gap\"\n"));
+	forget();
+	write_to("settings", "session = yes\ntitles = no\n\nkey super+q = 'a' & <b>\n", 0600);
+	CHECK(says("notify-send --app-name=Luminus -- A line of the settings is wrong Line 4: Nothing is called \"'a' &amp; "
+		"&lt;b&gt;\"."));
+	forget();
+	write_to("settings", "session = yes\n", 0600);
+	usleep(300000);
+	write_to("settings", "session = yes\nnotices = no\ngapp = 8\n", 0600);
+	usleep(300000);
+	CHECK(said()[0] == '\0');
+	program_end(program);
+}
+
 int main(int count, char *words[]) {
 	if (count == 3 && strcmp(words[1], "--look") == 0) {
 		struct wl_display *display = wl_display_connect(NULL);
@@ -174,7 +193,9 @@ int main(int count, char *words[]) {
 	snprintf(programs, sizeof(programs), "echo \"theme $XCURSOR_THEME $XCURSOR_SIZE\" >> %s/said\n", folder);
 	pretend("dbus-update-activation-environment", programs);
 	pretend("systemctl", "");
+	pretend("notify-send", "");
 	tells_the_system(words[1]);
+	tells_what_is_wrong(words[1]);
 	reads_again(words[1]);
 	ends(words[1]);
 	snprintf(line, sizeof(line), "rm -r %s", folder);

@@ -17,6 +17,7 @@
 #include "base/words.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
+#include "settings/notice.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -25,6 +26,7 @@
 
 enum {
 	SOON = 50, // milliseconds: some editors write a file in several steps
+	FIRST = 3000, // and after so many what shows notices has begun as well
 };
 
 static struct {
@@ -134,18 +136,23 @@ bool config_read(const char *path, config_say say) {
 // While the window manager runs
 
 static void say(int line, const char *message) {
+	char whole[WORDS_MESSAGE + 32];
 	if (line > 0) {
 		wlr_log(WLR_ERROR, "%s:%d: %s", parts.path, line, message);
+		snprintf(whole, sizeof(whole), "Line %d: %s", line, message);
 	} else {
 		wlr_log(WLR_ERROR, "%s: %s", parts.path, message);
 	}
+	notices_add(line > 0 ? whole : message);
 }
 
 static int on_soon(void *data) {
 	// Without the file everything stays as it is: it may be written anew just now.
 	if (access(parts.path, R_OK) == 0) {
+		notices_reset();
 		config_read(parts.path, say);
 		wlr_log(WLR_INFO, "%s has been read again", parts.path);
+		notices_show(1);
 		wl_signal_emit_mutable(&parts.server->events.settings_change, NULL);
 		// Every window looks for its place again.
 		wl_signal_emit_mutable(&parts.server->events.screen_free, NULL);
@@ -240,7 +247,9 @@ bool config_start(struct server *server, const char *path) {
 		path = usual;
 	}
 	parts.path = path != NULL && path[0] != '\0' ? strdup(path) : NULL;
+	notices_start(server);
 	config_read(parts.path, say);
+	notices_show(FIRST);
 	if (parts.path != NULL) {
 		watch();
 	}
@@ -250,6 +259,7 @@ bool config_start(struct server *server, const char *path) {
 void config_finish(struct server *server) {
 	starts_reset();
 	wl_list_remove(&parts.reload.link);
+	notices_finish(server);
 	wl_event_source_remove(parts.soon);
 	if (parts.changed != NULL) {
 		wl_event_source_remove(parts.changed);

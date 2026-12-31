@@ -25,6 +25,7 @@ enum session {
 
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
+	bool notices; // of lines that are wrong, on the screen
 	enum session session; // whether D-Bus and systemd hear of this display
 	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
 

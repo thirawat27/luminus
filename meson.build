@@ -117,6 +117,7 @@ sources = files(
 	'src/settings/deed.c',
 	'src/settings/keys.c',
 	'src/settings/layout.c',
+	'src/settings/notice.c',
 	'src/settings/rule.c',
 	'src/settings/settings.c',
 	'src/settings/shortcut.c',
