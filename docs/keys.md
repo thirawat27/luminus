@@ -37,6 +37,23 @@ key super+n = workspace 3, run notify-send "Hello, you"
 - `super` alone is a tap on the key: it counts when nothing else happens meanwhile.
 - With `repeat` behind the key it goes on as long as you hold it.
 
+## While the screens are locked
+
+```conf
+key super+m locked = volume mute
+key super+c locked = run playerctl stop
+```
+
+The keys that are made for the volume, the microphone, the light and the music work then as well, as long as they do
+such a thing. Super+Space goes to the next layout. No other key does anything.
+
+With `locked` behind it another key works, too. It may change the sound, the light, the music, the layout and the
+magnifier, use `screens`, `lock` and `ask`, and `run` what you write there. Whoever stands before the locked screens can
+press that key, so write only what everybody may do. What it starts opens below the lock, and does not get the keyboard.
+
+Everything else is wrong behind `locked`, and `luminus check` says so: such a key neither opens a terminal nor closes a
+window.
+
 ## All keys for one window
 
 A window with another computer in it needs keys such as Alt+Tab itself. Its program may ask for all keys, and has them
@@ -171,8 +188,8 @@ They are there without being written down. This table is written by the program 
 |---|---|
 | `super` | `launcher` |
 | `super+return` | `terminal` |
-| `super+space` | `layout next` |
-| `super+shift+space` | `layout previous` |
+| `super+space locked` | `layout next` |
+| `super+shift+space locked` | `layout previous` |
 | `print` | `picture` |
 | `shift+print` | `picture area` |
 | `super+l` | `lock` |

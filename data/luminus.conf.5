@@ -26,7 +26,9 @@ What a key does, such as
 .BR "key super+shift+q = close" .
 Before a + stands super, ctrl, alt or shift. With
 .B repeat
-behind the keys it goes on as long as they are held. Several actions have commas between them, and
+behind the keys it goes on as long as they are held. With
+.B locked
+it also works while the screens are locked, as the keys for the volume, the light and the music do anyway. Several actions have commas between them, and
 .B none
 takes a key away.
 .TP
@@ -240,8 +242,8 @@ is no.
 .nf
 key super                         = launcher
 key super+return                  = terminal
-key super+space                   = layout next
-key super+shift+space             = layout previous
+key super+space locked            = layout next
+key super+shift+space locked      = layout previous
 key print                         = picture
 key shift+print                   = picture area
 key super+l                       = lock

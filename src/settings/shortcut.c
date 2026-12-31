@@ -6,6 +6,7 @@
 #include <wlr/types/wlr_keyboard.h>
 #include <wlr/util/log.h>
 
+#include "base/near.h"
 #include "base/server.h"
 #include "base/words.h"
 #include "settings/action.h"
@@ -22,14 +23,24 @@ enum {
 	SUPER = WLR_MODIFIER_LOGO,
 };
 
+// What may stand behind a key.
+enum {
+	WORD_REPEAT = 1 << 0,
+	WORD_LOCKED = 1 << 1, // it also counts while the screens are locked
+};
+
+static const char *const words[] = {"repeat", "locked"}; // in the order of these
+
+enum { WORDS = sizeof(words) / sizeof(words[0]) };
+
 // The keys of Plumora 0.4.0, and others that people know from Windows.
 static const struct {
 	const char *keys, *orders;
 } usual[] = {
 	{"super", "launcher"},
 	{"super+return", "terminal"},
-	{"super+space", "layout next"},
-	{"super+shift+space", "layout previous"},
+	{"super+space locked", "layout next"},
+	{"super+shift+space locked", "layout previous"},
 	{"print", "picture"},
 	{"shift+print", "picture area"},
 	{"super+l", "lock"},
@@ -110,7 +121,7 @@ static const struct {
 struct shortcut {
 	struct wl_list link;
 	struct keys keys;
-	bool repeats;
+	unsigned words; // that stand behind it
 	bool usual; // nobody has written it down
 	struct orders *orders;
 };
@@ -164,16 +175,40 @@ static struct shortcut *find(uint32_t modifiers, xkb_keysym_t sign) {
 	return NULL;
 }
 
+// Takes the words behind the key away. What is no such word stays there, and `wrong` says so when it looks like one.
+static unsigned read_words(char *text, char wrong[]) {
+	unsigned found = 0;
+	for (char *room = strrchr(text, ' '); room != NULL && room[1] != '\0'; room = strrchr(text, ' ')) {
+		struct near near = near_to(room + 1);
+		int at = 0;
+		while (at < WORDS && strcasecmp(words[at], room + 1) != 0) {
+			near_try(&near, words[at++]);
+		}
+		if (at == WORDS && near.best != NULL && room[-1] != '+') {
+			snprintf(wrong, WORDS_MESSAGE, "No key has \"%.60s\" behind it. Perhaps it is \"%s\"", room + 1, near.best);
+		}
+		if (at == WORDS || room == text) {
+			break;
+		}
+		found |= 1u << at;
+		*room = '\0';
+	}
+	return found;
+}
+
 static void set(const char *text, const char *orders, bool is_usual, char wrong[]) {
 	char copy[128];
 	snprintf(copy, sizeof(copy), "%s", text);
-	char *option = strrchr(copy, ' ');
-	const bool repeats = option != NULL && strcasecmp(option + 1, "repeat") == 0;
-	if (repeats) {
-		*option = '\0';
-	}
-	const struct keys keys = keys_read(english, copy, wrong);
+	wrong[0] = '\0';
+	const unsigned behind = read_words(copy, wrong);
+	const struct keys keys = wrong[0] == '\0' ? keys_read(english, copy, wrong) : (struct keys){0};
 	struct orders *read = wrong[0] == '\0' ? orders_read(orders, wrong) : NULL;
+	const char *unfit = read != NULL && (behind & WORD_LOCKED) != 0 ? orders_wrong_while_locked(read, true) : NULL;
+	if (unfit != NULL) {
+		snprintf(wrong, WORDS_MESSAGE, "No key does \"%s\" while the screens are locked, so it cannot be \"locked\"", unfit);
+		orders_free(read);
+		read = NULL;
+	}
 	struct shortcut *shortcut = read != NULL ? calloc(1, sizeof(*shortcut)) : NULL;
 	if (shortcut == NULL) {
 		orders_free(read);
@@ -183,7 +218,7 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 	if (last != NULL) {
 		drop(last);
 	}
-	*shortcut = (struct shortcut){.keys = keys, .repeats = repeats, .usual = is_usual, .orders = read};
+	*shortcut = (struct shortcut){.keys = keys, .words = behind, .usual = is_usual, .orders = read};
 	wl_list_insert(&all, &shortcut->link);
 }
 
@@ -222,9 +257,17 @@ bool shortcut_repeats(uint32_t key) {
 	return goes_on || (is_step && (choice_is_open() || adjust_is_on()));
 }
 
-// The window that is used has all keys, except for the one that takes them back.
-static bool belongs_to_window(const struct server *server, const struct shortcut *shortcut) {
-	return server->active != NULL && window_has_all_keys(server->active) && !orders_give_keys_back(shortcut->orders);
+// Whether it counts now, and not only for a program.
+static bool counts(const struct server *server, const struct shortcut *shortcut) {
+	if (server->locked) {
+		return (shortcut->words & WORD_LOCKED) != 0 || (keys_are_special(shortcut->keys.sign) &&
+			orders_wrong_while_locked(shortcut->orders, false) == NULL);
+	}
+	if (server->holder != NULL) {
+		return false; // A layer keeps the keyboard for itself.
+	}
+	// The window that is used has all keys, except for the one that takes them back.
+	return server->active == NULL || !window_has_all_keys(server->active) || orders_give_keys_back(shortcut->orders);
 }
 
 bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t key) {
@@ -232,9 +275,10 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 	// The numbers of Linux begin 8 below those of XKB.
 	const xkb_keycode_t code = key + 8;
 	const xkb_keysym_t plain = keys_sign(english, code, 0);
+	const bool free = server->holder == NULL && !server->locked;
 	goes_on = false;
-	if (choice_press(plain, (modifiers & SHIFT) != 0) ||
-			adjust_press(plain, (modifiers & (SHIFT | CTRL)) != 0, (modifiers & (ALT | SUPER)) != 0)) {
+	if (free && (choice_press(plain, (modifiers & SHIFT) != 0) ||
+			adjust_press(plain, (modifiers & (SHIFT | CTRL)) != 0, (modifiers & (ALT | SUPER)) != 0))) {
 		return true;
 	}
 	const xkb_layout_index_t layout = xkb_state_key_get_layout(keyboard->xkb_state, code);
@@ -244,7 +288,8 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 	}
 	// Always the same way out, whatever the settings say about this key.
 	const struct window *window = server->active;
-	if (plain == XKB_KEY_Escape && modifiers == SUPER && window != NULL && (window->takes_keys || window->asks_keys)) {
+	if (free && plain == XKB_KEY_Escape && modifiers == SUPER && window != NULL &&
+			(window->takes_keys || window->asks_keys)) {
 		deed_all_keys(server, CHANGE_OTHER);
 		return true;
 	}
@@ -254,17 +299,17 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 	if (shortcut == NULL && (sign < XKB_KEY_a || sign > XKB_KEY_z)) {
 		shortcut = find(modifiers, plain);
 	}
-	if (shortcut == NULL || belongs_to_window(server, shortcut)) {
+	if (shortcut == NULL || !counts(server, shortcut)) {
 		return false;
 	}
-	goes_on = shortcut->repeats;
+	goes_on = (shortcut->words & WORD_REPEAT) != 0;
 	orders_do(server, shortcut->orders);
 	return true;
 }
 
 void shortcut_tap(struct server *server) {
 	const struct shortcut *shortcut = find(0, XKB_KEY_Super_L);
-	if (shortcut != NULL && !belongs_to_window(server, shortcut)) {
+	if (shortcut != NULL && counts(server, shortcut)) {
 		orders_do(server, shortcut->orders);
 	}
 }

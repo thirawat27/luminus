@@ -335,7 +335,8 @@ void config_print_example(FILE *file) {
 		"#environment MOZ_ENABLE_WAYLAND = 1\n"
 		"\n", file);
 	settings_print(file);
-	fputs("# These keys are there from the beginning. Behind \"repeat\" they go on as long as they are held.\n", file);
+	fputs("# These keys are there from the beginning. With \"repeat\" behind them they go on as long as they are\n"
+		"# held, and with \"locked\" they also count while the screens are locked.\n", file);
 	shortcuts_print(file);
 	fputs("\n# And so are these. \"none\" gives them back to the programs.\n", file);
 	triggers_print(file);

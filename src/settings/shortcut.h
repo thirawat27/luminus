@@ -14,8 +14,9 @@ void shortcuts_finish(void);
 
 // Back to the usual keys.
 void shortcuts_reset(void);
-// Such as "super+shift+q" with "close". With "repeat" behind them the keys go on as long as they are held. It takes the
-// place of what they did before. What is wrong is in `wrong`, or it is empty.
+// Such as "super+shift+q" with "close". It takes the place of what they did before. Behind them may stand "repeat", so
+// that they go on as long as they are held, and "locked", so that they also count while the screens are locked, as those
+// for the volume do anyway. What is wrong is in `wrong`, or it is empty.
 void shortcut_set(const char *keys, const char *orders, char wrong[]);
 // Those that nobody has written down go.
 void shortcuts_drop_usual(void);

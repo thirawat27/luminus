@@ -16,6 +16,13 @@ enum within {
 	WITHIN_EACH,
 };
 
+// Whether a key may do it while the screens are locked: nothing that opens or changes a window.
+enum locked {
+	LOCKED_NEVER,
+	LOCKED_ASKED, // when the settings say so for this key
+	LOCKED_USUAL, // also without that, from a key that is made for it, such as the one for the volume
+};
+
 struct action {
 	const char *name; // a # stands for a number from 1 on
 	void (*does)(struct server *server, uint32_t value);
@@ -25,6 +32,7 @@ struct action {
 	const char *line; // or this, for the shell, when no desktop knows the action
 	bool trusted; // it lets a program see the screen, so that no script may ask for it: see trust.h
 	enum within within; // or one of these
+	enum locked locked;
 	void (*holds)(struct window *window); // what a button does instead, as long as it is held on a window
 	uint32_t value;
 	const char *help;
