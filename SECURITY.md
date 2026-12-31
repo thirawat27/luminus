@@ -13,7 +13,8 @@ Until the first release only the newest code is looked after.
 - A program does not see the keys that another one gets, unless you have made it your input method.
 - No program can look at the screen, or type and click for you, unless your settings name it with `start trusted` or
   `run trusted`, or say `trust = all`. The keys for pictures of the screen name such programs from the beginning, and
-  sharing a screen asks you each time which one. See [who may see the screen](docs/share.md#who-may-see-the-screen).
+  so does sharing a screen, which asks you each time which one. That question has
+  [a limit](#what-it-does-not-promise). See [who may see the screen](docs/share.md#who-may-see-the-screen).
 - A program in a sandbox that tells of itself with `security-context`, as Flatpak does, gets none of this, whatever the
   settings say. It also cannot lock the screens, lie above the windows, read the clipboard in the background, or see and
   move the windows of others.
