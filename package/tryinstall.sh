@@ -136,9 +136,9 @@ echo "refused: a part of install.sh"
 
 # A GitHub of our own. Its files are those of release.yml, where a name has no ~.
 { case $kind in
-debian) apt-get --quiet=2 update && apt-get --quiet=2 --yes --no-install-recommends install curl python3 sudo wget ;;
-fedora) dnf --quiet install --assumeyes --setopt=install_weak_deps=False curl python3 rpm-build sudo wget ;;
-arch) pacman -Syu --noconfirm --needed --noprogressbar curl python sudo wget ;;
+debian) apt-get --quiet=2 update && apt-get --quiet=2 --yes --no-install-recommends install curl openssl python3 sudo wget ;;
+fedora) dnf --quiet install --assumeyes --setopt=install_weak_deps=False curl openssl python3 rpm-build sudo wget ;;
+arch) pacman -Syu --noconfirm --needed --noprogressbar curl openssl python sudo wget ;;
 esac; } > $log 2>&1 || fail "What this test needs cannot be installed"
 port=8399
 hub=http://127.0.0.1:$port
@@ -282,6 +282,30 @@ fresh
 with_wget() { wget -qO- $hub/install.sh | sh -s -- --from "$hub/files$count"; }
 works "with wget, as root" "this system has no login screen" with_wget
 is_version "$first" "With wget"
+# An address with https that sends everybody on to one without it, where others can change what comes.
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost \
+    -keyout $work/key -out $work/certificate 2> /dev/null
+cat > $work/away.py << END
+import http.server, ssl
+class Away(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(302)
+        self.send_header("Location", "$hub" + self.path)
+        self.end_headers()
+server = http.server.HTTPServer(("127.0.0.1", 8398), Away)
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.load_cert_chain("$work/certificate", "$work/key")
+server.socket = context.wrap_socket(server.socket, server_side=True)
+server.serve_forever()
+END
+python3 $work/away.py > /dev/null 2>&1 &
+running="$running $!"
+echo "ca_certificate = $work/certificate" > $work/wgetrc
+export WGETRC=$work/wgetrc WGET2RC=$work/wgetrc
+away=https://localhost:8398
+soon wget --quiet --output-document=$work/example $away/install.sh || fail "There is no server with https"
+refused "with wget, an address that leads to one without https" "could not be loaded" \
+    sh "$here/install.sh" --from $away/files$count
 luminus example > $work/example
 works "removing as root" "Luminus is removed" sh "$here/install.sh" --remove
 nothing_is_there "Removing as root"

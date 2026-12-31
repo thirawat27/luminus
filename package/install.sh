@@ -115,7 +115,10 @@ fetch() {
                 < /dev/null 2> "$work/said" || code=$?
             [ $code != 22 ] || return 1
         elif have wget; then
-            wget --no-verbose --tries=3 --timeout=60 --output-document="$3" "$1$2" \
+            # wget follows an address with https to one without. That one goes to a place where nobody answers.
+            way=${http_proxy:-}
+            [ $only != '=https' ] || way=http://127.0.0.1:9
+            http_proxy=$way wget --no-verbose --tries=3 --timeout=60 --output-document="$3" "$1$2" \
                 < /dev/null 2> "$work/said" || code=$?
             [ $code != 8 ] || return 1
         else
