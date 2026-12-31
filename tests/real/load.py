@@ -30,6 +30,13 @@ def manager():
                               check=True).stdout.split()[0])
 
 
+def worked(number):
+    """How many seconds it has had a processor."""
+    with open(f"/proc/{number}/stat", encoding="utf-8") as file:
+        times = file.read().rsplit(")", 1)[1].split()[11:13]
+    return sum(int(time) for time in times) / os.sysconf("SC_CLK_TCK")
+
+
 def all_actions():
     said = ask("actions").stdout
     found = []
@@ -79,6 +86,7 @@ class Work:
     def __init__(self):
         self.actions = all_actions()
         self.programs = []
+        self.settings = ""
         self.slowest = 0.0
         self.done = 0
 
@@ -102,18 +110,21 @@ class Work:
         what = ", ".join(random.choices(self.actions, k=random.randint(1, 3)))
         if there and random.random() < 0.7:
             ask("do", f"use {random.choice(there)['id']}")
-        begin_at = time.monotonic()
+        number = manager()
+        begin_at, worked_at = time.monotonic(), worked(number)
         ask("do", what)
         get("screens")
-        needed = time.monotonic() - begin_at
+        needed, own = time.monotonic() - begin_at, worked(number) - worked_at
         if needed > max(self.slowest, 1):
             sizes = ", ".join(f"{screen['width']}x{screen['height']}" for screen in get("screens"))
-            print(f"   {needed:.2f} s for \"{what}\" after {self.done} things, with {len(there)} windows on {sizes}",
-                  flush=True)
+            print(f"   {needed:.2f} s for \"{what}\" after {self.done} things, with {len(there)} windows on {sizes}. "
+                  f"Luminus worked for {own:.2f} s of it", flush=True)
+            print("   settings: " + self.settings.replace("\n", "; "), flush=True)
         self.slowest = max(self.slowest, needed)
 
     def change(self):
-        settings(any_settings())
+        self.settings = any_settings()
+        settings(self.settings)
 
     def type(self):
         write("-M", "logo", "-k", random.choice(["Left", "Right", "Up", "Down", "t", "d", "s", "Tab", "1", "2", "b"]), "-m",
