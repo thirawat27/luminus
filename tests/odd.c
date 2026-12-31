@@ -215,6 +215,21 @@ static void menu_far_away(void) {
 	}
 }
 
+static void deep_menus(void) {
+	struct odd_window window = open();
+	struct xdg_positioner *where = place(10, 10, 0);
+	struct xdg_surface *parent = window.xdg;
+	for (int depth = 0; depth < 200 && wl_display_get_error(odd.program->display) == 0; depth++) {
+		struct xdg_popup *menu;
+		parent = open_menu(parent, where, &menu).xdg;
+		if (depth % 100 == 0) {
+			wl_display_roundtrip(odd.program->display);
+		}
+	}
+	wl_display_roundtrip(odd.program->display);
+	CHECK(wl_display_get_error(odd.program->display) != 0); // It is thrown out.
+}
+
 // Layers
 
 static void on_layer_configure(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t serial, uint32_t width,
@@ -283,6 +298,7 @@ static const struct {
 	{"menu far away", menu_far_away},
 	{"greedy layer", greedy_layer},
 	{"far screens", far_screens},
+	{"deep menus", deep_menus},
 };
 
 int main(int count, char *words[]) {
