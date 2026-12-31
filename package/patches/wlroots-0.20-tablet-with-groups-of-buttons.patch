@@ -1,0 +1,33 @@
+tablet-v2: forget all rings and strips of a pad
+
+Each group of buttons set the numbers of rings and strips of the whole pad to
+its own. So with several groups some of them were not forgotten, and wrote into
+freed memory when they were destroyed later.
+---
+--- a/types/tablet_v2/wlr_tablet_v2_pad.c
++++ b/types/tablet_v2/wlr_tablet_v2_pad.c
+@@ -217,7 +217,6 @@
+ 	zwp_tablet_pad_group_v2_send_buttons(client->groups[index], &button_array);
+ 	wl_array_release(&button_array);
+ 
+-	client->strip_count = group->strip_count;
+ 	for (size_t i = 0; i < group->strip_count; ++i) {
+ 		size_t strip = group->strips[i];
+ 		struct tablet_pad_auxiliary_user_data *user_data = calloc(1, sizeof(*user_data));
+@@ -240,7 +239,6 @@
+ 			client->strips[strip]);
+ 	}
+ 
+-	client->ring_count = group->ring_count;
+ 	for (size_t i = 0; i < group->ring_count; ++i) {
+ 		size_t ring = group->rings[i];
+ 		struct tablet_pad_auxiliary_user_data *user_data = calloc(1, sizeof(*user_data));
+@@ -329,6 +327,8 @@
+ 	size_t i = 0;
+ 	struct wlr_tablet_pad_group *group;
+ 	client->group_count = pad->group_count;
++	client->ring_count = pad->wlr_pad->ring_count;
++	client->strip_count = pad->wlr_pad->strip_count;
+ 	wl_list_for_each(group, &pad->wlr_pad->groups, link) {
+ 		add_tablet_pad_group(pad, client, group, i++);
+ 	}
