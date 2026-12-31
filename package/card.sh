@@ -2,7 +2,8 @@
 # Gives a computer without a graphics card, such as one of GitHub, one that only exists in memory. Mesa draws for it
 # with the processor. It is for Ubuntu, changes the system on which it runs, and is not needed on a computer with a card.
 set -eu
-if [ ! -e /dev/dri/renderD128 ]; then
+if [ ! -e /dev/dri/renderD128 ] && ! sudo modprobe vgem 2> /dev/null; then
+    # Kernels before 7.0 have it in a package of its own.
     sudo apt-get update -qq
     sudo apt-get install -qq -y --no-install-recommends "linux-modules-extra-$(uname -r)" > /dev/null
     sudo modprobe vgem
