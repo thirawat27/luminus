@@ -6,6 +6,11 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
+## Next
+
+- A new window lies beside the bars and not below them, also a dialog and one that is larger than the room there.
+- Programs hear how large a window can be beside the bars, without its title, and hear it again when that changes.
+
 ## 1.0.0
 
 The first one.

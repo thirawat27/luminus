@@ -151,7 +151,7 @@ static void on_global(void *data, struct wl_registry *registry, uint32_t name, c
 		{&wl_seat_interface, (void **)&program->seat, 1},
 		{&wl_output_interface, (void **)&program->output, 1},
 		{&wl_data_device_manager_interface, (void **)&program->data, 3},
-		{&xdg_wm_base_interface, (void **)&program->shell, 1},
+		{&xdg_wm_base_interface, (void **)&program->shell, 4},
 		{&zwlr_layer_shell_v1_interface, (void **)&program->layers, 4},
 		{&zwlr_virtual_pointer_manager_v1_interface, (void **)&program->pointers, 1},
 		{&zwp_virtual_keyboard_manager_v1_interface, (void **)&program->keyboards, 1},
@@ -355,9 +355,15 @@ static void on_toplevel_configure(void *data, struct xdg_toplevel *toplevel, int
 static void on_toplevel_close(void *data, struct xdg_toplevel *toplevel) {
 	((struct sheet *)data)->closed = true;
 }
+static void on_toplevel_bounds(void *data, struct xdg_toplevel *toplevel, int32_t width, int32_t height) {
+	struct sheet *sheet = data;
+	sheet->room_width = width;
+	sheet->room_height = height;
+}
 static const struct xdg_toplevel_listener toplevel_listener = {
 	.configure = on_toplevel_configure,
 	.close = on_toplevel_close,
+	.configure_bounds = on_toplevel_bounds,
 };
 
 static void on_xdg_configure(void *data, struct xdg_surface *xdg, uint32_t serial) {
@@ -392,6 +398,9 @@ struct sheet *window_open_as(struct program *program, const char *name, int widt
 	xdg_toplevel_set_title(sheet->toplevel, title);
 	if (name != NULL) {
 		xdg_toplevel_set_app_id(sheet->toplevel, name);
+	}
+	if (program->parent != NULL) {
+		xdg_toplevel_set_parent(sheet->toplevel, program->parent->toplevel);
 	}
 	if (program->fixed) {
 		xdg_toplevel_set_min_size(sheet->toplevel, width, height);

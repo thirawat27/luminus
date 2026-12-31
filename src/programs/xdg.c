@@ -25,6 +25,7 @@
 struct xdg_window {
 	struct window window;
 	struct wlr_xdg_toplevel *toplevel;
+	int room_width, room_height; // that it has heard of, or 0
 
 	struct wl_listener map;
 	struct wl_listener unmap;
@@ -40,6 +41,9 @@ struct xdg_window {
 	struct wl_listener set_parent;
 	struct wl_listener set_title;
 	struct wl_listener set_app_id;
+	struct wl_listener change;
+	struct wl_listener titles_change;
+	struct wl_listener screen_free;
 };
 
 static struct {
@@ -132,6 +136,38 @@ static void on_unmap(struct wl_listener *listener, void *data) {
 	windows_hide(&own->window);
 }
 
+// How large it can be beside the bars, with the title around it. It is told again only when that is something else.
+static void tell_room(struct xdg_window *own) {
+	const struct window *window = &own->window;
+	const struct window *parent = window->parent;
+	const struct space *space = window->space != NULL ? window->space : parent != NULL ? parent->space : NULL;
+	const struct screen *screen = space != NULL ? space->screen : screens_used(window->server);
+	if (screen == NULL || !own->toplevel->base->initialized) {
+		return;
+	}
+	const struct wlr_box room = window_inside(window, screen->free);
+	if (room.width != own->room_width || room.height != own->room_height) {
+		own->room_width = room.width;
+		own->room_height = room.height;
+		wlr_xdg_toplevel_set_bounds(own->toplevel, room.width, room.height);
+	}
+}
+
+static void on_change(struct wl_listener *listener, void *data) {
+	struct xdg_window *own = wl_container_of(listener, own, change);
+	tell_room(own);
+}
+
+static void on_titles_change(struct wl_listener *listener, void *data) {
+	struct xdg_window *own = wl_container_of(listener, own, titles_change);
+	tell_room(own);
+}
+
+static void on_screen_free(struct wl_listener *listener, void *data) {
+	struct xdg_window *own = wl_container_of(listener, own, screen_free);
+	tell_room(own);
+}
+
 static void on_commit(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, commit);
 	struct wlr_xdg_surface *base = own->toplevel->base;
@@ -139,9 +175,8 @@ static void on_commit(struct wl_listener *listener, void *data) {
 		struct screen *screen = screens_used(own->window.server);
 		wlr_xdg_toplevel_set_wm_capabilities(own->toplevel, WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE |
 			WLR_XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN | WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE);
-		if (screen != NULL) {
-			wlr_xdg_toplevel_set_bounds(own->toplevel, screen->free.width, screen->free.height);
-		}
+		own->room_width = own->room_height = 0;
+		tell_room(own);
 		// It chooses its size itself, unless it begins in a large one.
 		struct wlr_box box = {0};
 		if (screen != NULL && own->window.fullscreen) {
@@ -179,6 +214,9 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&own->set_parent.link);
 	wl_list_remove(&own->set_title.link);
 	wl_list_remove(&own->set_app_id.link);
+	wl_list_remove(&own->change.link);
+	wl_list_remove(&own->titles_change.link);
+	wl_list_remove(&own->screen_free.link);
 	window_finish(&own->window);
 	free(own);
 }
@@ -288,6 +326,9 @@ static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	hear(&toplevel->events.set_parent, &own->set_parent, on_set_parent);
 	hear(&toplevel->events.set_title, &own->set_title, on_set_title);
 	hear(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
+	hear(&own->window.events.change, &own->change, on_change);
+	hear(&parts.server->events.titles_change, &own->titles_change, on_titles_change);
+	hear(&parts.server->events.screen_free, &own->screen_free, on_screen_free);
 }
 
 static void on_new_menu(struct wl_listener *listener, void *data) {

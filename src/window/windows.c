@@ -87,6 +87,8 @@ void windows_show(struct window *window) {
 	desk_add(window);
 	if (window_fills(window)) {
 		fill(window, NULL);
+	} else if (box.width != window->box.width || box.height != window->box.height) {
+		window_place(window, box);
 	}
 	wl_signal_emit_mutable(&server->events.window_shown, window);
 	// The dialog of a window on another workspace waits there.

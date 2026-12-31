@@ -8,6 +8,23 @@
 #include "settings/settings.h"
 #include "window/window.h"
 
+// Only one that also fits is made smaller. A game of X11 as large as the screen means to cover the bars.
+static struct wlr_box small_enough(const struct window *window, struct wlr_box room) {
+	const struct wlr_box all = window_outside(window, window->box);
+	if (window->kind->sort != NULL || window_fills(window) || (all.width <= room.width && all.height <= room.height)) {
+		return all;
+	}
+	room.width = all.width < room.width ? all.width : room.width;
+	room.height = all.height < room.height ? all.height : room.height;
+	return window_outside(window, window_within_limits(window, window_inside(window, room), 0));
+}
+
+// The end of it does not lie below a bar, and its beginning is always seen, also when it is larger than the room.
+static int beside(int place, int size, int first, int room) {
+	place = place + size > first + room ? first + room - size : place;
+	return place < first ? first : place;
+}
+
 struct wlr_box begin_usual(struct window *window) {
 	const int step = 32;
 	struct server *server = window->server;
@@ -16,6 +33,7 @@ struct wlr_box begin_usual(struct window *window) {
 	if (screen == NULL) {
 		return window_inside(window, box);
 	}
+	box = small_enough(window, screen->free);
 	struct wlr_box area = window->parent != NULL ? window->parent->box : screen->free;
 	box.x = area.x + (area.width - box.width) / 2;
 	box.y = area.y + (area.height - box.height) / 2;
@@ -35,9 +53,8 @@ struct wlr_box begin_usual(struct window *window) {
 			}
 		}
 	}
-	// Its beginning is always seen, also when it is larger than the screen.
-	box.x = box.x < screen->free.x ? screen->free.x : box.x;
-	box.y = box.y < screen->free.y ? screen->free.y : box.y;
+	box.x = beside(box.x, box.width, screen->free.x, screen->free.width);
+	box.y = beside(box.y, box.height, screen->free.y, screen->free.height);
 	return window_inside(window, box);
 }
 

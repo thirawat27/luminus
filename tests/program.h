@@ -22,6 +22,7 @@ struct program {
 	pid_t manager;
 	char folder[32];
 	bool fixed; // the next window has only one size
+	const struct sheet *parent; // that the next window is a dialog of, or NULL
 	struct wl_display *display;
 	struct wl_registry *registry;
 	struct wl_compositor *compositor;
@@ -76,6 +77,7 @@ struct sheet { // a window or a layer
 	uint32_t color; // 0xAARRGGBB
 	int own_width, own_height; // when it may choose
 	int width, height; // that it has now
+	int room_width, room_height; // how much there is for it, or 0
 	bool maximized, fullscreen, active;
 	bool closed; // it was asked to close
 	unsigned configured; // how often
