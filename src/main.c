@@ -27,6 +27,7 @@
 #include "input/follow.h"
 #include "input/gesture.h"
 #include "input/keyboard.h"
+#include "input/method.h"
 #include "input/pointer.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
@@ -220,6 +221,7 @@ static bool start(struct server *server, const char *config) {
 	background_start(server);
 	programs_start(server);
 	keyboards_start(server);
+	methods_start(server);
 	cursor_start(server);
 	devices_start(server);
 	pointer_start(server);
@@ -323,6 +325,7 @@ static void finish(struct server *server) {
 	config_finish(server);
 	triggers_finish();
 	shortcuts_finish();
+	methods_finish(server);
 	gestures_finish(server);
 	corners_finish(server);
 	touch_finish(server);

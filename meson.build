@@ -76,6 +76,7 @@ sources = files(
 	'src/input/gesture.c',
 	'src/input/grab.c',
 	'src/input/keyboard.c',
+	'src/input/method.c',
 	'src/input/point.c',
 	'src/input/pointer.c',
 	'src/input/press.c',
@@ -196,8 +197,11 @@ protocols = {
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
+	'input-method-unstable-v2': files(protocol / 'input-method-unstable-v2.xml'),
+	'text-input-unstable-v3': wayland_protocols / 'unstable/text-input/text-input-unstable-v3.xml',
 	'virtual-keyboard-unstable-v1': files(protocol / 'virtual-keyboard-unstable-v1.xml'),
 	'wlr-foreign-toplevel-management-unstable-v1': files(protocol / 'wlr-foreign-toplevel-management-unstable-v1.xml'),
+	'wlr-gamma-control-unstable-v1': files(protocol / 'wlr-gamma-control-unstable-v1.xml'),
 	'wlr-layer-shell-unstable-v1': files(protocol / 'wlr-layer-shell-unstable-v1.xml'),
 	'wlr-output-management-unstable-v1': files(protocol / 'wlr-output-management-unstable-v1.xml'),
 	'wlr-output-power-management-unstable-v1': power,
@@ -220,7 +224,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

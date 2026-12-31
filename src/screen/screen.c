@@ -6,6 +6,7 @@
 #include <time.h>
 #include <wlr/backend.h>
 #include <wlr/types/wlr_output.h>
+#include <wlr/types/wlr_gamma_control_v1.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/util/log.h>
 
@@ -361,6 +362,8 @@ void screens_start(struct server *server) {
 		server->depths[depth] = wlr_scene_tree_create(&server->scene->tree);
 	}
 	server->ground = wlr_scene_rect_create(server->depths[DEPTH_BACKGROUND], 0, 0, ground);
+	// Programs make the light warmer at night. The scene does the work.
+	wlr_scene_set_gamma_control_manager_v1(server->scene, wlr_gamma_control_manager_v1_create(server->display));
 
 	parts.server = server;
 	parts.layout_change.notify = on_layout_change;

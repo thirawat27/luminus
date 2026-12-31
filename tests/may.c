@@ -21,12 +21,14 @@ static const char *const guarded[] = {
 	"ext_image_copy_capture_manager_v1",
 	"zwp_virtual_keyboard_manager_v1",
 	"zwlr_virtual_pointer_manager_v1",
+	"zwp_input_method_manager_v2",
 };
 // What a program in a sandbox does not get either.
 static const char *const outside[] = {
 	"ext_session_lock_manager_v1",
 	"zwlr_layer_shell_v1",
 	"zwlr_data_control_manager_v1",
+	"zwlr_gamma_control_manager_v1",
 	"ext_data_control_manager_v1",
 	"zwlr_foreign_toplevel_manager_v1",
 	"ext_foreign_toplevel_list_v1",

@@ -7,6 +7,7 @@
 
 #include "idle-inhibit-unstable-v1-client.h"
 #include "program.h"
+#include "wlr-gamma-control-unstable-v1-client.h"
 #include "wlr-output-power-management-unstable-v1-client.h"
 #include "xdg-shell-client.h"
 
@@ -17,6 +18,7 @@ enum {
 
 static struct zwp_idle_inhibit_manager_v1 *films;
 static struct zwlr_output_power_manager_v1 *powers;
+static struct zwlr_gamma_control_manager_v1 *colors;
 static bool on = true;
 
 static void on_global(void *data, struct wl_registry *registry, uint32_t name, const char *interface, uint32_t version) {
@@ -24,6 +26,8 @@ static void on_global(void *data, struct wl_registry *registry, uint32_t name, c
 		films = wl_registry_bind(registry, name, &zwp_idle_inhibit_manager_v1_interface, 1);
 	} else if (strcmp(interface, zwlr_output_power_manager_v1_interface.name) == 0) {
 		powers = wl_registry_bind(registry, name, &zwlr_output_power_manager_v1_interface, 1);
+	} else if (strcmp(interface, zwlr_gamma_control_manager_v1_interface.name) == 0) {
+		colors = wl_registry_bind(registry, name, &zwlr_gamma_control_manager_v1_interface, 1);
 	}
 }
 static void on_global_remove(void *data, struct wl_registry *registry, uint32_t name) {
@@ -37,6 +41,14 @@ static void on_failed(void *data, struct zwlr_output_power_v1 *power) {
 	CHECK(!"the screen can be switched off");
 }
 static const struct zwlr_output_power_v1_listener power_listener = {.mode = on_mode, .failed = on_failed};
+
+static void on_size(void *data, struct zwlr_gamma_control_v1 *control, uint32_t size) {
+	CHECK(!"this screen has a table of colors");
+}
+static void on_refused(void *data, struct zwlr_gamma_control_v1 *control) {
+	*(bool *)data = true;
+}
+static const struct zwlr_gamma_control_v1_listener gamma_listener = {.gamma_size = on_size, .failed = on_refused};
 
 static int64_t now(void) {
 	struct timespec time;
@@ -67,6 +79,16 @@ int main(int count, char *words[]) {
 	struct zwlr_output_power_v1 *power = zwlr_output_power_manager_v1_get_output_power(powers, program->output);
 	zwlr_output_power_v1_add_listener(power, &power_listener, NULL);
 	struct sheet *red = window_open(program, 400, 300, RED, "Red");
+
+	// A program for the light at night hears that the screens of a test cannot do that.
+	bool refused = false;
+	CHECK(colors != NULL);
+	struct zwlr_gamma_control_v1 *control =
+		zwlr_gamma_control_manager_v1_get_gamma_control(colors, program->output);
+	zwlr_gamma_control_v1_add_listener(control, &gamma_listener, &refused);
+	program_settle(program);
+	CHECK(refused);
+	zwlr_gamma_control_v1_destroy(control);
 
 	// Each one in its turn, counted from the last key.
 	keys_press(program, 0, KEY_A, 0);

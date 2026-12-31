@@ -9,6 +9,7 @@
 
 #include "base/server.h"
 #include "base/tap.h"
+#include "input/method.h"
 #include "programs/idle.h"
 #include "settings/layout.h"
 #include "settings/shortcut.h"
@@ -83,6 +84,12 @@ static void on_key(struct wl_listener *listener, void *data) {
 	struct keyboard *keyboard = wl_container_of(listener, keyboard, key);
 	const struct wlr_keyboard_key_event *event = data;
 	struct server *server = keyboard->server;
+	if (method_owns(keyboard->keyboard)) {
+		// These were ours already, before the input method got them.
+		wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
+		wlr_seat_keyboard_notify_key(server->seat, event->time_msec, event->keycode, event->state);
+		return;
+	}
 	idle_end();
 	const xkb_keysym_t plain = xkb_state_key_get_one_sym(keyboard->keyboard->xkb_state, event->keycode + 8);
 	const bool tapped = event->state == WL_KEYBOARD_KEY_STATE_RELEASED && tap_end(event->keycode);
@@ -113,8 +120,11 @@ static void on_key(struct wl_listener *listener, void *data) {
 			return;
 		}
 	}
-	wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
-	wlr_seat_keyboard_notify_key(server->seat, event->time_msec, event->keycode, event->state);
+	const bool down = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+	if (!method_takes_key(keyboard->keyboard, event->time_msec, event->keycode, down)) {
+		wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
+		wlr_seat_keyboard_notify_key(server->seat, event->time_msec, event->keycode, event->state);
+	}
 	if (tapped) {
 		shortcut_tap(server);
 	}
@@ -122,8 +132,10 @@ static void on_key(struct wl_listener *listener, void *data) {
 
 static void on_modifiers(struct wl_listener *listener, void *data) {
 	struct keyboard *keyboard = wl_container_of(listener, keyboard, modifiers);
-	wlr_seat_set_keyboard(keyboard->server->seat, keyboard->keyboard);
-	wlr_seat_keyboard_notify_modifiers(keyboard->server->seat, &keyboard->keyboard->modifiers);
+	if (!method_takes_modifiers(keyboard->keyboard)) {
+		wlr_seat_set_keyboard(keyboard->server->seat, keyboard->keyboard);
+		wlr_seat_keyboard_notify_modifiers(keyboard->server->seat, &keyboard->keyboard->modifiers);
+	}
 	if ((wlr_keyboard_get_modifiers(keyboard->keyboard) & WLR_MODIFIER_ALT) == 0) {
 		choice_end();
 	}

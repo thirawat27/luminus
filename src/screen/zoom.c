@@ -139,13 +139,17 @@ static bool find_pictures(const struct wlr_output *output) {
 	return parts.pictures != NULL;
 }
 
-static bool enlarge(struct wlr_output *output, struct wlr_buffer *picture) {
-	struct wlr_texture *texture = wlr_texture_from_buffer(output->renderer, picture);
+static bool enlarge(struct wlr_output *output, const struct wlr_output_state *usual) {
+	struct wlr_texture *texture = wlr_texture_from_buffer(output->renderer, usual->buffer);
 	if (texture == NULL) {
 		return false;
 	}
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
+	if (usual->committed & WLR_OUTPUT_STATE_COLOR_TRANSFORM) {
+		// The light for the night has just changed.
+		wlr_output_state_set_color_transform(&state, usual->color_transform);
+	}
 	struct wlr_render_pass *pass = wlr_output_begin_render_pass(output, &state, NULL);
 	bool done = pass != NULL;
 	if (done) {
@@ -178,7 +182,7 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	wlr_output_state_init(&state);
 	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures};
 	const bool done = wlr_scene_output_build_state(scene_output, &state, &options) && state.buffer != NULL &&
-		enlarge(output, state.buffer);
+		enlarge(output, &state);
 	wlr_output_state_finish(&state);
 	if (!done) {
 		wlr_log(WLR_ERROR, "Cannot show the screen %s larger", output->name);

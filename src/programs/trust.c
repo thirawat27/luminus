@@ -57,6 +57,8 @@ static const struct {
 	// They type and click.
 	{"zwp_virtual_keyboard_manager_v1", FOR_TRUSTED},
 	{"zwlr_virtual_pointer_manager_v1", FOR_TRUSTED},
+	// It hears every key.
+	{"zwp_input_method_manager_v2", FOR_TRUSTED},
 	{"zwlr_gamma_control_manager_v1", FOR_DESKTOP},
 	{"wp_security_context_manager_v1", FOR_FREE},
 	{"ext_session_lock_manager_v1", FOR_FREE},
