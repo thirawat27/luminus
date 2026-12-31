@@ -244,10 +244,10 @@ static void write_example(const char *path) {
 	snprintf(folder, sizeof(folder), "%s", path);
 	for (char *slash = strchr(folder + 1, '/'); slash != NULL; slash = strchr(slash + 1, '/')) {
 		*slash = '\0';
-		mkdir(folder, 0755);
+		mkdir(folder, 0700);
 		*slash = '/';
 	}
-	const int number = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0644);
+	const int number = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
 	FILE *file = number >= 0 ? fdopen(number, "w") : NULL;
 	if (file != NULL) {
 		config_print_example(file);

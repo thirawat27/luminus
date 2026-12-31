@@ -136,7 +136,8 @@ echo "refused: a part of install.sh"
 
 # A GitHub of our own. Its files are those of release.yml, where a name has no ~.
 { case $kind in
-debian) apt-get --quiet=2 update && apt-get --quiet=2 --yes --no-install-recommends install curl openssl python3 sudo wget ;;
+debian) apt-get --quiet=2 update && apt-get --quiet=2 --yes --no-install-recommends install \
+    curl openssl python3 sudo wget ;;
 fedora) dnf --quiet install --assumeyes --setopt=install_weak_deps=False curl openssl python3 rpm-build sudo wget ;;
 arch) pacman -Syu --noconfirm --needed --noprogressbar curl openssl python sudo wget ;;
 esac; } > $log 2>&1 || fail "What this test needs cannot be installed"
