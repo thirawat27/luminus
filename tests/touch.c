@@ -114,6 +114,33 @@ static void titled(struct program *program, struct fingers *fingers) {
 	sheet_close(red);
 }
 
+static uint32_t dot(struct program *program, int x, int y) {
+	const struct shot shot = shot_screen(program);
+	return shot_dot(&shot, x, y);
+}
+
+// A menu takes the finger, also where a program that knows of fingers is below it.
+static void in_a_menu(struct program *program, struct fingers *fingers) {
+	struct sheet *red = window_open(program, 400, 300, RED, "red"); // at 440,228, below its title
+	const unsigned downs = fingers->downs;
+	keys_alt(program, KEY_SPACE);
+	CHECK(dot(program, 460, 240) != RED);
+	// The third of its lines: it fills the screen.
+	finger_down(program, fingers, 1, 520, 229 + 6 + 2 * 26 + 13);
+	finger_up(program, fingers, 1);
+	CHECK(red->maximized && dot(program, 640, 700) == RED && fingers->downs == downs);
+	// Beside it the menu goes, and nothing else happens.
+	keys_alt(program, KEY_SPACE);
+	CHECK(dot(program, 20, 60) != RED);
+	finger_down(program, fingers, 1, 900, 500);
+	finger_up(program, fingers, 1);
+	CHECK(dot(program, 20, 60) == RED && red->maximized && fingers->downs == downs);
+	finger_down(program, fingers, 1, 900, 500);
+	finger_up(program, fingers, 1);
+	CHECK(fingers->downs == downs + 1);
+	sheet_close(red);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
@@ -122,6 +149,7 @@ int main(int count, char *words[]) {
 	known(program, fingers);
 	unknown(program, fingers, other);
 	titled(program, fingers);
+	in_a_menu(program, fingers);
 	program_end(other);
 	program_end(program);
 	return EXIT_SUCCESS;

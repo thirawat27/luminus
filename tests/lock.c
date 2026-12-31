@@ -294,6 +294,23 @@ static void pictures_stop(struct program *program, struct sheet *red, struct ext
 	program_settle(program);
 }
 
+// A menu that is open is gone for good, and keeps no key.
+static void menus_go(struct program *program, struct sheet *red) {
+	keys_alt(program, KEY_SPACE);
+	struct shot shot = shot_screen(program);
+	CHECK(shot_dot(&shot, 460, 216) != RED);
+	struct locker locker = lock(program);
+	CHECK(locker.program != NULL && !is_seen(program, RED));
+	keys_alt(program, KEY_SPACE);
+	unlock(&locker);
+	program_settle(program);
+	shot = shot_screen(program);
+	CHECK(shot_dot(&shot, 460, 216) == RED);
+	const unsigned heard = program->keys_heard;
+	keys_press(program, 0, KEY_ENTER, 0);
+	CHECK(program->keys_heard == heard + 2 && !red->closed);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
@@ -301,6 +318,7 @@ int main(int count, char *words[]) {
 	struct ext_foreign_toplevel_handle_v1 *name = program->last_name;
 	nothing_gets_through(program, red);
 	nothing_moves(program);
+	menus_go(program, red);
 	finger_stays(program);
 	pictures_stop(program, red, name);
 	it_breaks(program, red);
