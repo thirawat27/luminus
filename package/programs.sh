@@ -63,6 +63,9 @@ tail --follow /home/trial/said &
 code=0
 su trial -c 'exec dbus-run-session -- sh ~/begin' || code=$?
 sleep 1
-if [ -d /kept ]; then cp /home/trial/*.log /home/trial/*.png /kept/ 2> /dev/null || true; fi
+if [ -d /kept ]; then
+    cp /home/trial/*.log /home/trial/*.png /kept/ 2> /dev/null || true
+    chmod -R a+rX /kept  # Whoever sends them away is somebody else.
+fi
 [ $code = 0 ] || { echo "Luminus has ended with $code" >&2; tail -n 40 /home/trial/luminus.log >&2; exit 1; }
 [ "$(cat /home/trial/result 2> /dev/null)" = right ] || { tail -n 30 /home/trial/luminus.log >&2; exit 1; }

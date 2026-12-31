@@ -174,17 +174,28 @@ static bool find_pictures(const struct wlr_output *output) {
 	return parts.pictures != NULL;
 }
 
-// All beside the lens, and its rim
+// All beside the lens, and its rim. What the lens hides is left out, for a large one would be as much work as the screen.
 static void draw_around(struct wlr_render_pass *pass, struct wlr_render_texture_options picture, const struct glass *glass) {
 	const unsigned color = settings()->line_color;
-	picture.dst_box = (struct wlr_box){0, 0, (int)picture.texture->width, (int)picture.texture->height};
-	wlr_render_pass_add_texture(pass, &picture);
-	wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){
-		.box = {glass->place.x - glass->rim, glass->place.y - glass->rim, glass->place.width + 2 * glass->rim,
-			glass->place.height + 2 * glass->rim},
-		.color = {(float)(color >> 16 & 255) / 255, (float)(color >> 8 & 255) / 255, (float)(color & 255) / 255, 1},
-		.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
-	});
+	const struct wlr_box *place = &glass->place;
+	pixman_region32_t rest, hidden;
+	pixman_region32_init_rect(&rest, 0, 0, picture.texture->width, picture.texture->height);
+	pixman_region32_init_rect(&hidden, place->x, place->y, (unsigned)place->width, (unsigned)place->height);
+	pixman_region32_subtract(&rest, &rest, &hidden);
+	if (pixman_region32_not_empty(&rest)) {
+		picture.dst_box = (struct wlr_box){0, 0, (int)picture.texture->width, (int)picture.texture->height};
+		picture.clip = &rest;
+		wlr_render_pass_add_texture(pass, &picture);
+		wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){
+			.box = {place->x - glass->rim, place->y - glass->rim, place->width + 2 * glass->rim,
+				place->height + 2 * glass->rim},
+			.color = {(float)(color >> 16 & 255) / 255, (float)(color >> 8 & 255) / 255, (float)(color & 255) / 255, 1},
+			.clip = &rest,
+			.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
+		});
+	}
+	pixman_region32_fini(&hidden);
+	pixman_region32_fini(&rest);
 }
 
 static bool enlarge(struct wlr_output *output, const struct wlr_output_state *usual) {

@@ -216,6 +216,33 @@ def state(number):
     return min(seen), own_files(number)
 
 
+def drawn(number, lens):
+    """How long Luminus works for one picture of the whole screen below this lens."""
+    settings(f"screen * = size 1920x1080\nanimations = no\nzoom step = 200\nzoom lens = {lens}\n")
+    do("zoom off, zoom in")
+    before, count = 0, 0
+    # The system counts in steps of 0.01 seconds, so a fast computer has to draw more often.
+    while count < 6 or worked(number) - before < 0.4:
+        if count == 0:
+            do("pointer screen 50 300")  # What it needs only once is there after this.
+            get("screens")
+            before = worked(number)
+        do(f"pointer screen {100 + 40 * (count % 40)} 300")
+        get("screens")
+        time.sleep(0.03)  # for the picture
+        count += 1
+    needed = (worked(number) - before) / count
+    do("zoom off")
+    return needed
+
+
+def glass(number):
+    """Below a lens as large as the screen is no more to draw than without one, for nobody sees what it hides."""
+    none, large = drawn(number, 0), drawn(number, 3000)
+    print(f"a picture without a lens needs {none:.4f} s, below one as large as the screen {large:.4f} s", flush=True)
+    check(large < none * 1.3, "what a lens hides is drawn too")
+
+
 def main():
     seconds = int(sys.argv[1]) if len(sys.argv) > 1 else 120
     seed = int(sys.argv[2]) if len(sys.argv) > 2 else random.randrange(1 << 30)
@@ -224,6 +251,7 @@ def main():
     wait("Luminus answers", lambda: ask("get", "screens").returncode == 0)
     number, work = manager(), Work()
     print(f"{len(work.actions)} actions", flush=True)
+    glass(number)
     parts = max(4, seconds // 300)
     before = None
     for part in range(parts):
