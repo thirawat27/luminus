@@ -138,16 +138,21 @@ class Work:
 def own_memory(number):
     """All that it has written itself, and in the log what needs the most of it. What it has only read from a library
     is not its own: the same pages count or not, only because Xwayland has that library open at this moment, too."""
-    parts, name = {}, ""
+    parts, name, pieces = {}, "", []
     with open(f"/proc/{number}/smaps", encoding="utf-8") as file:
         for line in file:
             words = line.split()
             if not words[0].endswith(":"):
                 name = words[5] if len(words) > 5 else "without a name"
             elif words[0] == "Private_Dirty:":
-                parts[name] = parts.get(name, 0) + (int(words[1]) << 10)
+                size = int(words[1]) << 10
+                parts[name] = parts.get(name, 0) + size
+                if name == "without a name" and size > 1 << 20:
+                    pieces.append(size)
     most = sorted(parts.items(), key=lambda part: -part[1])[:6]
     print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
+    # A picture of the whole screen is one large piece, and so it is seen how many of them there are.
+    print("   large pieces: " + ", ".join(f"{size / (1 << 20):.1f}" for size in sorted(pieces, reverse=True)), flush=True)
     return sum(parts.values())
 
 

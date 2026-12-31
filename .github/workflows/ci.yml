@@ -113,7 +113,7 @@ jobs:
         with:
           name: package-${{ matrix.distribution }}
           path: made
-      - run: sh package/run.sh ${{ matrix.distribution }} ${{ matrix.what }} made
+      - run: sh package/run.sh ${{ matrix.distribution }} ${{ matrix.what }} made ${{ matrix.what == 'load' && '240' || '' }}
         env:
           LUMINUS_KEPT: ${{ github.workspace }}/kept
       - uses: actions/upload-artifact@v7
