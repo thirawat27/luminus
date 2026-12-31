@@ -21,6 +21,7 @@ enum meter_needs {
 
 struct meter {
 	struct wlr_scene_timer timer;
+	bool blind; // the card cannot tell how long it took
 	bool waits; // the card may not be ready with the last picture yet
 	bool rested; // nothing was drawn for a while before it
 	int64_t began, took; // of the last picture, in nanoseconds, as far as the processor knows
@@ -39,8 +40,8 @@ struct meter_sum {
 	unsigned pictures; // of which all of this is true
 };
 
-// Before a picture is made with this timer, and once that has a state.
-void meter_begin(struct meter *meter, const struct wlr_output *output);
+// Before a picture is made, and once that has a state. The timer is for the scene, or NULL.
+struct wlr_scene_timer *meter_begin(struct meter *meter, const struct wlr_output *output);
 void meter_end(struct meter *meter, const struct wlr_output *output, const struct wlr_output_state *state, bool zoomed);
 // When the last picture is on the screen, so that the card knows how long it took. True when there is a new time.
 bool meter_read(struct meter *meter);

@@ -12,7 +12,7 @@ static int64_t now(void) {
 	return (int64_t)time.tv_sec * 1000000000 + time.tv_nsec;
 }
 
-void meter_begin(struct meter *meter, const struct wlr_output *output) {
+struct wlr_scene_timer *meter_begin(struct meter *meter, const struct wlr_output *output) {
 	const struct wlr_output_cursor *cursor;
 	meter->needs = output->attach_render_locks > 0 ? METER_PICTURES : 0;
 	wl_list_for_each(cursor, &output->cursors, link) {
@@ -23,6 +23,7 @@ void meter_begin(struct meter *meter, const struct wlr_output *output) {
 	const int64_t begins = now();
 	meter->rested = begins - meter->began - meter->took > REST;
 	meter->began = begins;
+	return meter->blind ? NULL : &meter->timer;
 }
 
 void meter_end(struct meter *meter, const struct wlr_output *output, const struct wlr_output_state *state, bool zoomed) {
@@ -32,6 +33,8 @@ void meter_end(struct meter *meter, const struct wlr_output *output, const struc
 	// What we draw goes into one of our own pictures.
 	meter->direct = !zoomed && state->buffer != NULL &&
 		(output->swapchain == NULL || !wlr_swapchain_has_buffer(output->swapchain, state->buffer));
+	// Some drivers would write a complaint for each picture.
+	meter->blind = meter->blind || (!meter->direct && meter->timer.render_timer == NULL);
 }
 
 bool meter_read(struct meter *meter) {

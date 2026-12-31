@@ -13,9 +13,8 @@ static bool commit(struct wlr_scene_output *scene_output, struct pace *pace, str
 	if (changes) {
 		wlr_output_state_set_adaptive_sync_enabled(&state, pace->adapts);
 	}
-	meter_begin(meter, output);
-	bool done = wlr_scene_output_build_state(scene_output, &state,
-		&(struct wlr_scene_output_state_options){.timer = &meter->timer});
+	const struct wlr_scene_output_state_options options = {.timer = meter_begin(meter, output)};
+	bool done = wlr_scene_output_build_state(scene_output, &state, &options);
 	if (done) {
 		meter_end(meter, output, &state, false);
 		if (pace->whole) {

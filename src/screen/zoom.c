@@ -249,8 +249,7 @@ bool zoom_draw(struct wlr_scene_output *scene_output, struct meter *meter) {
 	}
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
-	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures, .timer = &meter->timer};
-	meter_begin(meter, output);
+	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures, .timer = meter_begin(meter, output)};
 	const bool done = wlr_scene_output_build_state(scene_output, &state, &options) && state.buffer != NULL &&
 		enlarge(output, &state);
 	meter_end(meter, output, &state, true);
