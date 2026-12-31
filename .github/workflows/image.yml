@@ -1,0 +1,45 @@
+# Makes the image for a USB stick with which people try Luminus on their own computer: see docs/hardware.md. Only by
+# hand, as it is large. It is no release: it can be loaded from the page of this run, for some days.
+name: Image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LUMINUS_LIBRARIES: ${{ github.workspace }}/.libraries
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sh package/run.sh debian package made
+      - run: sh package/run.sh debian image made
+      - name: Go through a session, as the CI does
+        run: sh package/run.sh debian machine made
+      - name: Start it as an old computer does
+        run: sh package/run.sh debian machine made --bios --only-start
+      - name: Show the sum
+        run: cat made/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: try-luminus
+          path: |
+            made/try-luminus-*.iso
+            made/try-luminus-*.iso.sha256
+          if-no-files-found: error
+          # It is packed already.
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: machine
+          path: made/machine
+          if-no-files-found: ignore
+          retention-days: 7

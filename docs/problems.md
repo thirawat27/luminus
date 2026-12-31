@@ -102,11 +102,15 @@ These things only work in part:
 
 ## What nobody has tried yet
 
-The tests use a screen, a mouse, fingers and a drawing tablet that exist only in the test. Not tried yet are real
+With [the image for a USB stick](hardware.md) you can try these on your computer without installing anything. It has a
+list of what to look at.
+
+The tests use a screen, a mouse, fingers and a drawing tablet that exist only in the test. The session from the login
+screen, two screens and `swaylock` were tried in a virtual machine, whose card only exists there. Not tried yet are real
 graphics cards and screens, what programs do together with the card (explicit sync, glasses for games, pictures that are
-torn, a screen that adapts, going on after it was reset), touchpads, touchscreens and drawing tablets, the settings for
-mice and touchpads, and the session at the login screen. Nobody has tried a real game, a real program for drawing or a real virtual machine either:
-programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
+torn, a screen that adapts, going on after it was reset), touchpads, touchscreens and drawing tablets, and the settings
+for mice and touchpads. Nobody has tried a real game, a real program for drawing or a program that shows a virtual
+machine either: programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
 
 Tried with the real programs, but on a screen that nobody sees: Firefox, `foot`, programs with GTK and Qt, `swaylock`,
 `swayidle`, `waybar`, `fuzzel`, `fcitx5` and [some more](tests.md#with-real-programs). Whether the light really gets

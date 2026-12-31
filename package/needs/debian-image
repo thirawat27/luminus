@@ -41,7 +41,10 @@ firmware-nvidia-graphics
 firmware-realtek
 firmware-sof-signed
 # What people use together with Luminus
+adwaita-icon-theme
 brightnessctl
+fcitx5
+fcitx5-chinese-addons
 foot
 fuzzel
 grim
@@ -54,6 +57,7 @@ pipewire
 pipewire-alsa
 pipewire-pulse
 playerctl
+slurp
 swaybg
 swayidle
 swaylock
@@ -63,8 +67,10 @@ wireplumber
 wl-clipboard
 wlopm
 wlr-randr
+wlsunset
 xdg-desktop-portal
 xdg-desktop-portal-gtk
+xdg-desktop-portal-wlr
 xdg-user-dirs
 xdg-utils
 xwayland
@@ -76,3 +82,4 @@ neverball
 fonts-dejavu
 fonts-font-awesome
 fonts-thai-tlwg
+fonts-wqy-microhei

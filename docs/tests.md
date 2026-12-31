@@ -45,6 +45,20 @@ sh package/run.sh debian load made 3600           # an hour of much work
 
 With `LUMINUS_KEPT=<folder>` the logs and a picture of what went wrong stay there.
 
+## In a virtual machine
+
+This starts [the image for a USB stick](hardware.md) in QEMU, logs in at its login screen, and does what a person does
+with a mouse, a finger and a keyboard of the kernel. It looks at the pictures on the screen:
+
+```sh
+sh package/run.sh debian package made
+sh package/run.sh debian image made
+sh package/run.sh debian machine made
+```
+
+With `/dev/kvm` it takes a few minutes, and without it perhaps half an hour. The pictures, the journal and a report are in
+`made/machine` afterwards. [machine.sh](../package/machine.sh) has more words, such as `--bios`.
+
 ## Write one
 
 This is a whole test. It opens a window and fills the screen with it:

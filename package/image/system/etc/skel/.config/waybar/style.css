@@ -1,0 +1,5 @@
+* { font-family: "DejaVu Sans"; font-size: 13px; }
+window#waybar { background: #1d2230; color: #f0f0f0; }
+button { color: #f0f0f0; padding: 0 10px; border-radius: 0; }
+button.active { background: #45506b; }
+#network, #pulseaudio, #battery, #clock { padding: 0 10px; }
