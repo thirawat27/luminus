@@ -45,7 +45,8 @@ debian)
 fedora)
     (cd "$root" && {
         find usr ! -type d -printf '"/%p"\n'
-        find usr/lib/luminus usr/share/doc/luminus -type d -printf '%%dir "/%p"\n'
+        # All folders of its own, so that none stays when it is removed.
+        find usr -type d \( -name luminus -o -path '*/luminus/*' \) -printf '%%dir "/%p"\n'
     }) > "$work/files"
     # The libraries that it brings are for nobody else.
     private=$(find "$root$own/lib" -name '*.so*' -printf '%f\n' | sed 's/\.so.*//' | sort -u | paste -sd'|')

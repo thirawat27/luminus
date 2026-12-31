@@ -25,6 +25,25 @@ sh tests/run.sh
 
 It needs the libraries in the place where `package/libraries.sh` puts them.
 
+## With real programs
+
+These need a package and [Docker](building.md), and run in a container of Debian or Arch, so nothing changes on your
+computer:
+
+```sh
+sh package/run.sh debian package made
+sh package/run.sh debian programs made            # each trial of tests/real/programs.py
+sh package/run.sh debian programs made lock sharing # only these
+sh package/run.sh debian load made 3600           # an hour of much work
+```
+
+- `programs` types into a terminal, a browser, GTK, Qt and X11 programs, locks the screen with `swaylock`, writes Chinese
+  with `fcitx5`, shares a screen with Firefox, and more. What cannot be tried on this computer is called `LEFT OUT`.
+- `load` opens and closes many windows, uses every action in any order, changes the settings and the screens all the time,
+  and watches the memory, the open files and how fast Luminus answers.
+
+With `LUMINUS_KEPT=<folder>` the logs and a picture of what went wrong stay there.
+
 ## Write one
 
 This is a whole test. It opens a window and fills the screen with it:

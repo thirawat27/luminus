@@ -233,6 +233,21 @@ def try_night():
     check("doesn't support" not in read(log) and "not support" not in read(log), read(log))
 
 
+def title(begins):
+    return next((one["title"] for one in windows("firefox") if one["title"].startswith(begins)), None)
+
+
+def refused():
+    return title("refused")
+
+
+def shared():
+    """The page sees the wallpaper. A film is never quite the same color."""
+    said = title("shared")
+    colors = [int(word) for word in said.split()[2:5]] if said else []
+    return len(colors) == 3 and all(abs(color - right) < 12 for color, right in zip(colors, (0x80, 0x40, 0x20)))
+
+
 def try_sharing():
     if not there("/dev/dri/renderD128") and there("/etc/debian_version"):
         raise LeftOut("xdg-desktop-portal-wlr 0.7 of Debian 13 shares nothing without a graphics card")
@@ -247,23 +262,19 @@ def try_sharing():
                    'user_pref("media.getdisplaymedia.require_user_activation", false);\n')
     parts = [begin("swaybg", "-c", "#804020")]
     wait("the wallpaper", lambda: Picture().dot(640, 600) == (0x80, 0x40, 0x20))
-    for key, said in (("Escape", "refused"), ("Return", "shared ")):
-        begin("firefox", "--no-remote", "--profile", folder,
-              f"{HERE}/share.html")
+    for key, right in (("Escape", refused), ("Return", shared)):
+        begin("firefox", "--no-remote", "--profile", folder, f"{HERE}/share.html")
         one = window("firefox", 60)
-        do(f"use {one['id']}, size 600x400, place 0 0")
-        wait("the page is there", lambda: "waiting" in windows("firefox")[0]["title"], 40)
+        do(f"use {one['id']}, maximize off, size 600x400, place 0 0")
+        wait("the page is there", lambda: title("waiting"), 40)
         time.sleep(1)
         write("-k", "space")
         wait("the page asks", lambda: running("fuzzel"), 40)
         time.sleep(1)
         write("-k", key)
-        title = wait(f"the page is {said}", lambda: next(
-            (one["title"] for one in windows("firefox") if said in one["title"]), None), 40)
+        wait(f"the page hears the answer after {key}", right, 30)
         close_all()
         time.sleep(1)
-    colors = [int(word) for word in title.split()[2:5]]
-    check(all(abs(color - right) < 12 for color, right in zip(colors, (0x80, 0x40, 0x20))), f"it shares {colors}")
     end(*parts)
 
 

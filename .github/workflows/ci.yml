@@ -93,3 +93,33 @@ jobs:
           path: made/luminus*
           if-no-files-found: error
           retention-days: 7
+
+  # What the tests cannot say: Luminus with real programs, and with much work.
+  programs:
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        distribution: [debian, arch]
+        what: [programs, load]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sh package/card.sh
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.distribution }}
+          path: made
+      - run: sh package/run.sh ${{ matrix.distribution }} ${{ matrix.what }} made
+        env:
+          LUMINUS_KEPT: ${{ github.workspace }}/kept
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: kept-${{ matrix.distribution }}-${{ matrix.what }}
+          path: kept
+          if-no-files-found: ignore
+          retention-days: 7
