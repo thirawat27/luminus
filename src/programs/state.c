@@ -25,6 +25,10 @@ void state_add_window(struct text *text, struct window *window) {
 	text_add_quoted(text, window->kind->program(window));
 	text_add(text, ",\"title\":");
 	text_add_quoted(text, window->kind->title(window));
+	if (window->tag != NULL) {
+		text_add(text, ",\"tag\":");
+		text_add_quoted(text, window->tag);
+	}
 	if (window->space != NULL) {
 		text_add(text, ",\"screen\":");
 		text_add_quoted(text, window->space->screen->output->name);

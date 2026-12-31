@@ -1,5 +1,6 @@
 #include "window/window.h"
 
+#include <stdlib.h>
 #include <wlr/util/edges.h>
 
 #include "draw/scene.h"
@@ -16,6 +17,7 @@ void window_init(struct window *window, struct server *server, const struct wind
 }
 
 void window_finish(struct window *window) {
+	free(window->tag);
 	wlr_scene_node_destroy(&window->tree->node);
 }
 

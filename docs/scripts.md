@@ -67,6 +67,7 @@ script. [Who may see the screen](share.md#who-may-see-the-screen) tells how to c
 |---|---|
 | `id` | Says which window it is, as long as it is there. `luminus do use` takes it as well |
 | `program`, `title` | What a [rule](rules.md) compares |
+| `tag` | Which of the windows of its program it is, if the program says so |
 | `screen`, `workspace` | Where it is. Both are missing while there is no screen |
 | `x`, `y`, `width`, `height` | In points, without the title, across all screens |
 | `active` | It has the keyboard |

@@ -31,6 +31,7 @@
 #include "input/pointer.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
+#include "programs/hints.h"
 #include "programs/idle.h"
 #include "programs/layer.h"
 #include "programs/list.h"
@@ -250,6 +251,7 @@ static bool start(struct server *server, const char *config) {
 	wishes_start(server);
 	x11_start(server);
 	plays_start(server);
+	hints_start(server);
 	attention_start(server);
 	list_start(server);
 	desktop_start(server);
@@ -330,6 +332,7 @@ static void finish(struct server *server) {
 	desktop_finish(server);
 	list_finish(server);
 	attention_finish(server);
+	hints_finish(server);
 	plays_finish(server);
 	wishes_finish(server);
 	xdg_finish(server);

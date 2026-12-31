@@ -84,6 +84,7 @@ sources = files(
 	'src/input/wheel.c',
 	'src/main.c',
 	'src/programs/desktop.c',
+	'src/programs/hints.c',
 	'src/programs/idle.c',
 	'src/programs/layer.c',
 	'src/programs/list.c',
@@ -203,6 +204,9 @@ protocols = {
 	'security-context-v1': wayland_protocols / 'staging/security-context/security-context-v1.xml',
 	'tearing-control-v1': wayland_protocols / 'staging/tearing-control/tearing-control-v1.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
+	'xdg-dialog-v1': wayland_protocols / 'staging/xdg-dialog/xdg-dialog-v1.xml',
+	'xdg-system-bell-v1': wayland_protocols / 'staging/xdg-system-bell/xdg-system-bell-v1.xml',
+	'xdg-toplevel-tag-v1': wayland_protocols / 'staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
 	'input-method-unstable-v2': files(protocol / 'input-method-unstable-v2.xml'),
@@ -232,7 +236,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'play', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'hints', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'play', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_seat.h>
+#include <wlr/types/wlr_xdg_dialog_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
@@ -71,6 +72,11 @@ static pid_t get_process(const struct window *window) {
 	return process;
 }
 
+static bool is_modal(const struct window *window) {
+	const struct wlr_xdg_dialog_v1 *dialog = wlr_xdg_dialog_v1_try_from_wlr_xdg_toplevel(toplevel_of(window));
+	return dialog != NULL && dialog->modal;
+}
+
 static uint32_t place(struct window *window, const struct wlr_box *box) {
 	return wlr_xdg_toplevel_set_size(toplevel_of(window), box->width, box->height);
 }
@@ -107,6 +113,7 @@ static const struct window_kind kind = {
 	.tell = tell,
 	.close = ask_to_close,
 	.process = get_process,
+	.modal = is_modal,
 	.draw = draw,
 };
 

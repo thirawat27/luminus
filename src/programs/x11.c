@@ -92,6 +92,10 @@ static pid_t get_process(const struct window *window) {
 	return surface_of(window)->pid;
 }
 
+static bool is_modal(const struct window *window) {
+	return surface_of(window)->modal;
+}
+
 static uint32_t place(struct window *window, const struct wlr_box *box) {
 	struct x11_window *own = window->own;
 	const struct wlr_surface *picture = own->surface->surface;
@@ -132,6 +136,7 @@ static const struct window_kind kind = {
 	.tell = tell,
 	.close = ask_to_close,
 	.process = get_process,
+	.modal = is_modal,
 	.draw = draw,
 };
 
