@@ -81,6 +81,7 @@ struct server {
 		struct wl_signal spaces_change; // there are others, or a screen shows another one
 		struct wl_signal screen_free; // the free part of the screens has changed
 		struct wl_signal screen_draws; // struct screen, which shows its next picture now
+		struct wl_signal again; // whoever looks at a window gets a picture of it, also without a change
 		struct wl_signal renewed; // everything draws with another renderer and allocator, and the last ones go now
 		struct wl_signal lock_change; // the screens were locked or unlocked
 		struct wl_signal choice_change; // somebody chooses another window, or no longer

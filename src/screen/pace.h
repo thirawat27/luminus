@@ -11,6 +11,7 @@ struct pace {
 	bool minds; // whether the screen adapts depends on what is shown
 	bool adapts;
 	bool tears;
+	bool whole; // the next picture counts as new everywhere
 	// What came of it
 	bool torn; // the last picture did not wait
 	bool refused; // the screen cannot change whether it adapts

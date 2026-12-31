@@ -112,6 +112,7 @@ sources = files(
 	'src/programs/x11.c',
 	'src/programs/x11tell.c',
 	'src/programs/xdg.c',
+	'src/screen/again.c',
 	'src/screen/arrange.c',
 	'src/screen/away.c',
 	'src/screen/card.c',

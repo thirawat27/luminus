@@ -25,9 +25,11 @@ struct picture {
 	struct wlr_backend backend;
 	struct wlr_output output;
 	unsigned watched; // how many look at it
+	bool whole; // the next picture counts as new everywhere
 	struct wl_event_source *clock; // until it may be drawn again
 
 	struct wl_listener frame;
+	struct wl_listener again;
 	struct wl_listener renewed;
 };
 
@@ -50,10 +52,15 @@ static void draw(struct picture *picture) {
 	if (!picture->output.enabled || picture->output.width != box->width || picture->output.height != box->height) {
 		wlr_output_state_set_custom_mode(&state, box->width, box->height, 0);
 	}
-	if (!wlr_scene_output_build_state(picture->scene_output, &state, NULL) ||
-			!wlr_output_commit_state(&picture->output, &state)) {
+	bool done = wlr_scene_output_build_state(picture->scene_output, &state, NULL);
+	if (done && picture->whole) {
+		state.committed &= ~(uint32_t)WLR_OUTPUT_STATE_DAMAGE;
+	}
+	done = done && wlr_output_commit_state(&picture->output, &state);
+	if (!done) {
 		wlr_log(WLR_ERROR, "Cannot take a picture of a window");
 	} else {
+		picture->whole = false;
 		wl_event_source_timer_update(picture->clock, EVERY);
 	}
 	wlr_output_state_finish(&state);
@@ -167,6 +174,12 @@ static const struct wlr_output_impl output_impl = {
 	.commit = output_commit,
 };
 
+static void on_again(struct wl_listener *listener, void *data) {
+	struct picture *picture = wl_container_of(listener, picture, again);
+	picture->whole = true;
+	wlr_output_schedule_frame(&picture->output);
+}
+
 static void on_renewed(struct wl_listener *listener, void *data) {
 	struct picture *picture = wl_container_of(listener, picture, renewed);
 	wlr_output_init_render(&picture->output, picture->window->server->allocator, picture->window->server->renderer);
@@ -198,6 +211,8 @@ struct picture *picture_create(struct window *window) {
 	picture->scene_output = wlr_scene_output_create(picture->scene, &picture->output);
 	picture->frame.notify = on_frame;
 	wl_signal_add(&picture->output.events.frame, &picture->frame);
+	picture->again.notify = on_again;
+	wl_signal_add(&server->events.again, &picture->again);
 	picture->renewed.notify = on_renewed;
 	wl_signal_add(&server->events.renewed, &picture->renewed);
 	return picture;
@@ -205,6 +220,7 @@ struct picture *picture_create(struct window *window) {
 
 void picture_destroy(struct picture *picture) {
 	wl_event_source_remove(picture->clock);
+	wl_list_remove(&picture->again.link);
 	wl_list_remove(&picture->renewed.link);
 	wl_list_remove(&picture->frame.link);
 	wlr_ext_image_capture_source_v1_finish(&picture->source);

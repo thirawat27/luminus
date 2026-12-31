@@ -185,16 +185,24 @@ static void put_away(struct program *program) {
 static void is_shared(struct program *program) {
 	struct sheet *red = window_open(program, 400, 300, RED, "Red");
 	struct film *film = film_start(program, program->last_name);
+	// It comes some times without a change, as a program that has only begun may lose the first one. And then no more.
+	const struct shot *shot;
+	int count = 0;
 	film_ask(film);
-	const struct shot *shot = film_get(film, 2000);
-	CHECK(shot != NULL && shot_dot(shot, 200, 150) == RED);
-	for (int turn = 0; turn < 6; turn++) {
+	while ((shot = film_get(film, 2000)) != NULL) {
+		CHECK(shot_dot(shot, 200, 150) == RED && ++count < 20);
 		film_ask(film);
+	}
+	CHECK(count > 2);
+	for (int turn = 0; turn < 6; turn++) {
 		CHECK(film_get(film, turn % 2 == 0 ? 100 : 0) == NULL);
 		red->color = turn % 2 == 0 ? BLUE : GREEN;
 		sheet_paint(red);
 		shot = film_get(film, 2000);
 		CHECK(shot != NULL && shot_dot(shot, 200, 150) == red->color);
+		if (turn < 5) {
+			film_ask(film);
+		}
 	}
 
 	// What it drew before somebody asked is there at once.

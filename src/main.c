@@ -54,6 +54,7 @@
 #include "programs/wish.h"
 #include "programs/x11.h"
 #include "programs/xdg.h"
+#include "screen/again.h"
 #include "screen/arrange.h"
 #include "screen/card.h"
 #include "screen/screen.h"
@@ -178,7 +179,7 @@ static void trusted_start(struct server *server) {
 	wl_signal_add(&pointers->events.new_virtual_pointer, &parts.new_virtual_pointer);
 	wlr_screencopy_manager_v1_create(server->display);
 	wlr_ext_output_image_capture_source_manager_v1_create(server->display, 1);
-	wlr_ext_image_copy_capture_manager_v1_create(server->display, 1);
+	again_start(server, wlr_ext_image_copy_capture_manager_v1_create(server->display, 1));
 	if (server->trusts_all) {
 		trial_start(server);
 	}
@@ -195,6 +196,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.spaces_change);
 	wl_signal_init(&server->events.screen_free);
 	wl_signal_init(&server->events.screen_draws);
+	wl_signal_init(&server->events.again);
 	wl_signal_init(&server->events.renewed);
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
@@ -352,6 +354,7 @@ static void finish(struct server *server) {
 	if (server->trusts_all) {
 		trial_finish(server);
 	}
+	again_finish();
 	talk_finish(server);
 	watch_finish(server);
 	idle_finish(server);

@@ -14,12 +14,16 @@ static bool commit(struct wlr_scene_output *scene_output, struct pace *pace, boo
 	}
 	bool done = wlr_scene_output_build_state(scene_output, &state, NULL);
 	if (done) {
+		if (pace->whole) {
+			state.committed &= ~(uint32_t)WLR_OUTPUT_STATE_DAMAGE;
+		}
 		state.tearing_page_flip = pace->tears && (state.committed & WLR_OUTPUT_STATE_BUFFER) != 0;
 		if (state.tearing_page_flip && !wlr_output_test_state(output, &state)) {
 			// Such as when the size or the light for the night changes together with it.
 			state.tearing_page_flip = false;
 		}
 		done = wlr_output_commit_state(output, &state);
+		pace->whole = pace->whole && !done;
 		pace->torn = done && state.tearing_page_flip;
 	}
 	wlr_output_state_finish(&state);
