@@ -121,6 +121,10 @@ static const struct row {
 	{"cursor theme", TYPE_TEXT, offsetof(struct settings, cursor_theme), "", 0, 0, {0},
 		"The name of the pictures of the pointer. Empty is that of the system"},
 	{"cursor size", TYPE_NUMBER, offsetof(struct settings, cursor_size), "24", 8, 256, {0}, "How large they are"},
+	{"cursor hide", TYPE_NUMBER, offsetof(struct settings, cursor_hide), "0", 0, 3600, {0},
+		"After how many seconds the pointer is hidden when nobody moves it. 0 is never"},
+	{"cursor hide typing", TYPE_YES, offsetof(struct settings, cursor_hides_typing), "no", 0, 0, {0},
+		"Whether it is hidden while somebody types, until it moves"},
 	{"corner delay", TYPE_NUMBER, offsetof(struct settings, corner_delay), "300", 0, 5000, {0},
 		"How many milliseconds the pointer has to rest in a corner of the screen before that does something"},
 };

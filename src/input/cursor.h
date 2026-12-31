@@ -8,7 +8,7 @@ struct wlr_xcursor_image;
 
 void cursor_start(struct server *server);
 void cursor_finish(struct server *server);
-// Nobody uses a mouse now, and until somebody does the arrow is not seen.
+// Nobody uses a mouse now, and until somebody does the arrow is not seen. The settings can ask for that after some time.
 void cursor_hide(struct server *server);
 void cursor_reveal(struct server *server);
 // One of the names of the shapes, such as "grabbing".

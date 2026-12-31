@@ -96,6 +96,8 @@ This table is written by the program itself.
 | `touchpad typing` | yes or no | `yes` | Whether the touchpad rests while somebody types |
 | `cursor theme` | text | empty | The name of the pictures of the pointer. Empty is that of the system |
 | `cursor size` | 8 to 256 | `24` | How large they are |
+| `cursor hide` | 0 to 3600 | `0` | After how many seconds the pointer is hidden when nobody moves it. 0 is never |
+| `cursor hide typing` | yes or no | `no` | Whether it is hidden while somebody types, until it moves |
 | `corner delay` | 0 to 5000 | `300` | How many milliseconds the pointer has to rest in a corner of the screen before that does something |
 <!-- end -->
 
@@ -213,7 +215,11 @@ in the tests, with a touchscreen and a pen that exist only there.
 ```conf
 cursor theme = Adwaita
 cursor size  = 32
+cursor hide  = 5
 ```
+
+With `cursor hide` it is gone when nobody has moved it for so many seconds, and with `cursor hide typing = yes` as soon as
+somebody types. It comes back with the next move, click or turn of the wheel.
 
 Programs draw their own pointer, and read these when they start. Start them again to see the change there.
 

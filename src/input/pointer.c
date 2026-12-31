@@ -126,6 +126,7 @@ static void on_axis(struct wl_listener *listener, void *data) {
 	struct pointer *pointer = wl_container_of(listener, pointer, axis);
 	const struct wlr_pointer_axis_event *event = data;
 	tap_spoil();
+	cursor_reveal(pointer->server);
 	if (press_scroll(pointer->server, event)) {
 		return;
 	}

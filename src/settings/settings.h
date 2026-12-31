@@ -107,6 +107,8 @@ struct settings {
 	struct feel mouse, touchpad; // see gear.h for only one of them
 	char *cursor_theme;
 	int cursor_size;
+	int cursor_hide; // seconds without a move until it is hidden, or 0
+	bool cursor_hides_typing; // also as soon as somebody types
 	int corner_delay; // milliseconds that the pointer has to rest there
 };
 

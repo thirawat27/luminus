@@ -9,9 +9,12 @@
 
 #include "base/server.h"
 #include "base/tap.h"
+#include "input/cursor.h"
+#include "input/grab.h"
 #include "input/method.h"
 #include "programs/idle.h"
 #include "settings/layout.h"
+#include "settings/settings.h"
 #include "settings/shortcut.h"
 #include "window/choice.h"
 
@@ -40,6 +43,10 @@ static bool switch_console(struct server *server, xkb_keysym_t sign) {
 	}
 	wlr_session_change_vt(server->session, sign - XKB_KEY_XF86Switch_VT_1 + 1);
 	return true;
+}
+
+static bool is_modifier(xkb_keysym_t sign) {
+	return (sign >= XKB_KEY_Shift_L && sign <= XKB_KEY_Hyper_R) || sign == XKB_KEY_ISO_Level3_Shift;
 }
 
 // Whether this key went down for us. Then no program hears that it goes up.
@@ -122,6 +129,9 @@ static void on_key(struct wl_listener *listener, void *data) {
 		}
 	}
 	const bool down = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+	if (down && settings()->cursor_hides_typing && !grab_is_on() && !is_modifier(plain)) {
+		cursor_hide(server);
+	}
 	if (!method_takes_key(keyboard->keyboard, event->time_msec, event->keycode, down)) {
 		wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
 		wlr_seat_keyboard_notify_key(server->seat, event->time_msec, event->keycode, event->state);
