@@ -30,6 +30,7 @@ static void tell_of(struct wlr_output_configuration_v1 *all, const struct wl_lis
 		if (head != NULL) {
 			head->state.x = screen->setup.x;
 			head->state.y = screen->setup.y;
+			head->state.enabled = screen->setup.on; // One that only sleeps is on.
 		}
 	}
 }

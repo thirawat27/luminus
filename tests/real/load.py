@@ -15,6 +15,7 @@ from luminus import (HOME, Failed, ask, begin, check, close_all, do, get, settin
 
 MOST = 40  # windows
 SCREENS = 3
+SIZE = "1280x720"
 GROWS = 16 << 20  # bytes that may come on top
 SLOW = 3  # seconds for an answer. The computer has other work too.
 # These need a word, or a program that is not here, or are the end of the trial.
@@ -116,16 +117,32 @@ class Work:
             self.done += 1
 
 
+def own_memory(number):
+    """All of it, and in the log what needs the most of it."""
+    parts, name = {}, ""
+    with open(f"/proc/{number}/smaps", encoding="utf-8") as file:
+        for line in file:
+            words = line.split()
+            if not words[0].endswith(":"):
+                name = words[5] if len(words) > 5 else "without a name"
+            elif words[0] in ("Private_Clean:", "Private_Dirty:"):
+                parts[name] = parts.get(name, 0) + (int(words[1]) << 10)
+    most = sorted(parts.items(), key=lambda part: -part[1])[:6]
+    print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
+    return sum(parts.values())
+
+
 def state(number):
-    """The memory that is its own, and its open files, when no window is there."""
+    """The memory that is its own, and its open files, when no window is there and the screen is as in the beginning."""
     settings("")
     close_all()
     while len(get("screens")) > 1:
         do("screen remove")
+    # Without a card that draws, the pictures of a screen are in this memory, and those of a large one need more.
+    subprocess.run(["wlr-randr", "--output", get("screens")[0]["name"], "--custom-mode", SIZE, "--scale", "1",
+                    "--transform", "normal"], check=True, timeout=20)
     time.sleep(2)
-    with open(f"/proc/{number}/smaps_rollup", encoding="ascii") as file:
-        lines = dict(line.split(":", 1) for line in list(file)[1:])
-    own = sum(int(lines[kind].split()[0]) for kind in ("Private_Clean", "Private_Dirty")) << 10
+    own = own_memory(number)
     files = len(subprocess.run(["ls", f"/proc/{number}/fd"], capture_output=True, text=True, check=True).stdout.split())
     return own, files
 

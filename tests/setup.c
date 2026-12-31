@@ -310,6 +310,18 @@ static void zoomed(struct program *program, const char *manager) {
 	act(program, manager, "zoom off");
 }
 
+// One that only sleeps is still on for a program that sets the screens up, or it could change nothing until it wakes.
+static void asleep(struct program *program, const char *manager) {
+	act(program, manager, "screens off");
+	CHECK(kill(program->manager, SIGUSR1) == 0);
+	program_settle(program);
+	CHECK(named("HEADLESS-1")->on && named("HEADLESS-2")->on);
+	CHECK(kill(program->manager, SIGUSR2) == 0);
+	program_settle(program);
+	CHECK(named("HEADLESS-1")->on && named("HEADLESS-2") == NULL);
+	act(program, manager, "screens on");
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	unsetenv("LUMINUS_SOCKET");
@@ -324,6 +336,7 @@ int main(int count, char *words[]) {
 	one_screen(program, red);
 	corners(program);
 	zoomed(program, words[1]);
+	asleep(program, words[1]);
 	two_screens(program, red);
 	program_end(program);
 	return EXIT_SUCCESS;
