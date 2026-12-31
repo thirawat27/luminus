@@ -85,7 +85,8 @@ class Picture:
         lines = b"".join(b"\0" + self.dots[y * row:(y + 1) * row] for y in range(self.height))
         with open(path, "wb") as file:
             file.write(b"\x89PNG\r\n\x1a\n"
-                       + part(b"IHDR", struct.pack(">IIBBBBB", self.width, self.height, 8, 2, 0, 0, 0)) + part(b"IDAT", zlib.compress(lines, 6)) + part(b"IEND", b""))
+                       + part(b"IHDR", struct.pack(">IIBBBBB", self.width, self.height, 8, 2, 0, 0, 0))
+                       + part(b"IDAT", zlib.compress(lines, 6)) + part(b"IEND", b""))
 
 
 def disk(path):
@@ -195,9 +196,10 @@ class Machine:
 
     # Questions to the system inside.
 
-    def begin_questions(self):
+    def begin_questions(self, meanwhile=lambda: None):
         """The first answer comes once the system is there."""
         def answered():
+            meanwhile()
             try:
                 self.shell.sendall(b"echo here\n")
                 return b"here" in self.shell.recv(4096)
@@ -206,7 +208,7 @@ class Machine:
         until("the system has to start", answered, 180)
 
     def ask(self, command, user=None, seconds=30):
-        """Does a command of a shell inside as root, or as this person. Gives back whether it went well, and its words."""
+        """Does a command of a shell inside as root, or as a person. It gives back if it went well, and what it says."""
         if user:
             quoted = "'" + command.replace("'", "'\\''") + "'"
             command = ("runuser -u %s -- env XDG_RUNTIME_DIR=/run/user/$(id -u %s) sh -c %s" % (user, user, quoted))

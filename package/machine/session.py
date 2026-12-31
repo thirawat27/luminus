@@ -122,7 +122,12 @@ class Session:
 
 @step("The login screen appears")
 def login_screen(s):
-    s.machine.begin_questions()
+    if "--without-driver" in s.words:
+        # This letter takes the second line of the menu, and does nothing before it is there.
+        s.machine.begin_questions(lambda: s.machine.keys("d"))
+        check("nomodeset" in s.root("cat /proc/cmdline"), "it is not the second line of the menu")
+    else:
+        s.machine.begin_questions()
     until("the login screen has to come", lambda: "Name: live" in s.text(7), 120)
     until("it has to be seen", lambda: s.machine.look().colors() > 1)
     s.keep("login")
@@ -131,6 +136,7 @@ def login_screen(s):
 
 @step("Luminus is chosen there, and somebody logs in")
 def login(s):
+    s.machine.keys("esc")  # what was typed too early
     # The other one first, so that it is really the choice that counts.
     for name, key in (("Luminus without effects", "down"), ("Luminus", "up")):
         s.machine.keys("f3")
@@ -337,12 +343,17 @@ def untouched(s):
     check(s.sum() == s.disk, "something was written to it")
 
 
+SHORT = (login_screen, login, who, terminal, end, journal, untouched)
+
+
 def main(folder, *words):
     print("With /dev/kvm" if FAST else "Without /dev/kvm: this takes long", flush=True)
     session = Session(folder, words)
     failed = 0
     try:
         for name, function in steps:
+            if "--only-start" in words and function not in SHORT:
+                continue
             begin = time.monotonic()
             try:
                 note = function(session)
