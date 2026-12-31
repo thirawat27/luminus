@@ -11,6 +11,7 @@ The numbers follow [Semantic Versioning](https://semver.org).
 Not released yet. This is the first one, for people who want to try it and tell how it went.
 
 - A file of settings with one line for each thing. It counts when it is saved, and `luminus check` says what is wrong.
+- `include` for settings in several files, and `/etc/xdg/luminus/luminus.conf` for everybody at a computer.
 - Keys, rules for windows and scripts use the same names for what they do.
 - `luminus do`, `luminus get` and `luminus watch` for scripts.
 - Windows in halves and quarters, and four ways in which they arrange themselves.

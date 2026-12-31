@@ -1,13 +1,9 @@
-#define _XOPEN_SOURCE 700 // for realpath
 #include "settings/config.h"
 
-#include <errno.h>
 #include <fcntl.h>
-#include <libgen.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <wlr/util/log.h>
@@ -17,6 +13,8 @@
 #include "base/words.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
+#include "settings/files.h"
+#include "settings/lines.h"
 #include "settings/notice.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
@@ -33,12 +31,10 @@ static struct {
 	struct server *server;
 	char *path; // or NULL
 
-	int watch; // inotify, or -1
-	char *names[2]; // of the file, and of what it is a link to, or NULL
-	struct wl_event_source *changed;
+	bool usual; // Nobody has named another one.
 	struct wl_event_source *soon;
 	struct wl_listener reload;
-} parts = {.watch = -1};
+} parts;
 
 // Reading
 
@@ -49,7 +45,8 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 }
 
 static void complain(const char *what, char wrong[]) {
-	static const char *const words[] = {"key", "window", "screen", "environment", "away", "mouse", "swipe", "pinch", "corner", "touch"};
+	static const char *const words[] = {"key", "window", "screen", "environment", "away", "include",
+		"mouse", "swipe", "pinch", "corner", "touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -95,7 +92,45 @@ static void read_line(char *line, char wrong[]) {
 	}
 }
 
-bool config_read(const char *path, config_say say) {
+static const char *main_file; // while it is read, for what is wrong with it
+
+static bool is_main(const char *path) {
+	return main_file == NULL || strcmp(path, main_file) == 0;
+}
+
+void config_put(char text[], size_t size, const char *path, int line, const char *message) {
+	char file[PATH_MAX + 2] = "";
+	if (!is_main(path)) {
+		snprintf(file, sizeof(file), line > 0 ? "%s, " : "%s: ", path);
+	}
+	if (line > 0) {
+		snprintf(text, size, "%s%s %d: %s", file, file[0] != '\0' ? "line" : "Line", line, message);
+	} else {
+		snprintf(text, size, "%s%s", file, message);
+	}
+}
+
+// Written by whoever looks after the computer: /etc/xdg/luminus/luminus.conf
+bool config_base_path(char path[], size_t size) {
+	const char *folders = getenv("XDG_CONFIG_DIRS");
+	folders = folders != NULL && folders[0] != '\0' ? folders : "/etc/xdg";
+	while (*folders != '\0') {
+		const size_t length = strcspn(folders, ":");
+		const int whole = snprintf(path, size, "%.*s/luminus/luminus.conf", (int)length, folders);
+		if (folders[0] == '/' && whole > 0 && (size_t)whole < size) {
+			files_watch(path);
+			if (access(path, R_OK) == 0) {
+				return true;
+			}
+		}
+		folders += length + (folders[length] == ':');
+	}
+	return false;
+}
+
+bool config_read(const char *path, bool usual, config_say say) {
+	char base[PATH_MAX];
+	struct lines lines = {0};
 	settings_reset();
 	shortcuts_reset();
 	triggers_reset();
@@ -103,29 +138,21 @@ bool config_read(const char *path, config_say say) {
 	wanted_reset();
 	absences_reset();
 	starts_reset();
-	FILE *file = path != NULL ? fopen(path, "re") : NULL;
-	if (file == NULL) {
-		if (path != NULL) {
-			say(0, strerror(errno));
-		}
-		return path == NULL;
+	files_reset();
+	main_file = path;
+	if (usual && config_base_path(base, sizeof(base)) && !is_main(base)) {
+		lines_read(&lines, base, say);
 	}
-	char *line = NULL;
-	size_t size = 0;
-	for (int number = 1; getline(&line, &size, file) >= 0; number++) {
-		static const char mark[] = "\xef\xbb\xbf"; // Some editors of Windows begin a file with this.
+	const bool good = path == NULL || lines_read(&lines, path, say);
+	for (int at = 0; at < lines.count; at++) {
 		char wrong[WORDS_MESSAGE] = "";
-		read_line(number == 1 && strncmp(line, mark, 3) == 0 ? line + 3 : line, wrong);
+		read_line(lines.all[at].text, wrong);
 		if (wrong[0] != '\0') {
-			say(number, wrong);
+			say(lines.all[at].path, lines.all[at].number, wrong);
 		}
 	}
-	const bool good = ferror(file) == 0;
-	if (!good) {
-		say(0, "It cannot be read to its end");
-	}
-	free(line);
-	fclose(file);
+	lines_free(&lines);
+	main_file = NULL;
 	if (!settings()->usual_keys) {
 		shortcuts_drop_usual();
 		triggers_drop_usual();
@@ -135,22 +162,22 @@ bool config_read(const char *path, config_say say) {
 
 // While the window manager runs
 
-static void say(int line, const char *message) {
-	char whole[WORDS_MESSAGE + 32];
+static void say(const char *path, int line, const char *message) {
+	char whole[PATH_MAX + WORDS_MESSAGE + 32];
+	config_put(whole, sizeof(whole), path, line, message);
 	if (line > 0) {
-		wlr_log(WLR_ERROR, "%s:%d: %s", parts.path, line, message);
-		snprintf(whole, sizeof(whole), "Line %d: %s", line, message);
+		wlr_log(WLR_ERROR, "%s:%d: %s", path, line, message);
 	} else {
-		wlr_log(WLR_ERROR, "%s: %s", parts.path, message);
+		wlr_log(WLR_ERROR, "%s: %s", path, message);
 	}
-	notices_add(line > 0 ? whole : message);
+	notices_add(whole);
 }
 
 static int on_soon(void *data) {
 	// Without the file everything stays as it is: it may be written anew just now.
 	if (access(parts.path, R_OK) == 0) {
 		notices_reset();
-		config_read(parts.path, say);
+		config_read(parts.path, parts.usual, say);
 		wlr_log(WLR_INFO, "%s has been read again", parts.path);
 		notices_show(1);
 		wl_signal_emit_mutable(&parts.server->events.settings_change, NULL);
@@ -166,50 +193,8 @@ static void on_reload(struct wl_listener *listener, void *data) {
 	}
 }
 
-static bool is_named(const struct inotify_event *event, const char *name) {
-	return name != NULL && strcmp(event->name, name) == 0;
-}
-
-static int on_changed(int file, uint32_t mask, void *data) {
-	char events[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
-	ssize_t got;
-	while ((got = read(file, events, sizeof(events))) > 0) {
-		const struct inotify_event *event;
-		for (const char *at = events; at < events + got; at += sizeof(*event) + event->len) {
-			event = (const struct inotify_event *)at;
-			if (event->len > 0 && (is_named(event, parts.names[0]) || is_named(event, parts.names[1]))) {
-				wl_event_source_timer_update(parts.soon, SOON);
-			}
-		}
-	}
-	return 0;
-}
-
-// The folder, as many editors put a new file in the place of the old one. The file itself may be a link to another
-// folder, where somebody keeps all such files. Returns the name of the file alone.
-static char *watch_folder(const char *path) {
-	char copy[PATH_MAX];
-	if (path == NULL) {
-		return NULL;
-	}
-	snprintf(copy, sizeof(copy), "%s", path);
-	inotify_add_watch(parts.watch, dirname(copy), IN_CLOSE_WRITE | IN_MOVED_TO);
-	const char *slash = strrchr(path, '/');
-	return strdup(slash != NULL ? slash + 1 : path);
-}
-
-static void watch(void) {
-	parts.watch = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
-	if (parts.watch < 0) {
-		wlr_log_errno(WLR_ERROR, "New settings are only used after \"reload\"");
-		return;
-	}
-	char real[PATH_MAX];
-	parts.names[0] = watch_folder(parts.path);
-	if (realpath(parts.path, real) != NULL) {
-		parts.names[1] = watch_folder(real);
-	}
-	parts.changed = wl_event_loop_add_fd(parts.server->loop, parts.watch, WL_EVENT_READABLE, on_changed, NULL);
+static void on_changed(void) {
+	wl_event_source_timer_update(parts.soon, SOON);
 }
 
 bool config_usual_path(char path[], size_t size) {
@@ -245,14 +230,15 @@ bool config_start(struct server *server, const char *path) {
 	if (path != NULL && path[0] == '\0' && config_usual_path(usual, sizeof(usual))) {
 		write_example(usual);
 		path = usual;
+		parts.usual = true;
 	}
 	parts.path = path != NULL && path[0] != '\0' ? strdup(path) : NULL;
 	notices_start(server);
-	config_read(parts.path, say);
-	notices_show(FIRST);
 	if (parts.path != NULL) {
-		watch();
+		files_start(server, on_changed);
 	}
+	config_read(parts.path, parts.usual, say);
+	notices_show(FIRST);
 	return parts.soon != NULL;
 }
 
@@ -260,15 +246,8 @@ void config_finish(struct server *server) {
 	starts_reset();
 	wl_list_remove(&parts.reload.link);
 	notices_finish(server);
+	files_finish(server);
 	wl_event_source_remove(parts.soon);
-	if (parts.changed != NULL) {
-		wl_event_source_remove(parts.changed);
-	}
-	if (parts.watch >= 0) {
-		close(parts.watch);
-	}
-	free(parts.names[0]);
-	free(parts.names[1]);
 	free(parts.path);
 	parts.path = NULL;
 }
@@ -311,6 +290,9 @@ void config_print_example(FILE *file) {
 		"# What happens when nobody has typed or moved anything for so long, and no film is seen\n"
 		"#away 5 minutes = lock\n"
 		"#away 10 minutes = screens off\n"
+		"\n"
+		"# Another file with such lines, in the place of this one. A name alone lies beside this file\n"
+		"#include = other.conf\n"
 		"\n"
 		"# Variables for all programs\n"
 		"#environment MOZ_ENABLE_WAYLAND = 1\n"

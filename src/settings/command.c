@@ -19,25 +19,27 @@
 
 static int wrongs;
 
-static void say(int line, const char *message) {
-	if (line > 0) {
-		printf("Line %d: %s\n", line, message);
-	} else {
-		printf("%s\n", message);
-	}
+static void say(const char *path, int line, const char *message) {
+	char whole[PATH_MAX + 512];
+	config_put(whole, sizeof(whole), path, line, message);
+	printf("%s\n", whole);
 	wrongs++;
 }
 
 static int check(const char *path) {
-	char usual[PATH_MAX];
+	char usual[PATH_MAX], base[PATH_MAX];
+	const bool is_usual = path == NULL;
 	if (path == NULL && config_usual_path(usual, sizeof(usual))) {
 		path = usual;
 	}
 	if (path == NULL || !shortcuts_start()) {
 		return 1;
 	}
+	if (is_usual && config_base_path(base, sizeof(base))) {
+		printf("%s\n", base);
+	}
 	printf("%s\n", path);
-	config_read(path, say);
+	config_read(path, is_usual, say);
 	if (wrongs == 0) {
 		printf("Everything is right.\n");
 	}

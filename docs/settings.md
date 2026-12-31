@@ -42,7 +42,21 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `end = playerctl pause` | A command that is done [before Luminus ends](start.md#leave) |
 | `away 5 minutes = lock` | [What happens when nobody is there](start.md#when-nobody-is-there) |
 | `start = none`, `end = none` | Forgets all such lines above this one |
+| `include = other.conf` | [Another file](#several-files) with such lines, in the place of this one |
 | `environment MOZ_ENABLE_WAYLAND = 1` | A variable for all programs that start from then on |
+
+## Several files
+
+```conf
+include = keys.conf
+include = ~/shared/rules.conf
+```
+
+- A name alone lies beside the file that names it. Files can name others, up to 8 inside of each other.
+- All of them are watched, and `luminus check` says in which one something is wrong.
+- Whoever looks after a computer can write `/etc/xdg/luminus/luminus.conf` for everybody. It is read before your own
+  file, so your lines count more: a setting or a key that is in both is yours, `none` takes a key away, and `start = none`
+  forgets the programs that it starts. With `--config` it is not read. `$XDG_CONFIG_DIRS` names other folders for it.
 
 ## All settings
 
