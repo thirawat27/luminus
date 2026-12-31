@@ -62,6 +62,7 @@
 #include "settings/start.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
+#include "window/memory.h"
 #include "window/slide.h"
 #include "window/tile.h"
 #include "window/title.h"
@@ -248,6 +249,7 @@ static bool start(struct server *server, const char *config) {
 	windows_start(server);
 	slides_start(server);
 	tiles_start(server);
+	memory_start(server);
 	titles_start(server);
 	layers_start(server);
 	xdg_start(server);
@@ -340,6 +342,7 @@ static void finish(struct server *server) {
 	wishes_finish(server);
 	xdg_finish(server);
 	layers_finish(server);
+	memory_finish(server);
 	tiles_finish(server);
 	slides_finish(server);
 	windows_finish(server);

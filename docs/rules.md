@@ -46,6 +46,16 @@ If you want to go along with the window, use the action that takes it there:
 window steam = workspace take 3
 ```
 
+## Where it was the last time
+
+With `remember = yes` you need no rule for a place that you give a window by hand: a program opens its window again where
+it was, as large as it was, and maximized if it was so.
+
+- It counts from the corner of the screen that you use then, and not for a second window of the same program. A rule
+  counts more.
+- Luminus keeps the names of the programs and these numbers in `~/.local/state/luminus/windows`, which only you can read.
+  Remove that file to forget them.
+
 ## Good to know
 
 - All rules that fit are used, from the first line to the last. A rule for one program can stand below one for all.

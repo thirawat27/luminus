@@ -86,6 +86,7 @@ This table is written by the program itself.
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
 | `session` | console, yes or no | `console` | Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts |
+| `remember` | yes or no | `no` | Whether a program opens its window again where it was the last time, and as large |
 | `notices` | yes or no | `yes` | Whether a line that is wrong is told on the screen when this file is read. This needs notify-send, and a program that shows notices, and works where D-Bus hears of Luminus |
 | `usual keys` | yes or no | `yes` | Whether the keys, buttons and swipes at the end of this file are there without being written down |
 | `keyboard layout` | text | empty | One or more layouts, such as "us, th". Super+Space goes to the next one. Empty is that of the system |

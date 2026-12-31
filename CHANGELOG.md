@@ -19,6 +19,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
 - Lines for each screen, with its size, rate, scale and place.
 - Games that fill the screen can show each picture at once (`tearing`), and the screen adapts to them only.
+- Windows that open where they were the last time, if you want that (`remember`).
 - Workspaces with names (`workspace 2 = Mail`), which end or begin again, and which all screens can change together.
 - Workspaces for each screen, and a stage for a screen that others look at.
 - Blur, shadows and round corners. `luminus-plain` for computers without 3D has the round corners only.
@@ -50,6 +51,7 @@ These have changed since the first code. Nothing that was there has gone:
 - With the new setting `middle paste = no`, no program sees `zwp_primary_selection_device_manager_v1`.
 - With a file of settings, `ext-workspace-v1` tells the names of workspaces that have one there, and not their numbers.
 - Windows for X11 can ask to be in front of the others, behind them, or on all workspaces, and hear when they are.
+- `luminus_trial_v1`, which only `--trust-all` offers, has version 2 with `lose_card`.
 - Where the graphics card can do it, `wp_linux_drm_syncobj_manager_v1` is new for all programs, `wp_drm_lease_device_v1`
   for all outside a sandbox, and `zwlr_export_dmabuf_manager_v1` for trusted ones. Glasses for games are no screen now.
 - `-Dsession=false` also leaves out the files for the desktop portal.

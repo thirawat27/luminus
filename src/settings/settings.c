@@ -64,6 +64,8 @@ static const struct row {
 	{"session", TYPE_WORD, offsetof(struct settings, session), "console", 0, 0, {"console", "yes", "no"},
 		"Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a "
 			"console or a login screen and not in a window, always, or never. It counts when Luminus starts"},
+	{"remember", TYPE_YES, offsetof(struct settings, remember), "no", 0, 0, {0},
+		"Whether a program opens its window again where it was the last time, and as large"},
 	{"notices", TYPE_YES, offsetof(struct settings, notices), "yes", 0, 0, {0},
 		"Whether a line that is wrong is told on the screen when this file is read. This needs notify-send, and a program "
 			"that shows notices, and works where D-Bus hears of Luminus"},
