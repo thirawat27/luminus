@@ -17,6 +17,29 @@ enum trust {
 	TRUST_ALL, // that are not in a sandbox
 };
 
+// What a title can have. The first ones have the numbers of luminus_frame_v1, and the others are only on titles of ours.
+enum title_button {
+	TITLE_NONE,
+	TITLE_HIDE,
+	TITLE_FILL,
+	TITLE_CLOSE,
+	TITLE_MENU,
+	TITLE_ROLL,
+	TITLE_EVERYWHERE,
+	TITLE_ON_TOP,
+	TITLE_BUTTONS,
+};
+
+// Those at one end of a title, from the left to the right.
+struct title_end {
+	int count;
+	enum title_button buttons[TITLE_BUTTONS];
+};
+
+enum {
+	COLOR_SAME = 0x1000000, // as that of the window that is used
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
 	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
@@ -30,9 +53,15 @@ struct settings {
 	int border_grip, border_corner; // points
 	int double_click; // milliseconds
 	bool shadows;
+	int shadow_size; // points that it reaches beyond the window that is used
+	unsigned shadow_color;
 	bool titles; // as long as no program of a desktop draws them
 	int title_height;
+	bool title_filled; // also windows that fill the screen have one
+	struct title_end title_left, title_right;
 	unsigned title_color, title_signs, line_color; // 0xrrggbb
+	unsigned title_color_unused, title_signs_unused, line_color_unused; // the same, or COLOR_SAME
+	int line_width;
 	enum focus focus;
 	int raise; // milliseconds until a window that has the keyboard by the pointer alone comes to the front, or 0
 

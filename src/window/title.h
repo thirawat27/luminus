@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "settings/settings.h"
+
 struct server;
 struct title;
 struct window;
@@ -12,20 +14,11 @@ struct wl_client;
 struct wl_global;
 struct wlr_scene_tree;
 
-// The numbers are those of luminus_frame_v1.
-enum title_button {
-	TITLE_NONE,
-	TITLE_HIDE,
-	TITLE_FILL,
-	TITLE_CLOSE,
-	TITLE_BUTTONS,
-};
-
 void titles_start(struct server *server);
 // Whether this program must not see that it could draw titles.
 bool titles_hides(const struct wl_client *client, const struct wl_global *global);
-// The color of the line around windows.
-const float *titles_line(void);
+// The color of the line around windows, for the one that is used and for the others.
+const float *titles_line(bool active);
 
 // It lies in this tree, and ends before it. NULL when there is no memory for it.
 struct title *title_create(struct window *window, struct wlr_scene_tree *tree);

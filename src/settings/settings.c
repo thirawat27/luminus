@@ -13,6 +13,7 @@ enum type {
 	TYPE_YES,
 	TYPE_WORD, // one of some words
 	TYPE_COLOR,
+	TYPE_BUTTONS,
 	TYPE_TEXT,
 };
 
@@ -47,14 +48,30 @@ static const struct row {
 	{"double click", TYPE_NUMBER, offsetof(struct settings, double_click), "400", 50, 2000, {0},
 		"How many milliseconds may lie between both clicks on a title"},
 	{"shadows", TYPE_YES, offsetof(struct settings, shadows), "yes", 0, 0, {0}, "Whether windows have shadows"},
+	{"shadow size", TYPE_NUMBER, offsetof(struct settings, shadow_size), "28", 0, 100, {0},
+		"How far the shadow of the window that is used reaches. That of the others is smaller"},
+	{"shadow color", TYPE_COLOR, offsetof(struct settings, shadow_color), "#1e1c3c", 0, 0, {0}, "The color of the shadows"},
 	{"titles", TYPE_YES, offsetof(struct settings, titles), "yes", 0, 0, {0},
 		"Whether windows that do not draw a title themselves get one, with buttons to hide, fill and close"},
 	{"title height", TYPE_NUMBER, offsetof(struct settings, title_height), "36", 20, 80, {0}, "How high they are"},
 	{"title color", TYPE_COLOR, offsetof(struct settings, title_color), "#42434e", 0, 0, {0}, "What they are made of"},
+	{"title color unused", TYPE_COLOR, offsetof(struct settings, title_color_unused), "", 0, 0, {0},
+		"The same for windows that are not used now. Empty is as above"},
 	{"title buttons", TYPE_COLOR, offsetof(struct settings, title_signs), "#f7f7fa", 0, 0, {0},
 		"The color of the buttons and tabs on them"},
+	{"title buttons unused", TYPE_COLOR, offsetof(struct settings, title_signs_unused), "", 0, 0, {0},
+		"The same for windows that are not used now. Empty is as above, but a little weaker"},
+	{"title left", TYPE_BUTTONS, offsetof(struct settings, title_left), "", 0, 0, {0},
+		"Which buttons are at the left end of a title"},
+	{"title right", TYPE_BUTTONS, offsetof(struct settings, title_right), "hide, fill, close", 0, 0, {0},
+		"Which ones are at the right end"},
+	{"title filled", TYPE_YES, offsetof(struct settings, title_filled), "yes", 0, 0, {0},
+		"Whether windows that fill the screen keep their title. Those with tabs always do"},
 	{"line color", TYPE_COLOR, offsetof(struct settings, line_color), "#565866", 0, 0, {0},
 		"The color of the thin line around windows with a title"},
+	{"line color unused", TYPE_COLOR, offsetof(struct settings, line_color_unused), "", 0, 0, {0},
+		"The same for windows that are not used now. Empty is as above"},
+	{"line width", TYPE_NUMBER, offsetof(struct settings, line_width), "1", 0, 20, {0}, "How wide that line is"},
 	{"focus", TYPE_WORD, offsetof(struct settings, focus), "click", 0, 0, {"click", "pointer"},
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
@@ -126,6 +143,53 @@ static void set_text(char **place, const char *value) {
 	}
 }
 
+static const char *const buttons[TITLE_BUTTONS] = {
+	[TITLE_HIDE] = "hide",
+	[TITLE_FILL] = "fill",
+	[TITLE_CLOSE] = "close",
+	[TITLE_MENU] = "menu",
+	[TITLE_ROLL] = "roll",
+	[TITLE_EVERYWHERE] = "everywhere",
+	[TITLE_ON_TOP] = "on-top",
+};
+
+static void complain_button(const char *name, const char *text, char wrong[]) {
+	struct near near = near_to(text);
+	for (int button = TITLE_HIDE; button < TITLE_BUTTONS; button++) {
+		near_try(&near, buttons[button]);
+	}
+	if (near.best != NULL && strcasecmp(near.best, text) == 0) {
+		snprintf(wrong, WORDS_MESSAGE, "\"%s\" has \"%s\" twice", name, near.best);
+	} else if (near.best != NULL) {
+		snprintf(wrong, WORDS_MESSAGE, "\"%s\" knows no button \"%.40s\". Perhaps it is \"%s\"", name, text, near.best);
+	} else {
+		snprintf(wrong, WORDS_MESSAGE, "\"%s\" has to be a list of hide, fill, close, menu, roll, everywhere and on-top",
+			name);
+	}
+}
+
+static void set_buttons(const char *name, struct title_end *end, const char *value, char wrong[]) {
+	struct title_end next = {0};
+	char *copy = strdup(value), *rest = copy != NULL && copy[0] != '\0' ? copy : NULL;
+	const char *part;
+	while (wrong[0] == '\0' && (part = words_next(&rest)) != NULL) {
+		enum title_button button = TITLE_HIDE;
+		while (button < TITLE_BUTTONS && strcasecmp(buttons[button], part) != 0) {
+			button++;
+		}
+		for (int at = 0; at < next.count; at++) {
+			button = next.buttons[at] == button ? TITLE_BUTTONS : button;
+		}
+		if (button == TITLE_BUTTONS) {
+			complain_button(name, part, wrong);
+		} else {
+			next.buttons[next.count++] = button;
+		}
+	}
+	free(copy);
+	*end = wrong[0] == '\0' ? next : *end;
+}
+
 static void set(const struct row *row, const char *value, char wrong[]) {
 	void *place = (char *)&now + row->at;
 	switch (row->type) {
@@ -148,8 +212,13 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 		}
 		snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
 		break;
+	case TYPE_BUTTONS:
+		set_buttons(row->name, place, value, wrong);
+		break;
 	case TYPE_COLOR:
-		if (!words_color(value, place)) {
+		if (row->usual[0] == '\0' && value[0] == '\0') {
+			*(unsigned *)place = COLOR_SAME;
+		} else if (!words_color(value, place)) {
 			snprintf(wrong, WORDS_MESSAGE, "\"%s\" has to be a color such as #1e90ff", row->name);
 		}
 		break;
@@ -160,7 +229,7 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 }
 
 void settings_reset(void) {
-	char wrong[WORDS_MESSAGE];
+	char wrong[WORDS_MESSAGE] = "";
 	for (int at = 0; at < COUNT; at++) {
 		set(&all[at], all[at].usual, wrong);
 	}

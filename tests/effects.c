@@ -1,4 +1,7 @@
 // Blur, shadows and round corners: effects <luminus>
+#define _GNU_SOURCE
+#include <unistd.h>
+
 #include "ext-background-effect-v1-client.h"
 #include "program.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
@@ -177,6 +180,36 @@ static void rounds_and_shades(struct program *program) {
 	CHECK(shot_dot(&shot, box[0], box[1]) == green && blue_of(shot_dot(&shot, box[2] + 3, 360)) == 0xff);
 }
 
+static void change(struct program *program, const char *path, const char *text) {
+	FILE *file = fopen(path, "w");
+	CHECK(file != NULL && fputs(text, file) >= 0 && fclose(file) == 0);
+	usleep(150000);
+	program_settle(program);
+}
+
+// Another size and another color, and none at all.
+static void shades_as_wanted(const char *manager) {
+	char path[] = "/tmp/luminus-effects-XXXXXX";
+	close(mkstemp(path));
+	struct program *program = program_start_with(manager, path);
+	program->wants_frames = true;
+	window_open(program, 400, 300, 0xff00ff00, "with our frame");
+	int box[4];
+	struct shot shot = shot_screen(program);
+	CHECK(shot_find(&shot, 0xff00ff00, box));
+	const uint32_t ground = shot_dot(&shot, 5, 5);
+	CHECK(shot_dot(&shot, box[2] + 40, 360) == ground && shot_dot(&shot, box[2] + 5, 360) != ground);
+	change(program, path, "shadow size = 80\nshadow color = #ff0000\n");
+	shot = shot_screen(program);
+	const uint32_t dot = shot_dot(&shot, box[2] + 40, 360);
+	CHECK((dot >> 16 & 0xff) > (ground >> 16 & 0xff) && shot_dot(&shot, box[2] + 90, 360) == ground);
+	change(program, path, "shadow size = 0\n");
+	shot = shot_screen(program);
+	CHECK(shot_dot(&shot, box[2] + 5, 360) == ground);
+	program_end(program);
+	unlink(path);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
@@ -184,5 +217,6 @@ int main(int count, char *words[]) {
 	blurs_again(program);
 	rounds_and_shades(program);
 	program_end(program);
+	shades_as_wanted(words[1]);
 	return EXIT_SUCCESS;
 }

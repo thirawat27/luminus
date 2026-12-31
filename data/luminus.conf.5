@@ -119,6 +119,14 @@ Without it: 400.
 Whether windows have shadows.
 Without it: yes.
 .TP
+\fBshadow size\fR = \fI0 to 100\fR
+How far the shadow of the window that is used reaches. That of the others is smaller.
+Without it: 28.
+.TP
+\fBshadow color\fR = a color
+The color of the shadows.
+Without it: #1e1c3c.
+.TP
 \fBtitles\fR = \fIyes or no\fR
 Whether windows that do not draw a title themselves get one, with buttons to hide, fill and close.
 Without it: yes.
@@ -131,13 +139,41 @@ Without it: 36.
 What they are made of.
 Without it: #42434e.
 .TP
+\fBtitle color unused\fR = a color
+The same for windows that are not used now. Empty is as above.
+Without it: empty.
+.TP
 \fBtitle buttons\fR = a color
 The color of the buttons and tabs on them.
 Without it: #f7f7fa.
 .TP
+\fBtitle buttons unused\fR = a color
+The same for windows that are not used now. Empty is as above, but a little weaker.
+Without it: empty.
+.TP
+\fBtitle left\fR = \fIa list of hide, fill, close, menu, roll, everywhere and on\-top\fR
+Which buttons are at the left end of a title.
+Without it: empty.
+.TP
+\fBtitle right\fR = \fIa list of hide, fill, close, menu, roll, everywhere and on\-top\fR
+Which ones are at the right end.
+Without it: hide, fill, close.
+.TP
+\fBtitle filled\fR = \fIyes or no\fR
+Whether windows that fill the screen keep their title. Those with tabs always do.
+Without it: yes.
+.TP
 \fBline color\fR = a color
 The color of the thin line around windows with a title.
 Without it: #565866.
+.TP
+\fBline color unused\fR = a color
+The same for windows that are not used now. Empty is as above.
+Without it: empty.
+.TP
+\fBline width\fR = \fI0 to 20\fR
+How wide that line is.
+Without it: 1.
 .TP
 \fBfocus\fR = \fIclick or pointer\fR
 Which window has the keyboard: the one that was clicked, or the one below the pointer.

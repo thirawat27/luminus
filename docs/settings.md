@@ -57,11 +57,20 @@ This table is written by the program itself.
 | `border corner` | 0 to 200 | `20` | How far from a corner of a window both of its edges are held at once |
 | `double click` | 50 to 2000 | `400` | How many milliseconds may lie between both clicks on a title |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |
+| `shadow size` | 0 to 100 | `28` | How far the shadow of the window that is used reaches. That of the others is smaller |
+| `shadow color` | a color | `#1e1c3c` | The color of the shadows |
 | `titles` | yes or no | `yes` | Whether windows that do not draw a title themselves get one, with buttons to hide, fill and close |
 | `title height` | 20 to 80 | `36` | How high they are |
 | `title color` | a color | `#42434e` | What they are made of |
+| `title color unused` | a color | empty | The same for windows that are not used now. Empty is as above |
 | `title buttons` | a color | `#f7f7fa` | The color of the buttons and tabs on them |
+| `title buttons unused` | a color | empty | The same for windows that are not used now. Empty is as above, but a little weaker |
+| `title left` | a list of hide, fill, close, menu, roll, everywhere and on-top | empty | Which buttons are at the left end of a title |
+| `title right` | a list of hide, fill, close, menu, roll, everywhere and on-top | `hide, fill, close` | Which ones are at the right end |
+| `title filled` | yes or no | `yes` | Whether windows that fill the screen keep their title. Those with tabs always do |
 | `line color` | a color | `#565866` | The color of the thin line around windows with a title |
+| `line color unused` | a color | empty | The same for windows that are not used now. Empty is as above |
+| `line width` | 0 to 20 | `1` | How wide that line is |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
@@ -105,7 +114,30 @@ line color    = #3a3a3a
 ```
 
 Luminus draws a title for each window that does not draw one itself, with three buttons: hide, fill and close. The
-titles have no text. A desktop can [draw them in another way](titles.md), and then these colors do not count.
+titles have no text. A desktop can [draw them in another way](titles.md), and then these colors and buttons do not count.
+
+Other buttons, or at the other end, and other colors for the windows that are not used now:
+
+```conf
+title left          = close
+title right         = on-top, everywhere, roll
+title color unused  = #303030
+line color unused   = #303030
+line width          = 2
+title filled        = no
+```
+
+| Button | What it does |
+|---|---|
+| `hide` | Puts the window away |
+| `fill` | Fills the screen, or goes back |
+| `close` | Closes it |
+| `roll` | Shows only the title, or all of the window again |
+| `everywhere` | Shows it on every workspace, or no longer |
+| `on-top` | Keeps it in front of the others, or no longer |
+| `menu` | Asks the desktop for the menu of the window. Without a desktop that has one nothing happens |
+
+With `title filled = no` a window that fills the screen has no title. Super+Down makes it smaller again.
 
 For no titles at all:
 

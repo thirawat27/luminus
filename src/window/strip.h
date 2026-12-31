@@ -11,7 +11,7 @@ struct wlr_scene_tree;
 
 enum {
 	STRIP_PIECES = 3,
-	STRIP_BUTTONS = 4, // and the first one is none
+	STRIP_BUTTONS = 8, // and the first one is none
 };
 
 struct strip_place {

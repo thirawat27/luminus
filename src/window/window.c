@@ -3,6 +3,7 @@
 #include <wlr/util/edges.h>
 
 #include "draw/scene.h"
+#include "settings/settings.h"
 
 void window_init(struct window *window, struct server *server, const struct window_kind *kind, void *own) {
 	*window = (struct window){.owner = OWNER_WINDOW, .server = server, .kind = kind, .own = own};
@@ -149,8 +150,12 @@ struct margins window_margins(const struct window *window) {
 	if (!window_is_titled(window) || window->fullscreen || height == 0) {
 		return (struct margins){0};
 	}
+	// With tabs it is needed to go from one to the other.
+	if (window->maximized && !settings()->title_filled && window->tab == NULL) {
+		return (struct margins){0};
+	}
 	// The line only goes around a window that does not fill the screen.
-	int line = window->maximized ? 0 : 1;
+	int line = window->maximized ? 0 : settings()->line_width;
 	return (struct margins){line, height + line, line, line};
 }
 

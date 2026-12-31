@@ -18,12 +18,8 @@
 #include "window/windows.h"
 
 enum {
-	SHADOW_ACTIVE = 28,
-	SHADOW_OTHER = 18,
 	DOUBLE_CLICK_ROOM = 4, // between both clicks
 };
-static const float shadow_active[4] = {0x1e / 255.0f, 0x1c / 255.0f, 0x3c / 255.0f, 0x60 / 255.0f};
-static const float shadow_other[4] = {0x1e / 255.0f, 0x1c / 255.0f, 0x3c / 255.0f, 0x40 / 255.0f};
 
 struct frame {
 	struct window *window;
@@ -101,6 +97,19 @@ static void update_title(struct frame *frame, bool wanted, int above, int below)
 	}
 }
 
+static void update_shadow(struct frame *frame, struct wlr_box box, int radius, bool loose) {
+	const struct settings *now = settings();
+	const bool active = frame->window->active;
+	const int reach = active ? now->shadow_size : (now->shadow_size * 9 + 7) / 14;
+	const unsigned color = now->shadow_color;
+	const float parts[4] = {(float)(color >> 16 & 0xff) / 255.0f, (float)(color >> 8 & 0xff) / 255.0f,
+		(float)(color & 0xff) / 255.0f, (active ? 0x60 : 0x40) / 255.0f};
+	wlr_scene_node_set_enabled(frame->shadow, loose && now->shadows && reach > 0);
+	if (reach > 0) {
+		effects_shadow_place(frame->shadow, box, radius, reach, parts);
+	}
+}
+
 static void update(struct frame *frame) {
 	const struct window *window = frame->window;
 	bool loose = window_is_titled(window) && !window->maximized && !window->fullscreen;
@@ -126,14 +135,13 @@ static void update(struct frame *frame) {
 	update_title(frame, keeps_title, radius, rolled ? radius : 0);
 
 	if (frame->shadow != NULL) {
-		wlr_scene_node_set_enabled(frame->shadow, loose && settings()->shadows);
-		effects_shadow_place(frame->shadow, all, whole, window->active ? SHADOW_ACTIVE : SHADOW_OTHER,
-			window->active ? shadow_active : shadow_other);
+		update_shadow(frame, all, whole, loose);
 	}
 	if (frame->line != NULL) {
-		wlr_scene_node_set_enabled(frame->line, titled && loose);
-		if (titled && loose) {
-			effects_line_place(frame->line, all, whole, titles_line());
+		const bool lined = titled && loose && margins.left > 0;
+		wlr_scene_node_set_enabled(frame->line, lined);
+		if (lined) {
+			effects_line_place(frame->line, all, whole, margins.left, titles_line(window->active));
 		}
 	}
 	wlr_scene_node_set_enabled(&frame->grip->node, titled && loose);
@@ -157,7 +165,7 @@ static int corner_of(struct wlr_box box, int line) {
 static uint32_t edges_at(const struct window *window, double x, double y) {
 	const struct margins margins = window_margins(window);
 	const struct wlr_box box = window_outside(window, window->box);
-	if (margins.left == 0 || window_is_rolled(window) || wlr_box_contains_point(&(struct wlr_box){box.x + margins.left, box.y + margins.left,
+	if (margins.top == 0 || window->maximized || window_is_rolled(window) || wlr_box_contains_point(&(struct wlr_box){box.x + margins.left, box.y + margins.left,
 			box.width - 2 * margins.left, box.height - 2 * margins.left}, x, y)) {
 		return 0;
 	}
@@ -277,11 +285,26 @@ void frame_release(void) {
 		return;
 	}
 	struct window *window = held.frame->window;
-	if (held.button == TITLE_HIDE) {
+	switch (held.button) {
+	case TITLE_HIDE:
 		desk_minimize(window, true);
-	} else if (held.button == TITLE_FILL) {
+		break;
+	case TITLE_FILL:
 		windows_maximize(window, !window->maximized);
-	} else {
+		break;
+	case TITLE_MENU:
+		desktop_ask_menu(window, hand.pointed.x, window->box.y);
+		break;
+	case TITLE_ROLL:
+		desk_roll(window, !window->rolled);
+		break;
+	case TITLE_EVERYWHERE:
+		desk_keep_everywhere(window, !window_root(window)->everywhere);
+		break;
+	case TITLE_ON_TOP:
+		desk_keep_on_top(window, !window->on_top);
+		break;
+	default:
 		window->kind->close(window);
 	}
 }
