@@ -125,7 +125,7 @@ mv -f $work/real /etc/os-release
 # A file of which only the beginning has come does nothing and says nothing: cut at some lines, and at each letter of
 # the end. Without the last new line it is whole.
 length=$(wc -c < "$here/install.sh")
-for size in $(awk '{ all += length($0) + 1 } NR % 7 == 0 { print all }' "$here/install.sh") \
+for size in $(head -n -1 "$here/install.sh" | awk '{ all += length($0) + 1 } NR % 7 == 0 { print all }') \
     $(seq $((length - 60)) $((length - 2))); do
     head -c "$size" "$here/install.sh" > $work/part
     sh $work/part --from "$files" > $log 2> /dev/null < /dev/null || true
