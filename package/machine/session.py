@@ -15,6 +15,7 @@ from machine import FAST, SLOWER, Failure, Machine, until
 
 PERSON = PASSWORD = "live"
 RED, BLUE = (200, 30, 40), (30, 60, 200)
+BAR = (0x1d, 0x22, 0x30)  # see style.css of the image
 DO = "export LUMINUS_SOCKET=$(ls $XDG_RUNTIME_DIR/luminus-*.sock); luminus "
 steps = []
 
@@ -114,7 +115,8 @@ class Session:
         until("Super+Return has to open a terminal",
               lambda: len(self.windows()) > before and self.windows()[0]["active"], 60)
         # It writes the title, and goes on so that nobody writes another one.
-        self.root("printf %%s 'printf \"\\033]0;%s\\007\\033]11;#%02x%02x%02x\\007\\033[?25l\\033[2J\"; exec cat' > /tmp/%s"
+        self.root("printf %%s "
+                  "'printf \"\\033]0;%s\\007\\033]11;#%02x%02x%02x\\007\\033[?25l\\033[2J\"; exec cat' > /tmp/%s"
                   % ((name,) + color + (name,)))
         self.machine.write("sh /tmp/%s\n" % name)
         until("typing has to reach the terminal", lambda: self.window(name), 60)
@@ -137,7 +139,12 @@ def login_screen(s):
 
 @step("Luminus is chosen there, and somebody logs in")
 def login(s):
-    s.machine.keys("esc")  # what was typed too early
+    # Takes away what was typed too early. A console takes Escape for the beginning of the next key when that comes at
+    # once, so wait until the login screen has understood it.
+    s.machine.write("x")
+    until("the login screen has to take a letter", lambda: re.search("Username: \\S*x", s.text(7)))
+    s.machine.keys("esc")
+    until("Escape has to empty the name", lambda: re.search("Username: +[^ x]", s.text(7)))
     # The other one first, so that it is really the choice that counts.
     for name, key in (("Luminus without effects", "down"), ("Luminus", "up")):
         s.machine.keys("f3")
@@ -162,6 +169,15 @@ def login(s):
 def who(s):
     said = s.root("ps -o user=,comm= -C luminus,luminus-plain").split()
     check(said == [PERSON, s.program], "there is " + " ".join(said))
+
+
+@step("The bar is there, and only once")
+def bar(s):
+    box = s.seen(BAR)
+    count = s.root("pgrep -c -x waybar").strip()
+    check(count == "1", "it runs %s times" % count)
+    # With two of them it is twice as high.
+    check(box[:3] == (0, 0, 1280) and box[3] < 40, "it is not one line at the top: %s" % (box,))
 
 
 @step("Super+Return opens a terminal, and typing reaches it")
@@ -191,13 +207,16 @@ def click(s):
 def drag(s):
     before = s.window("red")
     x, y = s.title("red")
-    s.machine.drag(x, y, x - 90, y + 70)
+    # Not as far down as the blue one, for its edges hold what comes near: see `edge pull`.
+    s.machine.drag(x, y, x - 90, y + 25)
 
     def followed():
         # The tablet has a grid of its own, so it may be one point beside it.
         now = s.window("red")
-        return abs(now["x"] - before["x"] + 90) <= 1 and abs(now["y"] - before["y"] - 70) <= 1
+        return abs(now["x"] - before["x"] + 90) <= 1 and abs(now["y"] - before["y"] - 25) <= 1
     until("the window has to follow as far", followed)
+    beside = abs(s.window("red")["y"] - s.window("blue")["y"])
+    check(beside > 12, "it is so near to the blue one that its edges may have held it")
     s.fits("red", RED)
     s.keep("drag")
 
@@ -278,11 +297,16 @@ def lock(s):
     until("swaylock has to run", lambda: s.machine.ask("pgrep -x swaylock")[0], 60)
     until("nothing else may be seen", lambda: not s.machine.look().box(BLUE) and not s.machine.look().box(RED))
     s.keep("locked")
-    s.machine.keys("meta_l", "ret")
-    s.machine.write("wrong\n")
-    time.sleep(3)
-    check(s.machine.ask("pgrep -x swaylock")[0], "a wrong password has opened it")
-    check(len(s.windows()) == 2, "a key did something while it was locked")
+    # swaylock takes no Enter while it looks at the last password, and keeps the letters. So wait each time until it has
+    # shown that it is wrong, and shows nothing again.
+    for name, wrong in (("a key that opens a terminal", lambda: s.machine.keys("meta_l", "ret")),
+                        ("a wrong password", lambda: s.machine.write("wrong\n"))):
+        until("the locked screen has to be empty", lambda: s.machine.look().colors() == 1)
+        wrong()
+        until("swaylock has to answer to " + name, lambda: s.machine.look().colors() > 1)
+        until("swaylock has to be ready again", lambda: s.machine.look().colors() == 1)
+        check(s.machine.ask("pgrep -x swaylock")[0], name + " has opened it")
+        check(len(s.windows()) == 2, name + " did something while it was locked")
     s.machine.write(PASSWORD + "\n")
     until("the password has to open it", lambda: not s.machine.ask("pgrep -x swaylock")[0], 60)
     s.fits("blue", BLUE)
@@ -351,9 +375,20 @@ def end(s):
 def journal(s):
     said = s.root("journalctl -b -o cat -t luminus")
     check("Programs may come to" in said, "its log is not in the journal")
+    lines = said.splitlines()
     # Without a card that draws it says so and goes on as luminus-plain. And a slow computer is no fault of Luminus.
     usual = ["your system is too slow"] + (["Cannot draw on this computer"] if s.program == "luminus-plain" else [])
-    wrong = [line for line in said.splitlines() if "[ERROR]" in line and not any(words in line for words in usual)]
+    wrong = []
+    for at, line in enumerate(lines):
+        if "[ERROR]" not in line or any(words in line for words in usual):
+            continue
+        # Whoever goes to another console loses the card first, and hears of it afterwards. Then wlroots cannot switch
+        # the screens off any more. That is so at this moment only, and only if they come back.
+        left = "Failed to disable CRTC" in line and "DRM FD paused" in lines[at - 1]
+        if not left or not any("Modesetting with" in later for later in lines[at:]):
+            wrong.append(line)
+        else:
+            lines[at] = lines[at - 1]  # for the next screen
     check(not wrong, "\n    ".join(["it says:"] + wrong))
     crashed = s.root("journalctl -b -o cat -k | grep -E 'luminus.*(segfault|trap)'")
     check(not crashed, crashed)
@@ -367,7 +402,23 @@ def untouched(s):
     check(s.sum() == s.disk, "something was written to it")
 
 
-SHORT = (login_screen, login, who, terminal, end, journal, untouched)
+def restore(s):
+    """Makes the session such as the next step expects it after one that went wrong: nothing is held, nothing is locked,
+    and Luminus is seen."""
+    for name in ("meta_l", "ctrl", "alt", "shift"):
+        s.machine.send({"type": "key", "data": {"down": False, "key": {"type": "qcode", "data": name}}})
+    s.machine.button(False)
+    if s.console() != "tty7":
+        s.root("chvt 7")
+    # To swaylock this means that the right password has come.
+    s.root("pkill -x -USR1 swaylock; pkill -x fuzzel")
+    until("nothing may lock the screens", lambda: not s.machine.ask("pgrep -x swaylock")[0])
+    for name, color in (("red", RED), ("blue", BLUE)):
+        if not s.window(name):
+            s.terminal(name, color)
+
+
+SHORT = (login_screen, login, who, bar, terminal, end, journal, untouched)
 
 
 def main(folder, *words):
@@ -393,6 +444,13 @@ def main(folder, *words):
                 except Exception:
                     break
                 if function in (login_screen, login):
+                    break
+                if function in (end, journal, untouched):
+                    continue  # there is no session any more
+                try:
+                    restore(session)
+                except Exception as error:
+                    print("       The steps after it were NOT TRIED: %s" % error, flush=True)
                     break
     finally:
         try:
