@@ -196,6 +196,7 @@ protocols = {
 	'ext-background-effect-v1': background_effect,
 	'luminus-shell-v1': shell,
 	'luminus-trial-v1': trial,
+	'ext-data-control-v1': wayland_protocols / 'staging/ext-data-control/ext-data-control-v1.xml',
 	'ext-foreign-toplevel-list-v1': wayland_protocols / 'staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml',
 	'ext-idle-notify-v1': wayland_protocols / 'staging/ext-idle-notify/ext-idle-notify-v1.xml',
 	'ext-session-lock-v1': wayland_protocols / 'staging/ext-session-lock/ext-session-lock-v1.xml',
@@ -238,7 +239,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'files', 'hints', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'play', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'files', 'hints', 'idle', 'lock', 'long', 'may', 'method', 'paste', 'plain', 'play', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

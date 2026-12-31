@@ -45,6 +45,7 @@ These have changed since the first code. Nothing that was there has gone:
   `luminus get screens` has `adaptive` and `tearing`.
 - `xdg_wm_dialog_v1`, `xdg_system_bell_v1` and `xdg_toplevel_tag_manager_v1` are new for all programs. Whoever uses a
   window gets its dialog instead while that has to be answered first (modal). A window that rings calls.
+- With the new setting `middle paste = no`, no program sees `zwp_primary_selection_device_manager_v1`.
 - Where the graphics card can do it, `wp_linux_drm_syncobj_manager_v1` is new for all programs, `wp_drm_lease_device_v1`
   for all outside a sandbox, and `zwlr_export_dmabuf_manager_v1` for trusted ones. Glasses for games are no screen now.
 - `-Dsession=false` also leaves out the files for the desktop portal.

@@ -88,6 +88,7 @@ This table is written by the program itself.
 | `keyboard repeat` | 0 to 200 | `25` | How often a key that is held comes again in a second. 0 is never |
 | `keyboard delay` | 50 to 5000 | `600` | After how many milliseconds that begins |
 | `keyboard numbers` | yes or no | `no` | Whether the keys on the right of a keyboard write numbers from the beginning |
+| `middle paste` | yes or no | `yes` | Whether the middle button pastes what was marked last. Programs for X11 still do it among themselves |
 | `mouse speed` | -100 to 100 | `0` | From -100 to 100 |
 | `mouse even` | yes or no | `no` | Whether the pointer goes the same way however fast the hand is, which some like for games |
 | `mouse natural` | yes or no | `no` | Whether the wheel moves the page and not the view |

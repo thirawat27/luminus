@@ -59,6 +59,7 @@ struct settings {
 	bool mouse_natural, touchpad_natural; // what is below moves with the fingers
 	bool mouse_left, touchpad_left; // for the left hand
 	int mouse_scroll, touchpad_scroll; // percent
+	bool middle_paste; // what was marked last
 	bool middle; // both buttons at once are the middle one
 	bool tap, tap_drag, still_while_typing;
 	char *cursor_theme;
