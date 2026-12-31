@@ -1,0 +1,25 @@
+# Starts from the stick named LUMINUS (boot=luminus). It opens no other disk, not even to read it, and everything that
+# is written goes into memory.
+mountroot() {
+	stick=/dev/disk/by-label/LUMINUS
+	place=/run/luminus
+	mkdir -p $place/stick $place/system $place/memory
+	modprobe -a -q loop squashfs overlay isofs
+	left=600
+	until [ -e $stick ]; do
+		left=$((left - 1))
+		[ $left -gt 0 ] || panic "There is no stick with the name LUMINUS"
+		sleep 0.1
+	done
+	/usr/bin/mount -t iso9660 -o ro $stick $place/stick &&
+		/usr/bin/mount -t squashfs -o ro,loop $place/stick/system.squashfs $place/system &&
+		/usr/bin/mount -t tmpfs -o mode=755,size=60% memory $place/memory &&
+		mkdir $place/memory/new $place/memory/work &&
+		/usr/bin/mount -t overlay \
+			-o "lowerdir=$place/system,upperdir=$place/memory/new,workdir=$place/memory/work" system "$rootmnt" ||
+		panic "Cannot open the system on the stick"
+}
+
+mount_top() { :; }
+mount_premount() { :; }
+mount_bottom() { :; }

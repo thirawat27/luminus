@@ -1,0 +1,7 @@
+#!/bin/sh
+# What the script `luminus` needs in the first small system.
+[ "$1" != prereqs ] || exit 0
+. /usr/share/initramfs-tools/hook-functions
+manual_add_modules loop squashfs overlay isofs
+copy_exec /usr/bin/mount
+copy_exec /usr/sbin/losetup
