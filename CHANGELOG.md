@@ -65,7 +65,10 @@ These have changed since the first code. Nothing that was there has gone:
 - With the new setting `middle paste = no`, no program sees `zwp_primary_selection_device_manager_v1`.
 - With a file of settings, `ext-workspace-v1` tells the names of workspaces that have one there, and not their numbers.
 - Windows for X11 can ask to be in front of the others, behind them, or on all workspaces, and hear when they are.
-- `luminus_trial_v1`, which only `--trust-all` offers, has version 2 with `lose_card`.
+- `luminus_trial_v1`, which only `--trust-all` offers, has version 3 with `lose_card` and `key`.
+- Building it needs libinput 1.28 or newer. In `package/libraries` only the words at the top are new.
+- Without other settings, a click with the right button beside all windows asks for `menu desktop`, windows glide to
+  their place, and Alt+Tab shows the chosen window when no program of a desktop is there.
 - Where the graphics card can do it, `wp_linux_drm_syncobj_manager_v1` is new for all programs, `wp_drm_lease_device_v1`
   for all outside a sandbox, and `zwlr_export_dmabuf_manager_v1` for trusted ones. Glasses for games are no screen now.
 
