@@ -75,6 +75,7 @@ This table is written by the program itself.
 | `line width` | 0 to 20 | `1` | How wide that line is |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
+| `choice outline` | yes or no | `yes` | Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
 | `usual keys` | yes or no | `yes` | Whether the keys, buttons and swipes at the end of this file are there without being written down |

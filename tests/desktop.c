@@ -243,6 +243,7 @@ static void choosing(struct program *program, const struct known *red, const str
 	CHECK(all.chosen == NULL && has(green, LUMINUS_WINDOW_V1_STATE_ACTIVE));
 	hold(program, ALT);
 	press(program, KEY_TAB);
+	CHECK(is_away(program, 0xff8576ea)); // It shows the choice itself, so there is no line around the window.
 	CHECK(all.choices == 2 && all.choice[0] == green && all.choice[1] == red && all.chosen == red);
 	press(program, KEY_TAB);
 	CHECK(all.choices == 2 && all.chosen == green);

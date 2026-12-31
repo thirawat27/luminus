@@ -1,5 +1,5 @@
 // Alt+Tab: as long as Alt is held one window after the other can be chosen, and the one that is chosen in the end is
-// used. Nothing moves before that, so that Escape leaves all as it was. server.events.choice_change tells of it.
+// used. Nothing changes before that, so that Escape leaves all as it was. server.events.choice_change tells of it.
 #ifndef LUMINUS_CHOICE_H
 #define LUMINUS_CHOICE_H
 

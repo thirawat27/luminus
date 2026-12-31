@@ -57,6 +57,7 @@
 #include "settings/shortcut.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
+#include "window/outline.h"
 #include "window/slide.h"
 #include "window/tile.h"
 #include "window/title.h"
@@ -241,6 +242,7 @@ static bool start(struct server *server, const char *config) {
 	attention_start(server);
 	list_start(server);
 	desktop_start(server);
+	outline_start(server);
 	rules_start(server);
 	spaces_start(server);
 	arrange_start(server);
@@ -313,6 +315,7 @@ static void finish(struct server *server) {
 	arrange_finish(server);
 	spaces_finish(server);
 	rules_finish(server);
+	outline_finish(server);
 	desktop_finish(server);
 	list_finish(server);
 	attention_finish(server);

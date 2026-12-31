@@ -183,8 +183,9 @@ Put a player or your notes aside. Then `aside show` calls them on whatever works
 ## Choose a window
 
 As long as you hold Alt after Alt+Tab, the arrows, Tab and Shift+Tab go on to other windows. Enter takes the one that is
-chosen, F4 closes it, and Escape leaves all as it was. Luminus itself does not show the list of windows: a desktop [does
-that](protocol.md).
+chosen, F4 closes it, and Escape leaves all as it was. The chosen window is shown in front, with a line around it. Of one
+that was put away you see the place. A list of windows comes from a [desktop](protocol.md), and then there is no line.
+Without one `choice outline = no` takes the line away.
 
 With `move` and `resize` the arrows go by 16 points, or with Shift by one.
 

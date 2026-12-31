@@ -132,6 +132,7 @@ sources = files(
 	'src/window/choice.c',
 	'src/window/desk.c',
 	'src/window/frame.c',
+	'src/window/outline.c',
 	'src/window/place.c',
 	'src/window/plain.c',
 	'src/window/pull.c',

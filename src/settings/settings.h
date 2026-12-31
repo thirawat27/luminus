@@ -57,6 +57,7 @@ struct settings {
 	int workspaces; // of each screen at the beginning
 	int gap; // around windows that share a screen
 	int corners; // how round they are
+	bool choice_outline; // while somebody chooses with Alt+Tab
 	int region_key; // enum region_key
 	int edge_pull, edge_snap; // points
 	int pull_off; // points that a window which fills something is pulled until it comes along

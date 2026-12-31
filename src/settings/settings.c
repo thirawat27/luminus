@@ -83,6 +83,8 @@ static const struct row {
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never"},
+	{"choice outline", TYPE_YES, offsetof(struct settings, choice_outline), "yes", 0, 0, {0},
+		"Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list"},
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox"},
