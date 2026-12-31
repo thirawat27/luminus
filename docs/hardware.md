@@ -136,8 +136,9 @@ luminus-report | wl-copy
 
 It says which system, computer, graphics card, screens and mice there are, which settings are not the usual ones, and
 what Luminus has written to its log. It leaves out the name of the person and the computer, and the numbers of
-screens. There may still be something in it that nobody should know, such as the name of a mouse, so read it before
-you send it.
+screens. Of your settings it leaves out the values of `environment` and the titles of windows. There may still be
+something in it that nobody should know, such as a password in a command that a key starts, or the name of a mouse. So
+read it before you send it.
 
 Then [open an issue](https://github.com/thirawat27/luminus/issues) with this text and the table. Where Luminus is
 installed and not started from the stick, the same command is `sh package/report.sh` in its source code.

@@ -335,3 +335,4 @@ endforeach
 
 # The pages have to say what the program does.
 test('documents', find_program('sh'), args: [files('tests/documents.sh'), wms['luminus-plain']], timeout: 120)
+test('report', find_program('sh'), args: [files('tests/report.sh'), wms['luminus-plain']])

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Says what a report about Luminus needs, without private things: report.sh. Start it in a terminal of Luminus.
 # It leaves out the name of the person, of the computer and of its networks, the titles of windows, and the numbers of
-# screens. Read it all the same before you send it to anybody.
+# screens. What a line of the settings starts stands there as it is. Read it all the same before you send it to anybody.
 # In the image to try Luminus it is the command `luminus-report`.
 set -u
 person=$(id -un) computer=$(uname -n)
@@ -13,6 +13,14 @@ clean() {
     case $person in live | root) ;; *) set -- "$@" -e "s/\\b$person\\b/.../g" ;; esac
     case $computer in luminus | localhost) ;; *) set -- "$@" -e "s/\\b$computer\\b/.../g" ;; esac
     sed "$@"
+}
+
+# Of the settings: no value of a variable, no title of a window, and no name of a screen that has its number in it.
+settings() {
+    grep -vE '^[[:space:]]*(#|$)' "${XDG_CONFIG_HOME:-$HOME/.config}/luminus/luminus.conf" 2> /dev/null | sed -E \
+        -e 's/^[[:space:]]*(environment)[[:space:]]+([^=[:space:]]*)[^=]*=.*/\1 \2 = .../I' \
+        -e 's/^([[:space:]]*screen[[:space:]]+[^=[:space:]]+)[[:space:]]+[^=[:space:]][^=]*=/\1 ... =/I' \
+        -e 's/^([[:space:]]*window[[:space:]][^=]*title)[[:space:]][^=]*=/\1 ... =/I'
 }
 
 {
@@ -52,7 +60,7 @@ clean() {
     sed -n 's/^N: Name=//p' /proc/bus/input/devices
 
     part "Settings that are not the usual ones"
-    grep -vE '^[[:space:]]*(#|$)' "${XDG_CONFIG_HOME:-$HOME/.config}/luminus/luminus.conf" 2> /dev/null
+    settings
     luminus check 2>&1
 
     part "Log"
