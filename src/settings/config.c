@@ -17,6 +17,7 @@
 #include "base/run.h"
 #include "base/server.h"
 #include "base/words.h"
+#include "programs/trust.h"
 #include "screen/wanted.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
@@ -31,7 +32,10 @@ enum {
 static struct {
 	struct server *server;
 	char *path; // or NULL
-	char *programs[PROGRAMS];
+	struct {
+		char *line;
+		bool trusted;
+	} programs[PROGRAMS];
 	int count;
 
 	int watch; // inotify, or -1
@@ -45,15 +49,16 @@ static struct {
 
 static void forget_programs(void) {
 	while (parts.count > 0) {
-		free(parts.programs[--parts.count]);
+		free(parts.programs[--parts.count].line);
 	}
 }
 
-static void start(const char *line, char wrong[]) {
+static void start(const char *line, bool trusted, char wrong[]) {
 	if (parts.count == PROGRAMS) {
 		snprintf(wrong, WORDS_MESSAGE, "These are more than %d programs", PROGRAMS);
 	} else {
-		parts.programs[parts.count++] = strdup(line);
+		parts.programs[parts.count].trusted = trusted;
+		parts.programs[parts.count++].line = strdup(line);
 	}
 }
 
@@ -103,8 +108,8 @@ static void read_line(char *line, char wrong[]) {
 		wanted_add(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
 		set_variable(rest, value, wrong);
-	} else if (strcasecmp(what, "start") == 0) {
-		start(value, wrong);
+	} else if (strcasecmp(what, "start") == 0 || strcasecmp(what, "start trusted") == 0) {
+		start(value, strcasecmp(what, "start") != 0, wrong);
 	} else if (!settings_set(what, value, wrong) && !trigger_set(what, value, wrong)) {
 		complain(what, wrong);
 	}
@@ -281,7 +286,7 @@ void config_finish(struct server *server) {
 
 void config_begin(void) {
 	for (int at = 0; at < parts.count; at++) {
-		run(parts.programs[at]);
+		(parts.programs[at].trusted ? trust_run : run)(parts.programs[at].line);
 	}
 }
 
@@ -315,6 +320,8 @@ void config_print_example(FILE *file) {
 		"\n"
 		"# Programs that begin together with Luminus, one in each line\n"
 		"#start = waybar\n"
+		"# The same for one that may see the screen, type for you and hear every key, such as an input method\n"
+		"#start trusted = fcitx5\n"
 		"\n"
 		"# Variables for all programs\n"
 		"#environment MOZ_ENABLE_WAYLAND = 1\n"

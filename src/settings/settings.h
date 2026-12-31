@@ -12,7 +12,14 @@ enum focus {
 	FOCUS_POINTER, // the window below the pointer has the keyboard
 };
 
+enum trust {
+	TRUST_CHOSEN, // the programs that the settings start as trusted ones
+	TRUST_ALL, // that are not in a sandbox
+};
+
 struct settings {
+	enum trust trust; // who may see the screen, type for a person and hear every key
+
 	// Windows
 	int workspaces; // of each screen at the beginning
 	int gap; // around windows that share a screen

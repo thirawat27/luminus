@@ -18,6 +18,17 @@ static void become(const char *line) {
 	_exit(127);
 }
 
+pid_t run_child(const char *line) {
+	const pid_t program = fork();
+	if (program == 0) {
+		become(line);
+	}
+	if (program < 0) {
+		wlr_log_errno(WLR_ERROR, "Cannot start \"%s\"", line);
+	}
+	return program;
+}
+
 void run(const char *line) {
 	const pid_t child = fork();
 	if (child == 0) {

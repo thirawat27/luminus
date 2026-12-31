@@ -184,6 +184,7 @@ protocols = {
 	'ext-image-capture-source-v1': wayland_protocols / 'staging/ext-image-capture-source/ext-image-capture-source-v1.xml',
 	'ext-image-copy-capture-v1': wayland_protocols / 'staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml',
 	'pointer-gestures-unstable-v1': wayland_protocols / 'unstable/pointer-gestures/pointer-gestures-unstable-v1.xml',
+	'security-context-v1': wayland_protocols / 'staging/security-context/security-context-v1.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
@@ -211,7 +212,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

@@ -17,6 +17,8 @@ struct orders;
 // "each" and "else" have more of the same behind them. NULL when
 // there is something wrong with it, and then `wrong` says what.
 struct orders *orders_read(const char *text, char wrong[]);
+// While a script asks, nothing makes sense that would let a program see the screen, unless the settings trust all.
+void orders_by_script(bool so);
 // Whether this one thing has a name.
 bool orders_known(const char *text);
 // Whether it goes on to the end of its line, as "run" does, so that the commas in it are its own.

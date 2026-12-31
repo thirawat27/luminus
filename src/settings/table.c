@@ -10,6 +10,7 @@
 #include "input/across.h"
 #include "input/grab.h"
 #include "programs/desktop.h"
+#include "programs/trust.h"
 #include "screen/extra.h"
 #include "screen/space.h"
 #include "screen/stage.h"
@@ -41,7 +42,10 @@ static void do_run(struct server *server, const char *text) {
 	run(text);
 }
 
-// "firefox", or "firefox else run firefox"
+static void do_run_trusted(struct server *server, const char *text) {
+	trust_run(text);
+}
+
 // "1280x720"
 static bool read_size(const char *text, int *width, int *height) {
 	char *copy = strdup(text), *down = copy != NULL ? strchr(copy, 'x') : NULL;
@@ -77,9 +81,12 @@ static void do_nothing(struct server *server, uint32_t value) {
 #define TERMINAL FIRST "h $TERMINAL; h foot; h kitty; h alacritty; h ghostty; h wezterm; h konsole; h ptyxis; h kgx; " \
 	"h gnome-terminal; h xfce4-terminal; h xterm"
 #define LAUNCHER FIRST "h fuzzel; h wofi --show drun; h rofi -show drun; h wmenu-run; h bemenu-run"
-#define PICTURE \
-	"d=$(xdg-user-dir PICTURES 2>/dev/null || echo ~/Pictures); mkdir -p \"$d\" && " \
-	"exec grim \"$d/$(date +%Y-%m-%d-%H%M%S).png\""
+// Into the folder, and where there is something for it also to the clipboard.
+#define KEEP(what) \
+	"f=$(xdg-user-dir PICTURES 2>/dev/null || echo ~/Pictures); mkdir -p \"$f\"; f=$f/$(date +%Y-%m-%d-%H%M%S).png; " \
+	"grim " what "\"$f\" && if command -v wl-copy >/dev/null; then exec wl-copy --type image/png < \"$f\"; fi"
+#define PICTURE KEEP("")
+#define PICTURE_AREA "a=$(slurp) || exit; " KEEP("-g \"$a\" ")
 
 const struct action table[] = {
 	{"windows next", .does = choice_step, .value = 0,
@@ -218,7 +225,9 @@ const struct action table[] = {
 	{"layout previous", .does = layout_go, .value = 0, .help = "With the one before"},
 	{"terminal", .line = TERMINAL, .help = "Open a terminal: that of $TERMINAL, or the first one that is installed"},
 	{"launcher", .line = LAUNCHER, .help = "Open a list of all programs"},
-	{"picture", .line = PICTURE, .help = "Keep a picture of the screen in the folder Pictures. This needs grim"},
+	{"picture area", .line = PICTURE_AREA, .trusted = true,
+		.help = "The same with a part of it, that you choose with the mouse. This needs slurp as well"},
+	{"picture", .line = PICTURE, .trusted = true, .help = "Keep a picture of the screen in the folder Pictures. This needs grim"},
 	{"volume up", .line = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", .help = "Make it louder"},
 	{"volume down", .line = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", .help = "Less loud"},
 	{"volume mute", .line = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", .help = "Turn the sound off or on"},
@@ -228,6 +237,8 @@ const struct action table[] = {
 	{"play", .line = "playerctl play-pause", .help = "Let the music play, or pause"},
 	{"play next", .line = "playerctl next", .help = "Play what comes next"},
 	{"play previous", .line = "playerctl previous", .help = "Or what was before"},
+	{"run trusted", .says = do_run_trusted, .trusted = true,
+		.help = "Start a program that may see the screen, type for you and hear every key"},
 	{"run", .says = do_run, .help = "Start a program: everything to the end of the line belongs to it"},
 	{"ask", .says = do_ask, .help = "Ask the programs of the desktop for something that they know, such as Plumora"},
 	{"reload", .does = reload, .help = "Read the settings again, which also happens whenever they are saved"},

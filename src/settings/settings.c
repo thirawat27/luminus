@@ -45,6 +45,9 @@ static const struct row {
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never"},
+	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
+		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
+			"trusted\", or all that are not in a sandbox"},
 	{"usual keys", TYPE_YES, offsetof(struct settings, usual_keys), "yes", 0, 0, {0},
 		"Whether the keys, buttons and swipes at the end of this file are there without being written down"},
 	{"keyboard layout", TYPE_TEXT, offsetof(struct settings, layouts), "", 0, 0, {0},

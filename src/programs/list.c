@@ -191,12 +191,10 @@ void list_start(struct server *server) {
 	parts.handles = wlr_foreign_toplevel_manager_v1_create(server->display);
 	parts.names = wlr_ext_foreign_toplevel_list_v1_create(server->display, 1);
 	listen(&server->events.window_shown, &parts.window_shown, on_window_shown);
-	wl_list_init(&parts.picture_request.link);
-	if (server->trusts_all) {
-		struct wlr_ext_foreign_toplevel_image_capture_source_manager_v1 *pictures =
-			wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(server->display, 1);
-		listen(&pictures->events.new_request, &parts.picture_request, on_picture_request);
-	}
+	// Not everybody sees this one: see trust.h.
+	struct wlr_ext_foreign_toplevel_image_capture_source_manager_v1 *pictures =
+		wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(server->display, 1);
+	listen(&pictures->events.new_request, &parts.picture_request, on_picture_request);
 }
 
 void list_finish(struct server *server) {

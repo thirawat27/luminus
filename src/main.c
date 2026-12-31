@@ -138,7 +138,8 @@ static void on_new_virtual_pointer(struct wl_listener *listener, void *data) {
 	add_input(parts.server, &event->new_pointer->pointer.base);
 }
 
-static void trust_all(struct server *server) {
+// For those that may see the screen, type and click: see trust.h.
+static void trusted_start(struct server *server) {
 	struct wlr_virtual_keyboard_manager_v1 *keyboards = wlr_virtual_keyboard_manager_v1_create(server->display);
 	parts.new_virtual_keyboard.notify = on_new_virtual_keyboard;
 	wl_signal_add(&keyboards->events.new_virtual_keyboard, &parts.new_virtual_keyboard);
@@ -148,7 +149,9 @@ static void trust_all(struct server *server) {
 	wlr_screencopy_manager_v1_create(server->display);
 	wlr_ext_output_image_capture_source_manager_v1_create(server->display, 1);
 	wlr_ext_image_copy_capture_manager_v1_create(server->display, 1);
-	trial_start(server);
+	if (server->trusts_all) {
+		trial_start(server);
+	}
 }
 
 static bool start(struct server *server, const char *config) {
@@ -242,9 +245,7 @@ static bool start(struct server *server, const char *config) {
 	lock_start(server);
 	idle_start(server);
 	watch_start(server);
-	if (server->trusts_all) {
-		trust_all(server);
-	}
+	trusted_start(server);
 	parts.new_input.notify = on_new_input;
 	wl_signal_add(&server->backend->events.new_input, &parts.new_input);
 	return true;
@@ -294,9 +295,9 @@ static void finish(struct server *server) {
 	x11_finish(server);
 	wl_display_destroy_clients(server->display);
 	wl_list_remove(&parts.new_input.link);
+	wl_list_remove(&parts.new_virtual_keyboard.link);
+	wl_list_remove(&parts.new_virtual_pointer.link);
 	if (server->trusts_all) {
-		wl_list_remove(&parts.new_virtual_keyboard.link);
-		wl_list_remove(&parts.new_virtual_pointer.link);
 		trial_finish(server);
 	}
 	talk_finish(server);

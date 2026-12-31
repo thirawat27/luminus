@@ -11,8 +11,10 @@
 #include "base/words.h"
 #include "programs/desktop.h"
 #include "programs/state.h"
+#include "programs/trust.h"
 #include "screen/space.h"
 #include "settings/deed.h"
+#include "settings/settings.h"
 #include "settings/table.h"
 #include "settings/which.h"
 #include "window/desk.h"
@@ -24,6 +26,12 @@
 
 // What a part of a line inside of another one has wrong, as long as somebody reads it. Otherwise it is empty.
 static char deeper[WORDS_MESSAGE];
+
+static bool by_script;
+
+void orders_by_script(bool so) {
+	by_script = so;
+}
 
 static bool can_do(const char *text) {
 	char wrong[WORDS_MESSAGE];
@@ -194,6 +202,16 @@ static bool has_text(const struct action *action) {
 	return action->says != NULL || action->within != WITHIN_NOTHING;
 }
 
+// Whether somebody asks for it who may not.
+static bool is_refused(const struct action *action) {
+	if (!action->trusted || !by_script || settings()->trust == TRUST_ALL) {
+		return false;
+	}
+	snprintf(deeper, sizeof(deeper), "\"%s\" lets a program see the screen, so a script cannot ask for it. Give it a key in "
+		"your settings, or write \"trust = all\" there", action->name);
+	return true;
+}
+
 static bool fits(const struct action *action, const char *text, struct order *order) {
 	const char *rest, *place = number_of(action->name);
 	int number;
@@ -223,7 +241,13 @@ static bool fits(const struct action *action, const char *text, struct order *or
 static bool read_one(struct orders *orders, const char *text) {
 	deeper[0] = '\0';
 	for (int at = 0; table[at].name != NULL; at++) {
-		if (fits(&table[at], text, &orders->list[orders->count])) {
+		struct order *order = &orders->list[orders->count];
+		if (fits(&table[at], text, order)) {
+			if (is_refused(&table[at])) {
+				free(order->text);
+				order->text = NULL;
+				return false;
+			}
 			orders->count++;
 			return true;
 		}
@@ -329,7 +353,7 @@ static void do_one(struct server *server, const struct order *order) {
 	const struct action *action = order->action;
 	if (action->line != NULL) {
 		if (!desktop_ask(action->name)) {
-			run(action->line);
+			(action->trusted ? trust_run : run)(action->line);
 		}
 	} else if (action->within != WITHIN_NOTHING) {
 		within[action->within].does(server, order->text);
