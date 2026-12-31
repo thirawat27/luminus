@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/scene.h"
 #include "screen/screen.h"
@@ -52,11 +53,6 @@ static struct {
 	struct wl_listener focus_change;
 	struct wl_listener lock_change;
 } parts;
-
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
 
 // The list of words, just below what is written or above it
 
@@ -133,8 +129,8 @@ static void on_new_popup(struct wl_listener *listener, void *data) {
 	}
 	words->popup = data;
 	words->tree = wlr_scene_subsurface_tree_create(parts.server->depths[DEPTH_POPUPS], words->popup->surface);
-	listen(&words->popup->surface->events.commit, &words->commit, on_words_commit);
-	listen(&words->popup->events.destroy, &words->destroy, on_words_destroy);
+	hear(&words->popup->surface->events.commit, &words->commit, on_words_commit);
+	hear(&words->popup->events.destroy, &words->destroy, on_words_destroy);
 	wl_list_insert(&parts.words, &words->link);
 	lay(words);
 }
@@ -251,10 +247,10 @@ static void on_new_text(struct wl_listener *listener, void *data) {
 		return;
 	}
 	text->input = data;
-	listen(&text->input->events.enable, &text->enable, on_enable);
-	listen(&text->input->events.commit, &text->commit, on_commit);
-	listen(&text->input->events.disable, &text->disable, on_disable);
-	listen(&text->input->events.destroy, &text->destroy, on_text_destroy);
+	hear(&text->input->events.enable, &text->enable, on_enable);
+	hear(&text->input->events.commit, &text->commit, on_commit);
+	hear(&text->input->events.disable, &text->disable, on_disable);
+	hear(&text->input->events.destroy, &text->destroy, on_text_destroy);
 	wl_list_insert(&parts.texts, &text->link);
 	follow(text, parts.server->seat->keyboard_state.focused_surface);
 }
@@ -305,9 +301,9 @@ static void on_new_method(struct wl_listener *listener, void *data) {
 		return;
 	}
 	parts.method = method;
-	listen(&method->events.commit, &parts.method_commit, on_method_commit);
-	listen(&method->events.destroy, &parts.method_destroy, on_method_destroy);
-	listen(&method->events.new_popup_surface, &parts.new_popup, on_new_popup);
+	hear(&method->events.commit, &parts.method_commit, on_method_commit);
+	hear(&method->events.destroy, &parts.method_destroy, on_method_destroy);
+	hear(&method->events.new_popup_surface, &parts.new_popup, on_new_popup);
 	wl_list_for_each(text, &parts.texts, link) {
 		on_enable(&text->enable, NULL);
 	}
@@ -369,10 +365,10 @@ void methods_start(struct server *server) {
 	if (texts == NULL || methods == NULL) {
 		abort(); // At the start, when nothing is lost.
 	}
-	listen(&texts->events.new_text_input, &parts.new_text, on_new_text);
-	listen(&methods->events.new_input_method, &parts.new_method, on_new_method);
-	listen(&server->seat->keyboard_state.events.focus_change, &parts.focus_change, on_focus_change);
-	listen(&server->events.lock_change, &parts.lock_change, on_lock_change);
+	hear(&texts->events.new_text_input, &parts.new_text, on_new_text);
+	hear(&methods->events.new_input_method, &parts.new_method, on_new_method);
+	hear(&server->seat->keyboard_state.events.focus_change, &parts.focus_change, on_focus_change);
+	hear(&server->events.lock_change, &parts.lock_change, on_lock_change);
 }
 
 // The programs are gone by now.

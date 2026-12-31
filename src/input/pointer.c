@@ -11,6 +11,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_subcompositor.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/tap.h"
 #include "draw/scene.h"
@@ -21,6 +22,7 @@
 #include "input/hold.h"
 #include "input/point.h"
 #include "input/press.h"
+#include "input/steady.h"
 #include "input/wheel.h"
 #include "window/frame.h"
 
@@ -120,6 +122,7 @@ static void on_button(struct wl_listener *listener, void *data) {
 	tap_spoil();
 	corners_button();
 	pointer_button(pointer->server, event->button, event->state == WL_POINTER_BUTTON_STATE_PRESSED, event->time_msec);
+	steady_click(event->state == WL_POINTER_BUTTON_STATE_PRESSED);
 }
 
 static void on_axis(struct wl_listener *listener, void *data) {
@@ -193,11 +196,6 @@ static void on_let_go(struct wl_listener *listener, void *data) {
 	point_pass(pointer->server, 0);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void pointer_start(struct server *server) {
 	struct pointer *pointer = calloc(1, sizeof(*pointer));
 	if (pointer == NULL) {
@@ -207,17 +205,17 @@ void pointer_start(struct server *server) {
 	pointer->server = server;
 	pointer->cursor = server->cursor;
 
-	listen(&server->shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
-	listen(&pointer->cursor->events.motion, &pointer->motion, on_motion);
-	listen(&pointer->cursor->events.motion_absolute, &pointer->motion_absolute, on_motion_absolute);
-	listen(&pointer->cursor->events.button, &pointer->button, on_button);
-	listen(&pointer->cursor->events.axis, &pointer->axis, on_axis);
-	listen(&pointer->cursor->events.frame, &pointer->frame, on_frame);
-	listen(&server->seat->events.request_set_cursor, &pointer->request_cursor, on_request_cursor);
-	listen(&server->seat->pointer_state.events.focus_change, &pointer->focus_change, on_focus_change);
-	listen(&server->seat->events.request_start_drag, &pointer->request_start_drag, on_request_start_drag);
-	listen(&server->seat->events.start_drag, &pointer->start_drag, on_start_drag);
-	listen(&server->events.let_go, &pointer->let_go, on_let_go);
+	hear(&server->shapes->events.request_set_shape, &pointer->request_shape, on_request_shape);
+	hear(&pointer->cursor->events.motion, &pointer->motion, on_motion);
+	hear(&pointer->cursor->events.motion_absolute, &pointer->motion_absolute, on_motion_absolute);
+	hear(&pointer->cursor->events.button, &pointer->button, on_button);
+	hear(&pointer->cursor->events.axis, &pointer->axis, on_axis);
+	hear(&pointer->cursor->events.frame, &pointer->frame, on_frame);
+	hear(&server->seat->events.request_set_cursor, &pointer->request_cursor, on_request_cursor);
+	hear(&server->seat->pointer_state.events.focus_change, &pointer->focus_change, on_focus_change);
+	hear(&server->seat->events.request_start_drag, &pointer->request_start_drag, on_request_start_drag);
+	hear(&server->seat->events.start_drag, &pointer->start_drag, on_start_drag);
+	hear(&server->events.let_go, &pointer->let_go, on_let_go);
 }
 
 void pointer_finish(struct server *server) {

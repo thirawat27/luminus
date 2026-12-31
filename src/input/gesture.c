@@ -7,6 +7,7 @@
 #include <wlr/types/wlr_pointer_gestures_v1.h>
 #include <wlr/types/wlr_seat.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/tap.h"
 #include "input/grab.h"
@@ -247,22 +248,17 @@ static void on_hold_end(struct wl_listener *listener, void *data) {
 	wlr_pointer_gestures_v1_send_hold_end(hand.programs, hand.server->seat, event->time_msec, event->cancelled);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void gestures_start(struct server *server) {
 	hand.server = server;
 	hand.programs = wlr_pointer_gestures_v1_create(server->display);
-	listen(&server->cursor->events.swipe_begin, &hand.swipe_begin, on_swipe_begin);
-	listen(&server->cursor->events.swipe_update, &hand.swipe_update, on_swipe_update);
-	listen(&server->cursor->events.swipe_end, &hand.swipe_end, on_swipe_end);
-	listen(&server->cursor->events.pinch_begin, &hand.pinch_begin, on_pinch_begin);
-	listen(&server->cursor->events.pinch_update, &hand.pinch_update, on_pinch_update);
-	listen(&server->cursor->events.pinch_end, &hand.pinch_end, on_pinch_end);
-	listen(&server->cursor->events.hold_begin, &hand.hold_begin, on_hold_begin);
-	listen(&server->cursor->events.hold_end, &hand.hold_end, on_hold_end);
+	hear(&server->cursor->events.swipe_begin, &hand.swipe_begin, on_swipe_begin);
+	hear(&server->cursor->events.swipe_update, &hand.swipe_update, on_swipe_update);
+	hear(&server->cursor->events.swipe_end, &hand.swipe_end, on_swipe_end);
+	hear(&server->cursor->events.pinch_begin, &hand.pinch_begin, on_pinch_begin);
+	hear(&server->cursor->events.pinch_update, &hand.pinch_update, on_pinch_update);
+	hear(&server->cursor->events.pinch_end, &hand.pinch_end, on_pinch_end);
+	hear(&server->cursor->events.hold_begin, &hand.hold_begin, on_hold_begin);
+	hear(&server->cursor->events.hold_end, &hand.hold_end, on_hold_end);
 }
 
 void gestures_finish(struct server *server) {

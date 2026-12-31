@@ -74,7 +74,7 @@ luminus watch                      # a line of JSON whenever something changes
 - One file of settings, with a line for each thing. It counts when it is saved, and a wrong line stops nothing else.
 - Four ways in which windows arrange themselves, for each workspace, and halves and quarters for those that do not.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
-- The same 129 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
+- The same 139 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
 - Workspaces for each screen, and a screen for others to look at, whose picture can be held.
 - Blur, shadows, round corners and a magnifier. Without a graphics card it goes on without blur and shadows.
 - Pictures of the screen and sharing it, only for programs that you name.

@@ -10,7 +10,7 @@
     from here. For mice and keyboards there are protocols that others know as well. In a session nobody ever sees this.
   </description>
 
-  <interface name="luminus_trial_v1" version="2">
+  <interface name="luminus_trial_v1" version="3">
     <description summary="a touchscreen, a touchpad and a pen">
       They are plugged in when somebody binds this. Places are points of all screens together.
     </description>
@@ -103,6 +103,11 @@
 
     <request name="lose_card" since="2">
       <description summary="as if the graphics card was reset"/>
+    </request>
+    <request name="key" since="3">
+      <description summary="a key of a keyboard that is no program, and is plugged in with the first one"/>
+      <arg name="key" type="uint" summary="as in linux/input-event-codes.h"/>
+      <arg name="down" type="uint"/>
     </request>
   </interface>
 </protocol>

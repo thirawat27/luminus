@@ -54,6 +54,8 @@ struct program {
 	int pointed_x, pointed_y; // the place in it
 	struct wl_surface *typed; // the surface with the keyboard
 	unsigned keys_heard; // how often a key went down or up
+	uint32_t key; // the last one that went down
+	uint32_t modifiers; // that are held or count, as bits of XKB
 	uint32_t layout; // of the keyboard, the first one is 0
 	uint32_t serial, button; // of the last button
 	unsigned clicks; // how often a button went down

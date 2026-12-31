@@ -37,6 +37,9 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
 - Games can hold the pointer.
+- Keys that work while the screens are locked, that act when they go up, or that count by their place on the keyboard.
+- Lines with `device` for one mouse, touchpad, touchscreen or tablet, and more choices for all of them.
+- Sticky keys, slow keys, bounce keys, mouse keys, and a pointer that clicks when it rests.
 - Drawing tablets, with the pressure of the pen for programs that know of it. Everywhere else the pen is a mouse.
 - Programs with another computer in them can have all keys, and Super+Escape takes them back.
 - Programs for X11, through Xwayland, which can also stay (`x11`), and commands that run with it (`start x11`).

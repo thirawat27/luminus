@@ -9,6 +9,7 @@
 #include <wlr/types/wlr_touch.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/scene.h"
 #include "input/below.h"
@@ -339,20 +340,15 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	wlr_seat_pointer_notify_frame(parts.server->seat);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void touch_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.fingers);
 	parts.rest = wl_event_loop_add_timer(server->loop, on_rest, NULL);
-	listen(&server->cursor->events.touch_down, &parts.down, on_down);
-	listen(&server->cursor->events.touch_motion, &parts.motion, on_motion);
-	listen(&server->cursor->events.touch_up, &parts.up, on_up);
-	listen(&server->cursor->events.touch_cancel, &parts.cancel, on_cancel);
-	listen(&server->cursor->events.touch_frame, &parts.frame, on_frame);
+	hear(&server->cursor->events.touch_down, &parts.down, on_down);
+	hear(&server->cursor->events.touch_motion, &parts.motion, on_motion);
+	hear(&server->cursor->events.touch_up, &parts.up, on_up);
+	hear(&server->cursor->events.touch_cancel, &parts.cancel, on_cancel);
+	hear(&server->cursor->events.touch_frame, &parts.frame, on_frame);
 }
 
 void touch_finish(struct server *server) {

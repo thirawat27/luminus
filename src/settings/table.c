@@ -9,6 +9,9 @@
 #include "base/words.h"
 #include "input/across.h"
 #include "input/device.h"
+#include "input/dwell.h"
+#include "input/number.h"
+#include "input/steady.h"
 #include "input/grab.h"
 #include "programs/desktop.h"
 #include "programs/menu.h"
@@ -223,6 +226,25 @@ const struct action table[] = {
 			"it, such as \"pointer window 100% 0%\" or \"pointer screen 10 -10\""},
 	{"touchpad", .locked = LOCKED_ASKED, .turns = devices_use_touchpads,
 		.help = "Let the touchpad rest, or use it again. It counts until the settings are read again"},
+	{"sticky-keys", .locked = LOCKED_ASKED, .turns = steady_use_sticky,
+		.help = "Let Shift, Ctrl, Alt and Super count for the next key when you tap them, or no longer"},
+	{"slow-keys", .locked = LOCKED_ASKED, .turns = steady_use_slow,
+		.help = "Let keys count only when you hold them for a moment, or at once"},
+	{"bounce-keys", .locked = LOCKED_ASKED, .turns = steady_use_bounce,
+		.help = "Do not let the same key count again at once, or do"},
+	{"mouse-keys", .locked = LOCKED_ASKED, .turns = numbers_use,
+		.help = "Let the numbers at the right side of the keyboard move the pointer, or type"},
+	{"rest-click", .locked = LOCKED_ASKED, .turns = dwell_use,
+		.help = "Let the pointer click when it has moved and rests, or no longer"},
+	{"rest-click next left", .locked = LOCKED_ASKED, .does = dwell_next, .value = DWELL_LEFT,
+		.help = "Let it click as usual the next time"},
+	{"rest-click next right", .locked = LOCKED_ASKED, .does = dwell_next, .value = DWELL_RIGHT,
+		.help = "With the right button, the next time only"},
+	{"rest-click next middle", .locked = LOCKED_ASKED, .does = dwell_next, .value = DWELL_MIDDLE,
+		.help = "With the middle button"},
+	{"rest-click next double", .locked = LOCKED_ASKED, .does = dwell_next, .value = DWELL_DOUBLE, .help = "Twice"},
+	{"rest-click next hold", .locked = LOCKED_ASKED, .does = dwell_next, .value = DWELL_HOLD,
+		.help = "Hold the left button, to drag something. It lets go when the pointer rests again"},
 	{"zoom in", .locked = LOCKED_ASKED, .does = zoom_step, .value = 0, .help = "Show what is near the pointer larger"},
 	{"zoom out", .locked = LOCKED_ASKED, .does = zoom_step, .value = 1, .help = "Less large, and in the end as usual"},
 	{"zoom", .locked = LOCKED_ASKED, .turns = deed_zoom, .help = "As large as the last time, or as usual"},

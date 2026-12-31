@@ -12,6 +12,7 @@
 #include <wlr/util/box.h>
 #include <wlr/util/region.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "input/below.h"
 #include "input/grab.h"
@@ -229,11 +230,6 @@ bool hold_allows(double *x, double *y) {
 	return true;
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void hold_start(struct server *server) {
 	struct wlr_seat *seat = server->seat;
 	parts.server = server;
@@ -244,13 +240,13 @@ void hold_start(struct server *server) {
 	}
 	parts.destroy.notify = on_destroy;
 	parts.placed.notify = on_placed;
-	listen(&parts.wishes->events.new_constraint, &parts.new_wish, on_change);
-	listen(&seat->pointer_state.events.focus_change, &parts.pointer_change, on_change);
-	listen(&seat->keyboard_state.events.focus_change, &parts.keyboard_change, on_change);
-	listen(&server->events.choice_change, &parts.choice_change, on_change);
-	listen(&seat->events.pointer_grab_begin, &parts.pointer_grab, on_change);
-	listen(&seat->events.pointer_grab_end, &parts.pointer_grab_end, on_grab_end);
-	listen(&seat->events.keyboard_grab_end, &parts.keyboard_grab_end, on_grab_end);
+	hear(&parts.wishes->events.new_constraint, &parts.new_wish, on_change);
+	hear(&seat->pointer_state.events.focus_change, &parts.pointer_change, on_change);
+	hear(&seat->keyboard_state.events.focus_change, &parts.keyboard_change, on_change);
+	hear(&server->events.choice_change, &parts.choice_change, on_change);
+	hear(&seat->events.pointer_grab_begin, &parts.pointer_grab, on_change);
+	hear(&seat->events.pointer_grab_end, &parts.pointer_grab_end, on_grab_end);
+	hear(&seat->events.keyboard_grab_end, &parts.keyboard_grab_end, on_grab_end);
 }
 
 void hold_finish(struct server *server) {

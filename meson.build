@@ -75,16 +75,20 @@ sources = files(
 	'src/input/corner.c',
 	'src/input/cursor.c',
 	'src/input/device.c',
+	'src/input/dwell.c',
 	'src/input/follow.c',
 	'src/input/gesture.c',
+	'src/input/ghost.c',
 	'src/input/grab.c',
 	'src/input/hold.c',
 	'src/input/keyboard.c',
 	'src/input/method.c',
+	'src/input/number.c',
 	'src/input/pen.c',
 	'src/input/point.c',
 	'src/input/pointer.c',
 	'src/input/press.c',
+	'src/input/steady.c',
 	'src/input/tablet.c',
 	'src/input/touch.c',
 	'src/input/wheel.c',
@@ -269,7 +273,7 @@ driver = shared_module(
 	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
 	override_options: ['b_sanitize=none'],
 )
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glide', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glide', 'help', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

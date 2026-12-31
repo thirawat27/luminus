@@ -10,6 +10,7 @@
 #include <wlr/types/wlr_tablet_v2.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/tap.h"
 #include "input/below.h"
@@ -460,20 +461,15 @@ bool pens_hold(const struct wlr_surface *surface, uint32_t serial) {
 	return false;
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void pens_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.pens);
-	listen(&server->cursor->events.tablet_tool_axis, &parts.axis, on_axis);
-	listen(&server->cursor->events.tablet_tool_proximity, &parts.proximity, on_proximity);
-	listen(&server->cursor->events.tablet_tool_tip, &parts.tip, on_tip);
-	listen(&server->cursor->events.tablet_tool_button, &parts.button, on_button);
-	listen(&server->shapes->events.request_set_shape, &parts.set_shape, on_set_shape);
-	listen(&server->events.let_go, &parts.let_go, on_let_go);
+	hear(&server->cursor->events.tablet_tool_axis, &parts.axis, on_axis);
+	hear(&server->cursor->events.tablet_tool_proximity, &parts.proximity, on_proximity);
+	hear(&server->cursor->events.tablet_tool_tip, &parts.tip, on_tip);
+	hear(&server->cursor->events.tablet_tool_button, &parts.button, on_button);
+	hear(&server->shapes->events.request_set_shape, &parts.set_shape, on_set_shape);
+	hear(&server->events.let_go, &parts.let_go, on_let_go);
 }
 
 void pens_finish(struct server *server) {

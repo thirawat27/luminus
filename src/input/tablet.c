@@ -8,6 +8,7 @@
 #include <wlr/types/wlr_tablet_v2.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/tap.h"
 #include "programs/idle.h"
@@ -183,11 +184,6 @@ static void on_pad_destroy(struct wl_listener *listener, void *data) {
 	drop_pad(pad);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void tablets_add_pad(struct wlr_input_device *device) {
 	struct pad *pad = calloc(1, sizeof(*pad));
 	if (pad == NULL) {
@@ -198,7 +194,7 @@ void tablets_add_pad(struct wlr_input_device *device) {
 	pad->device = device;
 	pad->pad = wlr;
 	// Before the library hears that it is gone, and forgets it.
-	listen(&device->events.destroy, &pad->destroy, on_pad_destroy);
+	hear(&device->events.destroy, &pad->destroy, on_pad_destroy);
 	pad->known = wlr_tablet_pad_create(parts.manager, parts.server->seat, device);
 	if (pad->known == NULL) {
 		wlr_log(WLR_ERROR, "Programs do not hear of %s", device->name);
@@ -206,9 +202,9 @@ void tablets_add_pad(struct wlr_input_device *device) {
 		free(pad);
 		return;
 	}
-	listen(&wlr->events.button, &pad->button, on_button);
-	listen(&wlr->events.ring, &pad->ring, on_ring);
-	listen(&wlr->events.strip, &pad->strip, on_strip);
+	hear(&wlr->events.button, &pad->button, on_button);
+	hear(&wlr->events.ring, &pad->ring, on_ring);
+	hear(&wlr->events.strip, &pad->strip, on_strip);
 	wl_list_insert(&parts.pads, &pad->link);
 }
 
@@ -220,7 +216,7 @@ void tablets_start(struct server *server) {
 	}
 	wl_list_init(&parts.tablets);
 	wl_list_init(&parts.pads);
-	listen(&server->seat->keyboard_state.events.focus_change, &parts.keyboard_change, on_keyboard_change);
+	hear(&server->seat->keyboard_state.events.focus_change, &parts.keyboard_change, on_keyboard_change);
 }
 
 void tablets_finish(struct server *server) {

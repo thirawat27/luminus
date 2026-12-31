@@ -127,6 +127,12 @@ This table is written by the program itself.
 | `mouse scroll way` | usual, fingers, edge, button or never | `usual` | With what a mouse without a wheel scrolls: "button" is one that you hold while you move it |
 | `mouse scroll button` | usual, middle, right, back or forward | `usual` | Which button that is |
 | `mouse scroll lock` | yes or no | `no` | Whether you press that button once, and once more at the end, and do not have to hold it |
+| `sticky keys` | no, shift or yes | `no` | Whether Shift, Ctrl, Alt and Super count for the next key when you tap them. "shift": after five taps of it |
+| `slow keys` | 0 to 5000 | `0` | How many milliseconds a key has to be held until it counts |
+| `bounce keys` | 0 to 5000 | `0` | For how many milliseconds the same key does not count again |
+| `rest click` | 0 to 10000 | `0` | After how many milliseconds the pointer clicks when it has moved and rests. 0 is never |
+| `mouse keys` | yes or no | `no` | Whether the numbers at the right side of the keyboard move the pointer and click |
+| `mouse keys speed` | 10 to 5000 | `600` | How many points in a second that is, once a key is held for a second |
 | `mouse middle` | yes or no | `no` | Whether both buttons at once are the middle one |
 | `touchpad speed` | -100 to 100 | `0` | From -100 to 100 |
 | `touchpad even` | yes or no | `no` | Whether the pointer goes the same way however fast the finger is |
@@ -319,6 +325,41 @@ With `cursor hide` it is gone when nobody has moved it for so many seconds, and 
 somebody types. It comes back with the next move, click or turn of the wheel.
 
 Programs draw their own pointer, and read these when they start. Start them again to see the change there.
+
+## Help for hands
+
+```conf
+sticky keys      = shift
+slow keys        = 200
+bounce keys      = 150
+mouse keys       = yes
+mouse keys speed = 400
+rest click       = 800
+key super+f9     = sticky-keys
+key super+f10    = rest-click next right
+```
+
+All of this is off until you ask for it. An action with the same name switches each of them, and counts until you change
+that setting.
+
+- **Sticky keys**: tap Shift, Ctrl, Alt, Super or AltGr, and it counts for the next key or click. Tap it twice and it
+  counts until you tap it once more. Held together with another key they do what they always do. With `sticky keys = shift`
+  five quick taps of Shift switch this on and off. While it is on, Super alone does not open the launcher.
+- **Slow keys**: a key counts only once you have held it for so many milliseconds.
+- **Bounce keys**: the same key does not count again within so many milliseconds.
+- **Mouse keys**: the numbers at the right side of the keyboard move the pointer, faster the longer you hold them. `5`
+  clicks, `+` clicks twice, `0` holds the button and `.` lets go. `/`, `*` and `-` choose the left, the middle and the
+  right button. While the screens are locked they type, since a password may need them.
+- **Rest click**: the pointer clicks when it has moved and then rests. `rest-click next` says what the next click is:
+  `right`, `middle`, `double`, or `hold` to drag something until the pointer rests again.
+
+Except for the mouse keys they also work on a lock screen. What you had tapped before does not count there.
+Shift, Ctrl and their like are never slow, but a tap that is too short does not make them sticky. Keyboards of programs, such
+as those on the screen, are left alone.
+
+> [!NOTE]
+> Nothing on the screen shows which of them is on. This was tried in tests with a keyboard and a mouse that exist only
+> there, and not by people who need it: [tell us](problems.md#tell-of-a-problem) what is missing.
 
 ## Another file
 
