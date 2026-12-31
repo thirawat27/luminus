@@ -117,6 +117,12 @@ struct shot shot_screen(struct program *program);
 // Whether the screen stands still, so that there is nothing to take a picture of.
 bool shot_waits(struct program *program);
 struct shot shot_window(struct program *program, struct ext_foreign_toplevel_handle_v1 *name);
+// One picture of a window after the other, as a program that shares it asks for them. None comes while nothing changes:
+// then film_get says NULL after its patience in milliseconds, and the next one still belongs to what was asked.
+struct film *film_start(struct program *program, struct ext_foreign_toplevel_handle_v1 *name);
+void film_ask(struct film *film);
+const struct shot *film_get(struct film *film, int patience);
+void film_end(struct film *film);
 uint32_t shot_dot(const struct shot *shot, int x, int y);
 // The first and last column and row with this color: left, top, right, bottom. False when there is none.
 bool shot_find(const struct shot *shot, uint32_t color, int box[4]);

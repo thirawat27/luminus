@@ -180,6 +180,25 @@ static void put_away(struct program *program) {
 	sheet_close(green);
 }
 
+// Somebody shares a window: each change is seen, also after it stood still for a while.
+static void is_shared(struct program *program) {
+	struct sheet *red = window_open(program, 400, 300, RED, "Red");
+	struct film *film = film_start(program, program->last_name);
+	film_ask(film);
+	const struct shot *shot = film_get(film, 2000);
+	CHECK(shot != NULL && shot_dot(shot, 200, 150) == RED);
+	for (int turn = 0; turn < 6; turn++) {
+		film_ask(film);
+		CHECK(film_get(film, turn % 2 == 0 ? 100 : 0) == NULL);
+		red->color = turn % 2 == 0 ? BLUE : GREEN;
+		sheet_paint(red);
+		shot = film_get(film, 2000);
+		CHECK(shot != NULL && shot_dot(shot, 200, 150) == red->color);
+	}
+	film_end(film);
+	sheet_close(red);
+}
+
 // A window goes together with its dialogs, whichever of them is put away.
 static void dialogs_go_along(struct program *program) {
 	struct sheet *green = window_open(program, 300, 200, GREEN, "Green"), *red = window_open(program, 400, 300, RED, "Red");
@@ -250,6 +269,7 @@ int main(int count, char *words[]) {
 	moved_and_resized(program);
 	filled(program);
 	put_away(program);
+	is_shared(program);
 	dialogs_go_along(program);
 	keyboard_of_layers(program);
 	// A program that ends without closing anything.

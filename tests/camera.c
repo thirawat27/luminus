@@ -99,6 +99,59 @@ bool shot_waits(struct program *program) {
 		.dots == NULL;
 }
 
+struct film {
+	struct program *program;
+	struct camera camera;
+	struct ext_image_copy_capture_session_v1 *session;
+	struct ext_image_copy_capture_frame_v1 *frame;
+	struct wl_buffer *buffer;
+	struct shot shot;
+};
+
+struct film *film_start(struct program *program, struct ext_foreign_toplevel_handle_v1 *name) {
+	struct film *film = calloc(1, sizeof(*film));
+	CHECK(film != NULL);
+	film->program = program;
+	struct ext_image_capture_source_v1 *source =
+		ext_foreign_toplevel_image_capture_source_manager_v1_create_source(program->pictures, name);
+	film->session = ext_image_copy_capture_manager_v1_create_session(program->cameras, source, 0);
+	ext_image_copy_capture_session_v1_add_listener(film->session, &session_listener, &film->camera);
+	ext_image_capture_source_v1_destroy(source);
+	program_settle(program);
+	film->shot.width = film->camera.width;
+	film->shot.height = film->camera.height;
+	film->buffer = program_buffer(program, film->shot.width, film->shot.height, WL_SHM_FORMAT_XRGB8888, &film->shot.dots);
+	return film;
+}
+
+void film_ask(struct film *film) {
+	film->camera.ready = false;
+	film->frame = ext_image_copy_capture_session_v1_create_frame(film->session);
+	ext_image_copy_capture_frame_v1_add_listener(film->frame, &frame_listener, &film->camera);
+	ext_image_copy_capture_frame_v1_attach_buffer(film->frame, film->buffer);
+	ext_image_copy_capture_frame_v1_damage_buffer(film->frame, 0, 0, film->shot.width, film->shot.height);
+	ext_image_copy_capture_frame_v1_capture(film->frame);
+}
+
+const struct shot *film_get(struct film *film, int patience) {
+	for (int waited = 0; !film->camera.ready && waited < patience; waited += 5) {
+		CHECK(wl_display_roundtrip(film->program->display) >= 0 && !film->camera.failed);
+		poll(NULL, 0, 5);
+	}
+	if (!film->camera.ready) {
+		return NULL;
+	}
+	ext_image_copy_capture_frame_v1_destroy(film->frame);
+	return &film->shot;
+}
+
+void film_end(struct film *film) {
+	ext_image_copy_capture_session_v1_destroy(film->session);
+	wl_buffer_destroy(film->buffer);
+	program_settle(film->program);
+	free(film);
+}
+
 struct shot shot_window(struct program *program, struct ext_foreign_toplevel_handle_v1 *name) {
 	return shoot(program, ext_foreign_toplevel_image_capture_source_manager_v1_create_source(program->pictures, name), 0);
 }

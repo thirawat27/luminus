@@ -44,11 +44,16 @@ static void draw(struct picture *picture) {
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
 	wlr_output_state_set_enabled(&state, true);
-	if (!picture->output.enabled || picture->output.width != box->width || picture->output.height != box->height) {
+	bool other = !picture->output.enabled || picture->output.width != box->width || picture->output.height != box->height;
+	if (other) {
 		wlr_output_state_set_custom_mode(&state, box->width, box->height, 0);
 	}
-	if (!wlr_scene_output_build_state(picture->scene_output, &state, NULL) ||
-			!wlr_output_commit_state(&picture->output, &state)) {
+	if (!wlr_scene_output_build_state(picture->scene_output, &state, NULL)) {
+		wlr_log(WLR_ERROR, "Cannot take a picture of a window");
+	} else if (!other && (state.committed & WLR_OUTPUT_STATE_DAMAGE) != 0 && pixman_region32_empty(&state.damage)) {
+		// Nobody gets a picture without anything new. Handing it over would only keep the output busy, and what changes
+		// next would never be drawn.
+	} else if (!wlr_output_commit_state(&picture->output, &state)) {
 		wlr_log(WLR_ERROR, "Cannot take a picture of a window");
 	}
 	wlr_output_state_finish(&state);
