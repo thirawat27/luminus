@@ -275,6 +275,9 @@ def lock(s):
     until("swaylock has to run", lambda: s.machine.ask("pgrep -x swaylock")[0], 60)
     until("nothing else may be seen", lambda: not s.machine.look().box(BLUE) and not s.machine.look().box(RED))
     s.keep("locked")
+    # Luminus hides everything at once, and it is black until swaylock is there and shows its white. Nobody hears of a
+    # key in between.
+    until("swaylock has to be seen", lambda: s.machine.look().dot(640, 400) == (255, 255, 255), 60)
     # swaylock takes no Enter while it looks at the last password, and keeps the letters. So wait each time until it has
     # shown that it is wrong, and shows nothing again.
     for name, wrong in (("a key that opens a terminal", lambda: s.machine.keys("meta_l", "ret")),
@@ -388,8 +391,10 @@ def restore(s):
     s.machine.button(False)
     if s.console() != "tty7":
         s.root("chvt 7")
-    # To swaylock this means that the right password has come.
-    s.root("pkill -x -USR1 swaylock; pkill -x fuzzel")
+    # To swaylock this means that the right password has come. Its other process, which only looks at passwords, would die
+    # of it and leave the screens locked. The one that waits for this signal has its bit in what it catches.
+    s.root("for one in $(pgrep -x swaylock); do caught=$(sed -n 's/^SigCgt:[[:space:]]*//p' /proc/$one/status);"
+           " [ $((0x$caught & 512)) = 0 ] || kill -USR1 $one; done; pkill -x fuzzel")
     until("nothing may lock the screens", lambda: not s.machine.ask("pgrep -x swaylock")[0])
     for name, color in (("red", RED), ("blue", BLUE)):
         if not s.window(name):
