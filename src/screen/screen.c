@@ -22,6 +22,7 @@ struct screens {
 	struct server *server;
 	struct wl_listener new_output;
 	struct wl_listener layout_change;
+	struct wl_listener renewed;
 };
 
 static struct screens parts;
@@ -76,11 +77,12 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	if (screen->scene_output == NULL || screen->held == HELD || !screen->output->enabled) {
 		return;
 	}
+	meter_read(&screen->meter);
 	wl_signal_emit_mutable(&screen->server->events.screen_draws, screen);
-	if (zoom_draw(screen->scene_output)) {
+	if (zoom_draw(screen->scene_output, &screen->meter)) {
 		screen->pace.torn = false;
 	} else {
-		pace_draw(screen->scene_output, &screen->pace);
+		pace_draw(screen->scene_output, &screen->pace, &screen->meter);
 	}
 	screen->held = screen->held == HELD_SOON ? HELD : screen->held;
 
@@ -191,6 +193,7 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	wl_list_remove(&screen->frame.link);
 	wl_list_remove(&screen->request_state.link);
 	wl_list_remove(&screen->destroy.link);
+	meter_forget(&screen->meter);
 	if (screen->scene_output != NULL) {
 		screen->setup.on = true;
 		leave(screen);
@@ -313,6 +316,17 @@ static void on_layout_change(struct wl_listener *listener, void *data) {
 	wl_signal_emit_mutable(&server->events.screens_change, NULL);
 }
 
+// The last renderer goes now.
+static void on_renewed(struct wl_listener *listener, void *data) {
+	struct screen *screen;
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		meter_forget(&screen->meter);
+	}
+	wl_list_for_each(screen, &parts.server->screens_off, link) {
+		meter_forget(&screen->meter);
+	}
+}
+
 struct wlr_box screens_box(struct server *server, const struct screen *screen) {
 	struct wlr_box box;
 	wlr_output_layout_get_box(server->layout, screen->output, &box);
@@ -381,6 +395,8 @@ void screens_start(struct server *server) {
 	parts.server = server;
 	parts.layout_change.notify = on_layout_change;
 	wl_signal_add(&server->layout->events.change, &parts.layout_change);
+	parts.renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &parts.renewed);
 	parts.new_output.notify = on_new_output;
 	wl_signal_add(&server->backend->events.new_output, &parts.new_output);
 }
@@ -388,6 +404,7 @@ void screens_start(struct server *server) {
 void screens_finish(struct server *server) {
 	wl_list_remove(&parts.new_output.link);
 	wl_list_remove(&parts.layout_change.link);
+	wl_list_remove(&parts.renewed.link);
 	// What draws them goes with the scene.
 	struct screen *screen;
 	wl_list_for_each(screen, &server->screens, link) {

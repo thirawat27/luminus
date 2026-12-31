@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+struct meter;
 struct server;
 struct wlr_scene_output;
 
@@ -19,6 +20,6 @@ void zoom_set(bool on);
 void zoom_step(struct server *server, uint32_t back);
 
 // Draws this screen in place of the scene. False when it is not the one with the glass.
-bool zoom_draw(struct wlr_scene_output *scene_output);
+bool zoom_draw(struct wlr_scene_output *scene_output, struct meter *meter);
 
 #endif

@@ -14,6 +14,7 @@
 #include "base/text.h"
 #include "base/words.h"
 #include "input/device.h"
+#include "programs/frames.h"
 #include "programs/state.h"
 #include "programs/watch.h"
 #include "settings/action.h"
@@ -131,6 +132,9 @@ static void ask(struct guest *guest, const char *line) {
 		text_add(&guest->answer, "\n");
 	} else if (words_begin(line, "get", &what) && strcmp(what, "screens") == 0) {
 		state_add_screens(&guest->answer, parts.server);
+		text_add(&guest->answer, "\n");
+	} else if (words_begin(line, "get", &what) && strcmp(what, "frames") == 0) {
+		frames_tell(&guest->answer, parts.server);
 		text_add(&guest->answer, "\n");
 	} else if (words_begin(line, "get", &what) && strcmp(what, "list") == 0) {
 		text_add(&guest->answer, "done\n"); // for there may be none

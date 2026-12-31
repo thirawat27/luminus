@@ -112,6 +112,37 @@ are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`
 [{"name": "ELAN Touchscreen", "kind": "touchscreen", "screen": "eDP-1"}]
 ```
 
+`luminus get frames` tells how long each screen needs to draw a picture, and whether a window that fills the screen goes
+to it directly. Ask as often as you like: it changes nothing, and `luminus watch` does not tell it.
+
+```json
+[{"name": "DP-1", "drawn": 5120, "room": 6.944, "last": 1.204, "mean": 1.187, "longest": 3.018, "late": 0,
+  "direct": false, "why": "front"}]
+```
+
+| | |
+|---|---|
+| `drawn` | How many pictures there were since the screen came. A screen on which nothing changes has no new ones |
+| `room` | The milliseconds from one picture to the next, as fast as the screen is |
+| `last`, `mean`, `longest` | The milliseconds that a picture took, for the last 120 of them. The work of the graphics card counts as well when its driver can tell it |
+| `late` | How many of these 120 took longer than `room` |
+| `direct` | The last picture was that of the window itself. Nothing was drawn, which is the fastest way for a game |
+| `why` | What is in the way. It is missing when `direct` is `true` |
+
+| `why` | |
+|---|---|
+| `window` | No window fills the screen with `fullscreen` |
+| `front` | Something is in front of it, such as a notice or a menu |
+| `parts` | The window has several pictures, such as a video with a menu of its own |
+| `small` | Its picture does not fill the screen |
+| `clear` | It does not say that nobody can look through it |
+| `turned` | The screen is turned, and the picture is not |
+| `pointer` | The pointer is drawn, for the card does not show it |
+| `zoom` | [Something is seen larger](screens.md#see-it-larger) |
+| `pictures` | A program takes pictures of the screen, or shows it to others |
+| `light` | The light for the night is drawn, for the card cannot do that |
+| `card` | None of these. The card or its driver refuses this kind of picture |
+
 With `jq` you take out what you need:
 
 ```sh

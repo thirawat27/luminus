@@ -101,7 +101,8 @@ tearing = fullscreen
 screen DP-1 = adaptive fullscreen
 ```
 
-`luminus get screens` says in `tearing` and `adaptive` what the screen really does.
+`luminus get screens` says in `tearing` and `adaptive` what the screen really does. `luminus get frames` says
+[how long a picture takes](scripts.md#get), and what is in the way when a game does not go to the screen directly.
 
 ## Show something to others
 

@@ -13,6 +13,7 @@
 
 #include "base/server.h"
 #include "draw/scene.h"
+#include "screen/meter.h"
 #include "settings/settings.h"
 
 static const double largest = 16;
@@ -235,7 +236,7 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 	return done;
 }
 
-bool zoom_draw(struct wlr_scene_output *scene_output) {
+bool zoom_draw(struct wlr_scene_output *scene_output, struct meter *meter) {
 	struct wlr_output *output = scene_output->output;
 	if (parts.output == output) {
 		follow(); // The pointer has left it, and that is why it is drawn.
@@ -248,9 +249,11 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	}
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
-	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures};
+	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures, .timer = &meter->timer};
+	meter_begin(meter, output);
 	const bool done = wlr_scene_output_build_state(scene_output, &state, &options) && state.buffer != NULL &&
 		enlarge(output, &state);
+	meter_end(meter, output, &state, true);
 	wlr_output_state_finish(&state);
 	if (!done) {
 		wlr_log(WLR_ERROR, "Cannot show the screen %s larger", output->name);

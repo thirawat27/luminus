@@ -21,7 +21,7 @@ luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .B luminus do
 .I actions
 .br
-.B luminus get windows\fR|\fBscreens\fR|\fBdevices
+.B luminus get windows\fR|\fBscreens\fR|\fBframes\fR|\fBdevices
 .br
 .B luminus watch
 .br
@@ -74,6 +74,10 @@ Tells of all windows as a line of JSON. The one that was used last comes first.
 .TP
 .B get screens
 Tells of the screens and their workspaces.
+.TP
+.B get frames
+Tells how long the pictures of each screen take, whether a window that fills the screen goes there directly, and what is
+in the way if not.
 .TP
 .B get devices
 Tells of the mice, touchpads, touchscreens and tablets.

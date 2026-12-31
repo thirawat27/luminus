@@ -10,6 +10,8 @@ The numbers follow [Semantic Versioning](https://semver.org).
 
 - A new window lies beside the bars and not below them, also a dialog and one that is larger than the room there.
 - Programs hear how large a window can be beside the bars, without its title, and hear it again when that changes.
+- `luminus get frames` tells how long each picture of a screen takes, whether a window that fills the screen goes there
+  directly, and what is in the way if not.
 
 ## 1.0.0
 

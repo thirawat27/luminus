@@ -106,6 +106,7 @@ sources = files(
 	'src/input/wheel.c',
 	'src/main.c',
 	'src/programs/desktop.c',
+	'src/programs/frames.c',
 	'src/programs/hints.c',
 	'src/programs/idle.c',
 	'src/programs/layer.c',
@@ -131,6 +132,7 @@ sources = files(
 	'src/screen/extra.c',
 	'src/screen/label.c',
 	'src/screen/mode.c',
+	'src/screen/meter.c',
 	'src/screen/pace.c',
 	'src/screen/power.c',
 	'src/screen/screen.c',
@@ -314,7 +316,7 @@ driver = shared_module(
 	override_options: ['b_sanitize=none'],
 )
 leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

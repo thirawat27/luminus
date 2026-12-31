@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 
+struct meter;
 struct wlr_scene_output;
 
 struct pace {
@@ -18,6 +19,6 @@ struct pace {
 };
 
 // Draws the screen, if there is something new. What it cannot do is left out.
-void pace_draw(struct wlr_scene_output *scene_output, struct pace *pace);
+void pace_draw(struct wlr_scene_output *scene_output, struct pace *pace, struct meter *meter);
 
 #endif

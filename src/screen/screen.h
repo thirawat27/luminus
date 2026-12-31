@@ -5,6 +5,7 @@
 #include <wayland-server-core.h>
 #include <wlr/util/box.h>
 
+#include "screen/meter.h"
 #include "screen/mode.h"
 #include "screen/pace.h"
 #include "screen/workspace.h"
@@ -37,6 +38,7 @@ struct screen {
 	bool stage; // others look at it: see stage.h
 	enum held held;
 	struct pace pace;
+	struct meter meter;
 	double pointer_x, pointer_y; // where the pointer was last, as parts of the size
 	struct wl_list spaces; // struct space.link, never empty
 	struct space *space; // the one that it shows
