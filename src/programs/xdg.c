@@ -45,6 +45,7 @@ struct xdg_window {
 static struct {
 	struct server *server;
 	struct wl_listener new_toplevel;
+	struct wl_listener new_menu; // of a window, a layer or another menu
 } parts;
 
 static struct wlr_xdg_toplevel *toplevel_of(const struct window *window) {
@@ -121,8 +122,7 @@ static const struct window_kind kind = {
 
 static void on_map(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, map);
-	own->window.box.width = own->toplevel->base->geometry.width;
-	own->window.box.height = own->toplevel->base->geometry.height;
+	window_begins(&own->window, own->toplevel->base->geometry.width, own->toplevel->base->geometry.height);
 	windows_show(&own->window);
 }
 
@@ -237,7 +237,7 @@ static void on_request_menu(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, request_menu);
 	const struct wlr_xdg_toplevel_show_window_menu_event *event = data;
 	if (own->window.active) {
-		menu_window(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
+		menu_window(&own->window, (double)own->window.box.x + event->x, (double)own->window.box.y + event->y);
 	}
 }
 
@@ -290,13 +290,19 @@ static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	hear(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
 }
 
+static void on_new_menu(struct wl_listener *listener, void *data) {
+	popup_check(data);
+}
+
 void xdg_start(struct server *server) {
 	parts.server = server;
 	struct wlr_xdg_shell *shell = wlr_xdg_shell_create(server->display, 6);
 	parts.new_toplevel.notify = on_new_toplevel;
 	wl_signal_add(&shell->events.new_toplevel, &parts.new_toplevel);
+	hear(&shell->events.new_popup, &parts.new_menu, on_new_menu);
 }
 
 void xdg_finish(struct server *server) {
 	wl_list_remove(&parts.new_toplevel.link);
+	wl_list_remove(&parts.new_menu.link);
 }

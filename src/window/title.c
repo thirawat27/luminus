@@ -9,6 +9,7 @@
 #include <wlr/util/log.h>
 
 #include "base/server.h"
+#include "base/text.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
 #include "luminus-shell-protocol.h"
@@ -127,20 +128,10 @@ static void draw(struct title *title) {
 
 // Telling the program
 
-// Nobody can read more of a name, and a message has only so much room. It ends with a whole letter of UTF-8.
-static int length_of(const char *text) {
-	const int most = 512;
-	int length = (int)strnlen(text, most);
-	while (length > most - 4 && ((unsigned char)text[length] & 0xc0) == 0x80) {
-		length--;
-	}
-	return length;
-}
-
 // Whether it was something else.
 static bool keep(char **told, const char *text) {
 	text = text != NULL ? text : "";
-	const size_t length = (size_t)length_of(text);
+	const size_t length = (size_t)text_short(text);
 	if (*told != NULL && strlen(*told) == length && strncmp(*told, text, length) == 0) {
 		return false;
 	}
@@ -157,7 +148,7 @@ static void write_tabs(FILE *file, const struct window *window) {
 		const char *name = other->kind->title(other), *program = other->kind->program(other);
 		name = name != NULL ? name : "";
 		program = program != NULL ? program : "";
-		fprintf(file, "\n%d%.*s\n%.*s", other->calls, length_of(name), name, length_of(program), program);
+		fprintf(file, "\n%d%.*s\n%.*s", other->calls, text_short(name), name, text_short(program), program);
 	}
 }
 

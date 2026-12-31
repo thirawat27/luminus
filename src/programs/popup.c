@@ -64,6 +64,20 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	free(popup);
 }
 
+// Each menu in a menu is moved, drawn and destroyed inside of the one before it, so everything takes longer with each,
+// and thousands of them would hold everybody up.
+void popup_check(const struct wlr_xdg_popup *popup) {
+	const int most = 64;
+	int depth = 0;
+	for (const struct wlr_xdg_popup *at = popup; at != NULL && at->parent != NULL && depth <= most; depth++) {
+		const struct wlr_xdg_surface *parent = wlr_xdg_surface_try_from_wlr_surface(at->parent);
+		at = parent != NULL && parent->role == WLR_XDG_SURFACE_ROLE_POPUP ? parent->popup : NULL;
+	}
+	if (depth > most) {
+		wl_client_post_implementation_error(popup->base->client->client, "no more than %d menus in each other", most);
+	}
+}
+
 void popup_open(struct server *server, struct wlr_xdg_popup *xdg_popup, struct wlr_scene_tree *parent,
 		struct wlr_scene_tree *origin) {
 	struct popup *popup = calloc(1, sizeof(*popup));

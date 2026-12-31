@@ -215,6 +215,7 @@ endforeach
 test_code = []
 protocols = {
 	'xdg-shell': wayland_protocols / 'stable/xdg-shell/xdg-shell.xml',
+	'viewporter': wayland_protocols / 'stable/viewporter/viewporter.xml',
 	'ext-background-effect-v1': background_effect,
 	'luminus-shell': shell,
 	'luminus-trial': trial,
@@ -274,7 +275,7 @@ driver = shared_module(
 	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
 	override_options: ['b_sanitize=none'],
 )
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

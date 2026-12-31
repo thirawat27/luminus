@@ -115,6 +115,9 @@ static uint32_t place(struct window *window, const struct wlr_box *box) {
 
 static uint32_t tell(struct window *window) {
 	struct wlr_xwayland_surface *surface = surface_of(window);
+	if (surface->override_redirect) {
+		return 0; // It has just become a menu, which no window manager may touch.
+	}
 	wlr_xwayland_surface_set_minimized(surface, window->minimized);
 	wlr_xwayland_surface_set_maximized(surface, window->maximized, window->maximized);
 	wlr_xwayland_surface_set_fullscreen(surface, window->fullscreen);
@@ -175,8 +178,7 @@ static void show(struct x11_window *own) {
 		return;
 	}
 	wlr_scene_subsurface_tree_create(own->inside, surface->surface);
-	window->box.width = surface->surface->current.width;
-	window->box.height = surface->surface->current.height;
+	window_begins(window, surface->surface->current.width, surface->surface->current.height);
 	window->maximized = surface->maximized_horz && surface->maximized_vert;
 	window->fullscreen = surface->fullscreen;
 	window->on_top = surface->above && !surface->below;

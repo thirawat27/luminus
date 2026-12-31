@@ -137,6 +137,8 @@ void window_finish(struct window *window);
 void window_place(struct window *window, struct wlr_box box);
 // Moves it at once.
 void window_move(struct window *window, int x, int y);
+// Its first picture has this size.
+void window_begins(struct window *window, int width, int height);
 // It has a new picture of this size, as the answer to this number.
 void window_answered(struct window *window, int width, int height, uint32_t number);
 

@@ -78,7 +78,7 @@ void strip_show(struct strip *strip, struct wlr_buffer *picture, const int width
 }
 
 static bool is_in(const struct strip_place *place, double x) {
-	return x >= place->x && x < place->x + place->width;
+	return x >= place->x && x < (double)place->x + place->width;
 }
 
 int strip_button_at(const struct strip *strip, int width, double x) {
