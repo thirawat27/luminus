@@ -33,17 +33,22 @@ static bool is_inner(const struct wlr_output *output) {
 		strncmp(output->name, "DSI", 3) == 0;
 }
 
-// The screen of a touchscreen: the one that the system knows, else that of the computer, else the only one. With this the
-// finger also hits when the screen is turned.
-static struct wlr_output *output_of(const struct wlr_input_device *device) {
-	if (device->type != WLR_INPUT_DEVICE_TOUCH) {
+// The screen of a touchscreen or a tablet: the one that the system knows, else that of the computer, else the only one. With this the
+// finger or the pen also hits when the screen is turned.
+static struct wlr_output *output_of(struct wlr_input_device *device) {
+	const char *name = NULL;
+	if (device->type == WLR_INPUT_DEVICE_TOUCH) {
+		const struct wlr_touch *touch = wl_container_of(device, touch, base);
+		name = touch->output_name;
+	} else if (device->type != WLR_INPUT_DEVICE_TABLET) {
 		return NULL;
+	} else if (wlr_input_device_is_libinput(device)) {
+		name = libinput_device_get_output_name(wlr_libinput_get_device_handle(device));
 	}
-	const struct wlr_touch *touch = wl_container_of(device, touch, base);
 	struct wlr_output *inner = NULL, *only = NULL;
 	const struct screen *screen;
 	wl_list_for_each(screen, &parts.server->screens, link) {
-		if (touch->output_name != NULL && strcmp(touch->output_name, screen->output->name) == 0) {
+		if (name != NULL && strcmp(name, screen->output->name) == 0) {
 			return screen->output;
 		}
 		inner = inner == NULL && is_inner(screen->output) ? screen->output : inner;

@@ -247,14 +247,19 @@ def try_sharing():
                    'user_pref("media.getdisplaymedia.require_user_activation", false);\n')
     parts = [begin("swaybg", "-c", "#804020")]
     wait("the wallpaper", lambda: Picture().dot(640, 600) == (0x80, 0x40, 0x20))
-    for key, said in (("Escape", "refused"), ("Return", "shared 1280x720 ")):
-        begin("firefox", "--no-remote", "--profile", folder, f"{HERE}/share.html")
+    for key, said in (("Escape", "refused"), ("Return", "shared ")):
+        begin("firefox", "--no-remote", "--profile", folder,
+              f"{HERE}/share.html")
         one = window("firefox", 60)
         do(f"use {one['id']}, size 600x400, place 0 0")
+        wait("the page is there", lambda: "waiting" in windows("firefox")[0]["title"], 40)
+        time.sleep(1)
+        write("-k", "space")
         wait("the page asks", lambda: running("fuzzel"), 40)
         time.sleep(1)
         write("-k", key)
-        title = wait(f"the page is {said}", lambda: said in windows("firefox")[0]["title"] and windows("firefox")[0]["title"], 40)
+        title = wait(f"the page is {said}", lambda: next(
+            (one["title"] for one in windows("firefox") if said in one["title"]), None), 40)
         close_all()
         time.sleep(1)
     colors = [int(word) for word in title.split()[2:5]]

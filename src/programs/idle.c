@@ -17,7 +17,7 @@
 
 enum {
 	LOOK = 2000, // milliseconds between two looks at the films that play
-	SIGNALS = 9,
+	SIGNALS = 13,
 };
 
 static struct {
@@ -30,7 +30,7 @@ static struct {
 
 	struct wl_listener new_inhibitor;
 	struct wl_listener set_power;
-	struct wl_listener moves[SIGNALS]; // of the pointer and of fingers
+	struct wl_listener moves[SIGNALS]; // of the pointer, of fingers and of pens
 } parts;
 
 bool idle_hides(const struct wl_client *client, const struct wl_global *global) {
@@ -118,7 +118,8 @@ void idle_start(struct server *server) {
 	struct wlr_cursor *cursor = server->cursor;
 	struct wl_signal *signals[SIGNALS] = {&cursor->events.motion, &cursor->events.motion_absolute, &cursor->events.button,
 		&cursor->events.axis, &cursor->events.touch_down, &cursor->events.touch_motion, &cursor->events.swipe_begin,
-		&cursor->events.pinch_begin, &cursor->events.hold_begin};
+		&cursor->events.pinch_begin, &cursor->events.hold_begin, &cursor->events.tablet_tool_proximity,
+		&cursor->events.tablet_tool_axis, &cursor->events.tablet_tool_tip, &cursor->events.tablet_tool_button};
 	for (int at = 0; at < SIGNALS; at++) {
 		parts.moves[at].notify = on_move;
 		wl_signal_add(signals[at], &parts.moves[at]);

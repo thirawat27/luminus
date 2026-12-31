@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Asks for a screen as a page for calls does, and has the color in the middle of what it gets as its title. -->
+<!-- Asks for a screen when a key is pressed, as a page for calls does, and has the color in the middle of what it gets as its title. -->
 <title>waiting</title>
 <video id="seen" muted autoplay></video>
 <canvas id="one" width="1" height="1"></canvas>
@@ -21,5 +21,5 @@ async function share() {
 		document.title = `shared ${seen.videoWidth}x${seen.videoHeight} ${red} ${green} ${blue}`;
 	}, 200);
 }
-share();
+addEventListener("keydown", share, {once: true});
 </script>

@@ -67,6 +67,7 @@ This table is written by the program itself.
 | `keyboard repeat` | 0 to 200 | `25` | How often a key that is held comes again in a second. 0 is never |
 | `keyboard delay` | 50 to 5000 | `600` | After how many milliseconds that begins |
 | `keyboard numbers` | yes or no | `no` | Whether the keys on the right of a keyboard write numbers from the beginning |
+| `programs take keys` | yes or no | `yes` | Whether a program with another computer in it may have all keys while it is used. Super+Escape takes them back |
 | `mouse speed` | -100 to 100 | `0` | From -100 to 100 |
 | `mouse even` | yes or no | `no` | Whether the pointer goes the same way however fast the hand is, which some like for games |
 | `mouse natural` | yes or no | `no` | Whether the wheel moves the page and not the view |
