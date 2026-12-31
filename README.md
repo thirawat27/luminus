@@ -73,6 +73,7 @@ luminus watch                      # a line of JSON whenever something changes
 
 - One file of settings, with a line for each thing. It counts when it is saved, and a wrong line stops nothing else.
 - Four ways in which windows arrange themselves, for each workspace, and halves and quarters for those that do not.
+- Parts of the screen with your own names, where a key or the mouse puts windows.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
 - The same 139 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
 - Workspaces for each screen, and a screen for others to look at, whose picture can be held.
@@ -80,6 +81,9 @@ luminus watch                      # a line of JSON whenever something changes
 - Pictures of the screen and sharing it, only for programs that you name.
 - Input methods for Chinese, Japanese and more, keyboards on the screen, and light for the night.
 - Locking and switching the screens off when nobody is there, and programs for X11.
+- [Help for hands](docs/settings.md#help-for-hands) that find a keyboard or a mouse hard: sticky, slow and bounce keys, a pointer that
+  the numbers of the keyboard move, clicks by resting, and a lens.
+- Settings for all mice and touchpads, or for a single one.
 - [Menus](docs/keys.md#menus) for windows, for programs and to leave, with lines of your own.
 
 Titles have buttons and no text, unless [another program](docs/titles.md) draws them.
