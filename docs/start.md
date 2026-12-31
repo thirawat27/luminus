@@ -83,7 +83,8 @@ start = mako
 ```
 
 Programs that only know X11 come through Xwayland. It starts with the first of them, and ends some time after the last
-one. With `x11 = always` it stays, so that the first one comes sooner. `start x11` has what these programs need each time:
+one. With `x11 = always` it stays, so that the first one comes sooner. `start x11` has what these programs need each
+time:
 
 ```conf
 start x11 = xrdb ~/.Xresources

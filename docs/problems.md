@@ -79,9 +79,9 @@ Then go back to the console of Luminus.
 
 ## A program cannot see the screen or type
 
-`compositor doesn't support wlr-screencopy-unstable-v1`, `no virtual keyboard`, and the like: only programs that you name
-may do that. Start it with `run trusted`, or write `trust = all`: see
-[who may see the screen](share.md#who-may-see-the-screen).
+`compositor doesn't support wlr-screencopy-unstable-v1`, `no virtual keyboard`, and the like: only programs that you
+name may do that. Start it with `run trusted`, or write `trust = all`: see [who may see the
+screen](share.md#who-may-see-the-screen).
 
 ## Nothing happens when I share the screen
 

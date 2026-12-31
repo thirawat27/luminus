@@ -60,8 +60,9 @@ include = ~/shared/rules.conf
 - A name alone lies beside the file that names it. Files can name others, up to 8 inside of each other.
 - All of them are watched, and `luminus check` says in which one something is wrong.
 - Whoever looks after a computer can write `/etc/xdg/luminus/luminus.conf` for everybody. It is read before your own
-  file, so your lines count more: a setting or a key that is in both is yours, `none` takes a key away, and `start = none`
-  forgets the programs that it starts. With `--config` it is not read. `$XDG_CONFIG_DIRS` names other folders for it.
+  file, so your lines count more: a setting or a key that is in both is yours, `none` takes a key away, and `start =
+  none` forgets the programs that it starts. With `--config` it is not read. `$XDG_CONFIG_DIRS` names other folders for
+  it.
 
 ## All settings
 
@@ -171,7 +172,8 @@ line color    = #3a3a3a
 ```
 
 Luminus draws a title for each window that does not draw one itself, with three buttons: hide, fill and close. The
-titles have no text. A desktop can [draw them in another way](titles.md), and then these colors and buttons do not count.
+titles have no text. A desktop can [draw them in another way](titles.md), and then these colors and buttons do not
+count.
 
 Other buttons, or at the other end, and other colors for the windows that are not used now:
 
@@ -216,8 +218,8 @@ double click  = 600
 ```
 
 A window that you move or resize stops for a moment at the edges of the screen and of other windows, with the `gap`
-between them. The larger `edge pull` is, the harder it holds, and with `0` nothing does. `edge snap` says how near to the
-edge of the screen the pointer has to come for a window to fill a half, and `pull off` how far you pull until such a
+between them. The larger `edge pull` is, the harder it holds, and with `0` nothing does. `edge snap` says how near to
+the edge of the screen the pointer has to come for a window to fill a half, and `pull off` how far you pull until such a
 window comes off again.
 
 ## Nothing that moves by itself
@@ -227,8 +229,8 @@ animations = no
 ```
 
 A window that goes to a half, fills the screen or comes back moves there within an eighth of a second, and a workspace
-goes the rest of the way when your fingers let go. With this line both are there at once. Nothing has to wait for them in
-any case: keys and clicks count for the new place from the beginning.
+goes the rest of the way when your fingers let go. With this line both are there at once. Nothing has to wait for them
+in any case: keys and clicks count for the new place from the beginning.
 
 ## Which window has the keyboard
 
@@ -252,8 +254,9 @@ keyboard numbers = yes
 ```
 
 Super+Space goes to the next layout. With `keyboard remember = window` each window keeps its own: you write Thai in one
-and English in the other, and do not have to go back and forth. The names are those of XKB, and `man xkeyboard-config` lists them. If there is no
-such layout, Luminus says so in its log and keeps the one before. `luminus check` does not know the layouts.
+and English in the other, and do not have to go back and forth. The names are those of XKB, and `man xkeyboard-config`
+lists them. If there is no such layout, Luminus says so in its log and keeps the one before. `luminus check` does not
+know the layouts.
 
 Keys such as Super+Q also work while you type Thai or Russian: where a key has no Latin letter, its place on an English
 keyboard counts.
@@ -282,8 +285,8 @@ key XF86TouchpadToggle = touchpad
 
 - A trackball without a wheel scrolls while you hold a button and move the ball. With `mouse scroll lock` you press it
   once and do not hold it.
-- `touchpad click` is about pressing the touchpad down: `areas` has the buttons at its lower edge, and with `fingers` two
-  of them are the right button. `usual` is what the driver finds best for it.
+- `touchpad click` is about pressing the touchpad down: `areas` has the buttons at its lower edge, and with `fingers`
+  two of them are the right button. `usual` is what the driver finds best for it.
 - With `touchpad drag fingers` three or four fingers drag, and then swipes with as many do not come.
 - `touchpad rest = mouse` lets the touchpad rest while a mouse is there. The action `touchpad` switches it off and on.
 
@@ -313,8 +316,8 @@ what is [in the table](#all-settings) behind `mouse` and `touchpad`, without tha
 | `calibrate 1 0 0 0 1 0` | The six numbers of a calibration, as those of `LIBINPUT_CALIBRATION_MATRIX`. They come on top of what the system has |
 | `pressure 10% 90%` | From where on the pressure of a pen counts, and where it is all of it |
 
-If several lines fit, all of them count, and the last one that names a thing wins. The places and the pressure were tried
-in the tests, with a touchscreen and a pen that exist only there.
+If several lines fit, all of them count, and the last one that names a thing wins. The places and the pressure were
+tried in the tests, with a touchscreen and a pen that exist only there.
 
 ## The pointer
 
@@ -324,8 +327,8 @@ cursor size  = 32
 cursor hide  = 5
 ```
 
-With `cursor hide` it is gone when nobody has moved it for so many seconds, and with `cursor hide typing = yes` as soon as
-somebody types. It comes back with the next move, click or turn of the wheel.
+With `cursor hide` it is gone when nobody has moved it for so many seconds, and with `cursor hide typing = yes` as soon
+as somebody types. It comes back with the next move, click or turn of the wheel.
 
 Programs draw their own pointer, and read these when they start. Start them again to see the change there.
 
@@ -346,8 +349,8 @@ All of this is off until you ask for it. An action with the same name switches e
 that setting.
 
 - **Sticky keys**: tap Shift, Ctrl, Alt, Super or AltGr, and it counts for the next key or click. Tap it twice and it
-  counts until you tap it once more. Held together with another key they do what they always do. With `sticky keys = shift`
-  five quick taps of Shift switch this on and off. While it is on, Super alone does not open the launcher.
+  counts until you tap it once more. Held together with another key they do what they always do. With `sticky keys =
+  shift` five quick taps of Shift switch this on and off. While it is on, Super alone does not open the launcher.
 - **Slow keys**: a key counts only once you have held it for so many milliseconds.
 - **Bounce keys**: the same key does not count again within so many milliseconds.
 - **Mouse keys**: the numbers at the right side of the keyboard move the pointer, faster the longer you hold them. `5`
@@ -356,9 +359,9 @@ that setting.
 - **Rest click**: the pointer clicks when it has moved and then rests. `rest-click next` says what the next click is:
   `right`, `middle`, `double`, or `hold` to drag something until the pointer rests again.
 
-Except for the mouse keys they also work on a lock screen. What you had tapped before does not count there.
-Shift, Ctrl and their like are never slow, but a tap that is too short does not make them sticky. Keyboards of programs, such
-as those on the screen, are left alone.
+Except for the mouse keys they also work on a lock screen. What you had tapped before does not count there. Shift, Ctrl
+and their like are never slow, but a tap that is too short does not make them sticky. Keyboards of programs, such as
+those on the screen, are left alone.
 
 > [!NOTE]
 > Nothing on the screen shows which of them is on. This was tried in tests with a keyboard and a mouse that exist only

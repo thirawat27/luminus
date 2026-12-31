@@ -38,10 +38,11 @@ sh package/run.sh debian programs made lock sharing # only these
 sh package/run.sh debian load made 3600           # an hour of much work
 ```
 
-- `programs` types into a terminal, a browser, GTK, Qt and X11 programs, locks the screen with `swaylock`, writes Chinese
-  with `fcitx5`, shares a screen with Firefox, and more. What cannot be tried on this computer is called `LEFT OUT`.
-- `load` opens and closes many windows, uses every action in any order, changes the settings and the screens all the time,
-  and watches the memory, the open files and how fast Luminus answers.
+- `programs` types into a terminal, a browser, GTK, Qt and X11 programs, locks the screen with `swaylock`, writes
+  Chinese with `fcitx5`, shares a screen with Firefox, and more. What cannot be tried on this computer is called `LEFT
+  OUT`.
+- `load` opens and closes many windows, uses every action in any order, changes the settings and the screens all the
+  time, and watches the memory, the open files and how fast Luminus answers.
 
 With `LUMINUS_KEPT=<folder>` the logs and a picture of what went wrong stay there.
 
@@ -56,8 +57,8 @@ sh package/run.sh debian image made
 sh package/run.sh debian machine made
 ```
 
-With `/dev/kvm` it takes a few minutes, and without it perhaps half an hour. The pictures, the journal and a report are in
-`made/machine` afterwards. [machine.sh](../package/machine.sh) has more words, such as `--bios`.
+With `/dev/kvm` it takes a few minutes, and without it perhaps half an hour. The pictures, the journal and a report are
+in `made/machine` afterwards. [machine.sh](../package/machine.sh) has more words, such as `--bios`.
 
 ## Write one
 

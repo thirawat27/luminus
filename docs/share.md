@@ -66,8 +66,8 @@ can.
 > none of this, whatever the settings say, and also cannot lock the screens, read the clipboard behind your back, or see
 > which windows there are.
 
-Choose `trust = all` if you use many tools of this kind, such as `wtype`, `wl-mirror` or `wf-recorder`, and start them in
-a terminal. It is how most window managers for Wayland work.
+Choose `trust = all` if you use many tools of this kind, such as `wtype`, `wl-mirror` or `wf-recorder`, and start them
+in a terminal. It is how most window managers for Wayland work.
 
 ## Write Chinese, Japanese and more
 
@@ -101,5 +101,5 @@ A finger that comes from the bottom edge shows it, or takes it away.
 start = wlsunset -l 13.7 -L 100.5
 ```
 
-This is for Bangkok. `gammastep` works in the same way. No trust is needed for it. The screen has to know this too: those
-of most graphics cards do, and those of many virtual computers do not.
+This is for Bangkok. `gammastep` works in the same way. No trust is needed for it. The screen has to know this too:
+those of most graphics cards do, and those of many virtual computers do not.

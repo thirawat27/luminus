@@ -28,12 +28,13 @@ The first one.
 - Blur, shadows and round corners. `luminus-plain` for computers without 3D has the round corners only.
 - Programs can lock the screens, hear when nobody is there, and switch the screens off. Lines with `away` do it without
   another program.
-- Pictures of the screen, sharing it with the desktop portal, input methods and keyboards on the screen, for programs that
-  the settings name. The setting `trust` and `start trusted` say which ones.
+- Pictures of the screen, sharing it with the desktop portal, input methods and keyboards on the screen, for programs
+  that the settings name. The setting `trust` and `start trusted` say which ones.
 - Lines with `end` for what has to happen before Luminus ends. D-Bus and systemd hear when it begins and ends.
 - After the graphics card was reset, Luminus makes everything anew and goes on.
 - Light for the night.
-- A magnifier, for the whole screen or as a lens, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
+- A magnifier, for the whole screen or as a lens, screens that only programs see, and actions that ask what a window is
+  like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
 - Games can hold the pointer.

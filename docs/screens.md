@@ -88,13 +88,13 @@ zoom lens       = 600
 ```
 
 With `zoom lens` only a part around the pointer is larger, as below a glass that you move over a page, and all beside it
-stays as it is. The number says how wide it is. `zoom smooth = no` shows the dots as they are. Pictures of the screen and
-those that you share have the larger one too.
+stays as it is. The number says how wide it is. `zoom smooth = no` shows the dots as they are. Pictures of the screen
+and those that you share have the larger one too.
 
 ## Games
 
-A game that fills the screen can show a picture as soon as it is ready, in the middle of the one before. That is a little
-sooner, and the picture can be torn in two. It has to ask for it, and you have to let it:
+A game that fills the screen can show a picture as soon as it is ready, in the middle of the one before. That is a
+little sooner, and the picture can be torn in two. It has to ask for it, and you have to let it:
 
 ```conf
 tearing = fullscreen

@@ -44,8 +44,8 @@ less install.sh
 sh install.sh
 ```
 
-[Installing](docs/install.md) has the way by hand, without `curl`, a version that is only there to try, and back to an older
-one.
+[Installing](docs/install.md) has the way by hand, without `curl`, a version that is only there to try, and back to
+an older one.
 
 ## The first five minutes
 
@@ -81,8 +81,8 @@ luminus watch                      # a line of JSON whenever something changes
 - Pictures of the screen and sharing it, only for programs that you name.
 - Input methods for Chinese, Japanese and more, keyboards on the screen, and light for the night.
 - Locking and switching the screens off when nobody is there, and programs for X11.
-- [Help for hands](docs/settings.md#help-for-hands) that find a keyboard or a mouse hard: sticky, slow and bounce keys, a pointer that
-  the numbers of the keyboard move, clicks by resting, and a lens.
+- [Help for hands](docs/settings.md#help-for-hands) that find a keyboard or a mouse hard: sticky, slow and bounce keys,
+  a pointer that the numbers of the keyboard move, clicks by resting, and a lens.
 - Settings for all mice and touchpads, or for a single one.
 - [Menus](docs/keys.md#menus) for windows, for programs and to leave, with lines of your own.
 

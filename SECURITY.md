@@ -19,7 +19,9 @@ Until the first release only the newest code is looked after.
   move the windows of others.
 - `luminus do` cannot start a trusted program or keep a picture of the screen, unless the settings say `trust = all`.
 - While the screens are locked no input method gets a key.
-- While the screens are locked nothing else is seen, clicked or typed into, also if the program that locked them crashes.
+- While the screens are locked nothing else is seen, clicked or typed into, also if the program that locked them
+  crashes. Only those with whom you share a window by itself, or a trusted program that takes its picture, go on seeing
+  it.
 - Only programs that a desktop has started through its own socket see `luminus-shell-v1`.
 - Only programs of the same person can use `luminus do`, `get` and `watch`. The socket is closed for all others.
 
@@ -28,9 +30,10 @@ If one of these is not so, it is a problem with security.
 ## What it does not promise
 
 - Programs for X11 can hear and see each other. That is how X11 works.
-- A program that can write to your files can also write to the settings of Luminus, and name itself there. Only a sandbox
-  stops such a program.
-- Every program that is not in a sandbox can read the clipboard, move windows with the protocols for bars, and change the screens.
+- A program that can write to your files can also write to the settings of Luminus, and name itself there. Only a
+  sandbox stops such a program.
+- Every program that is not in a sandbox can read the clipboard, move windows with the protocols for bars, and change
+  the screens.
 - Every program of yours can use `luminus do run`, so it can start others. It could do that without Luminus as well.
   Programs in a sandbox reach the socket only if the sandbox lets them.
 - `--trust-all` takes all of this protection away. It is only for tests.

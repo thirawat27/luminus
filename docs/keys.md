@@ -135,8 +135,8 @@ touch left            = workspace previous
 - A corner counts when the pointer rests in it for `corner delay`, and not while a window is fullscreen.
 - `none` gives one of the usual ones back to the programs, such as `swipe 3 left = none`.
 
-With `title`, `border` or `desktop` before it a line only counts there, and needs no key, because no program waits for the
-mouse in these places:
+With `title`, `border` or `desktop` before it a line only counts there, and needs no key, because no program waits for
+the mouse in these places:
 
 ```conf
 mouse title scroll-up    = roll
@@ -149,9 +149,10 @@ mouse desktop scroll-up  = workspace previous
 ```
 
 - They mean the window below the pointer, also when another one is used.
-- `title` is only a title that Luminus or your desktop draws, beside its buttons and tabs. The wheel also counts on these.
-- `desktop` is where there is no window, no bar and no other program. A program that draws the picture behind the windows
-  gets the mouse itself.
+- `title` is only a title that Luminus or your desktop draws, beside its buttons and tabs. The wheel also counts on
+  these.
+- `desktop` is where there is no window, no bar and no other program. A program that draws the picture behind the
+  windows gets the mouse itself.
 - What stands here goes before what the title does by itself, and `none` takes that away, such as
   `mouse title double-left = none`.
 
@@ -245,9 +246,9 @@ Put a player or your notes aside. Then `aside show` calls them on whatever works
 ## Choose a window
 
 As long as you hold Alt after Alt+Tab, the arrows, Tab and Shift+Tab go on to other windows. Enter takes the one that is
-chosen, F4 closes it, and Escape leaves all as it was. The chosen window is shown in front, with a line around it. Of one
-that was put away you see the place. A list of windows comes from a [desktop](protocol.md), and then there is no line.
-Without one `choice outline = no` takes the line away, and Super+Tab shows [a list with the titles](#menus).
+chosen, F4 closes it, and Escape leaves all as it was. The chosen window is shown in front, with a line around it. Of
+one that was put away you see the place. A list of windows comes from a [desktop](protocol.md), and then there is no
+line. Without one `choice outline = no` takes the line away, and Super+Tab shows [a list with the titles](#menus).
 
 With `move` and `resize` the arrows go by 16 points, or with Shift by one.
 
@@ -507,7 +508,8 @@ key super+k = each program foot and not used do hide
 ```
 
 Some of these need another program: `volume` and `microphone` use `wpctl`, `brightness` uses `brightnessctl`, `play`
-uses `playerctl`, and `launcher` and `menu` one of `fuzzel`, `wofi`, `rofi`, `wmenu` or `bemenu`. `ask` does
-nothing without a desktop. `picture` uses `grim`, and `slurp` for a part of the screen, and `lock` one of `swaylock`, `hyprlock`, `gtklock` or `waylock`.
+uses `playerctl`, and `launcher` and `menu` one of `fuzzel`, `wofi`, `rofi`, `wmenu` or `bemenu`. `ask` does nothing
+without a desktop. `picture` uses `grim`, and `slurp` for a part of the screen, and `lock` one of `swaylock`,
+`hyprlock`, `gtklock` or `waylock`.
 
 A script cannot use `picture` and `run trusted`: [this is why](share.md#who-may-see-the-screen).

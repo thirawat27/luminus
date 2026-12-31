@@ -102,7 +102,8 @@ The window that was used last comes first.
 ]
 ```
 
-`name` is only there for a workspace that has one. `active` is the screen that was used last. `adaptive` and `tearing` are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+`name` is only there for a workspace that has one. `active` is the screen that was used last. `adaptive` and `tearing`
+are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
 
 `luminus get devices` tells what there is to point with, for [lines with `device`](settings.md#one-device). The kind is
 `mouse`, `touchpad`, `touchscreen` or `tablet`, and the screen is there for those that belong to one:
