@@ -14,6 +14,7 @@
 #include "settings/keys.h"
 #include "settings/settings.h"
 #include "window/adjust.h"
+#include "window/board.h"
 #include "window/choice.h"
 #include "window/window.h"
 
@@ -247,6 +248,11 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 	if (last != NULL) {
 		drop(last);
 	}
+	// Whoever wants something when it goes up does not want what it usually does when it goes down.
+	last = find(keys.modifiers, keys.sign, false);
+	if (last != NULL && last->usual && !is_usual) {
+		drop(last);
+	}
 	if (strcasecmp(orders, "none") == 0) {
 		orders_free(read); // The key goes to the program.
 		free(shortcut);
@@ -338,6 +344,18 @@ static bool wait_for_end(uint32_t key, struct keys keys) {
 	return place >= 0;
 }
 
+// What a menu does with it. Holding the key goes on, but never chooses a second time.
+static bool press_board(struct wlr_keyboard *keyboard, xkb_keycode_t code, uint32_t modifiers) {
+	char typed[16] = "";
+	const xkb_keysym_t sign = xkb_state_key_get_one_sym(keyboard->xkb_state, code);
+	xkb_state_key_get_utf8(keyboard->xkb_state, code, typed, sizeof(typed));
+	if (!board_press(sign, typed, (modifiers & ~(uint32_t)SHIFT) != 0)) {
+		return false;
+	}
+	goes_on = board_is_open() && sign != XKB_KEY_Return && sign != XKB_KEY_KP_Enter;
+	return true;
+}
+
 bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t key) {
 	const uint32_t modifiers = wlr_keyboard_get_modifiers(keyboard) & (SHIFT | CTRL | ALT | SUPER);
 	// The numbers of Linux begin 8 below those of XKB.
@@ -345,7 +363,7 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 	const xkb_keysym_t plain = keys_sign(english, code, 0);
 	const bool free = server->holder == NULL && !server->locked;
 	goes_on = false;
-	if (free && (choice_press(plain, (modifiers & SHIFT) != 0) ||
+	if (free && (press_board(keyboard, code, modifiers) || choice_press(plain, (modifiers & SHIFT) != 0) ||
 			adjust_press(plain, (modifiers & (SHIFT | CTRL)) != 0, (modifiers & (ALT | SUPER)) != 0))) {
 		return true;
 	}
