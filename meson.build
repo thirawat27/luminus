@@ -25,7 +25,7 @@ wlroots = dependency('wlroots-0.20', version: ['>=0.20.3', '<0.21'])
 pixman = dependency('pixman-1')
 open_gl = [dependency('egl'), dependency('gbm'), dependency('glesv2')]
 xkbcommon = dependency('xkbcommon')
-libinput = dependency('libinput')
+libinput = dependency('libinput', version: '>=1.28')
 math = meson.get_compiler('c').find_library('m')
 
 scenefx = dependency('scenefx-0.5')
@@ -129,6 +129,7 @@ sources = files(
 	'src/settings/deed.c',
 	'src/settings/items.c',
 	'src/settings/files.c',
+	'src/settings/gear.c',
 	'src/settings/keys.c',
 	'src/settings/layout.c',
 	'src/settings/lines.c',
@@ -254,7 +255,15 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'drag', 'effects', 'files', 'hints', 'hold', 'idle', 'lock', 'long', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
+# There is no mouse here that a real driver knows.
+driver = shared_module(
+	'driver',
+	'tests/driver.c',
+	c_args: ['-Wno-missing-prototypes'],
+	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
+	override_options: ['b_sanitize=none'],
+)
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -267,8 +276,15 @@ foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'claim', 'conf
 		test_code,
 		dependencies: [wayland_client, xkbcommon, math, dependency('xcb')],
 	)
+	# The memory checkers want to be loaded before everything else.
+	before = name != 'devices' ? {} : {
+		'LUMINUS_PRELOAD': driver.full_path(),
+		'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
+	}
+	needs = name != 'devices' ? [] : [driver]
 	if name != 'effects'
-		test(name + ' plain', program, args: wms['luminus-plain'], env: {'WLR_RENDERER': 'pixman'}, timeout: 60)
+		plain = {'WLR_RENDERER': 'pixman'} + before
+		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
 	endif
 	if card
 		software = {
@@ -277,7 +293,7 @@ foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'claim', 'conf
 			'MESA_LOADER_DRIVER_OVERRIDE': 'kms_swrast',
 			'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path()),
 		}
-		test(name, program, args: wms['luminus'], env: software, timeout: 60)
+		test(name, program, args: wms['luminus'], env: software + before, depends: needs, timeout: 60)
 	endif
 	if name == 'x11'
 		ahead = shared_module(

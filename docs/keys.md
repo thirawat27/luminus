@@ -35,7 +35,53 @@ key super+n = workspace 3, run notify-send "Hello, you"
 - Letters, digits and signs stand for themselves, in any language: `super+q`, `super+?`, `super+ก`.
 - Any other name of XKB works too, such as `f5` or `XF86Calculator`.
 - `super` alone is a tap on the key: it counts when nothing else happens meanwhile.
-- With `repeat` behind the key it goes on as long as you hold it.
+
+### Words behind a key
+
+```conf
+key f9 repeat           = volume down
+key super+v             = run wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
+key super+v release     = run wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
+key super+m locked      = volume mute
+key super+f12 always    = all-keys off, workspace last
+```
+
+| Word | What it does |
+|---|---|
+| `repeat` | It goes on as long as you hold the key |
+| `release` | It happens when the key goes up. The same key may do something else when it goes down |
+| `locked` | It also works [while the screens are locked](#while-the-screens-are-locked) |
+| `always` | It also works while [a window has all keys](#all-keys-for-one-window), or while a launcher keeps the keyboard |
+| `place` | It is the key at this place of an English keyboard, whatever is written on it |
+| `letter` | It is the key with this letter, also with `keys by place` |
+
+Several of them may stand there, such as `key f9 repeat always`.
+
+### By letter or by place
+
+```conf
+keys by place = yes
+```
+
+Usually `super+z` is the key that writes a z. On a French or a German keyboard that is somewhere else than on an English
+one. With this line all keys go by their place, so that your hand always does the same thing.
+
+## While the screens are locked
+
+```conf
+key super+m locked = volume mute
+key super+c locked = run playerctl stop
+```
+
+The keys that are made for the volume, the microphone, the light and the music work then as well, as long as they do
+such a thing. Super+Space goes to the next layout. No other key does anything.
+
+With `locked` behind it another key works, too. It may change the sound, the light, the music, the layout and the
+magnifier, use `screens`, `lock` and `ask`, and `run` what you write there. Whoever stands before the locked screens can
+press that key, so write only what everybody may do. What it starts opens below the lock, and does not get the keyboard.
+
+Everything else is wrong behind `locked`, and `luminus check` says so: such a key neither opens a terminal nor closes a
+window.
 
 ## All keys for one window
 
@@ -187,8 +233,8 @@ They are there without being written down. This table is written by the program 
 |---|---|
 | `super` | `launcher` |
 | `super+return` | `terminal` |
-| `super+space` | `layout next` |
-| `super+shift+space` | `layout previous` |
+| `super+space locked` | `layout next` |
+| `super+shift+space locked` | `layout previous` |
 | `print` | `picture` |
 | `shift+print` | `picture area` |
 | `super+l` | `lock` |
@@ -357,6 +403,7 @@ They are there without being written down. This table is written by the program 
 | `pointer hide` | Hide the pointer until it moves |
 | `pointer scroll [on\|off]` | Let the mouse scroll in place of moving the pointer, or not |
 | `pointer` | Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 -10" |
+| `touchpad [on\|off]` | Let the touchpad rest, or use it again. It counts until the settings are read again |
 | `zoom in` | Show what is near the pointer larger |
 | `zoom out` | Less large, and in the end as usual |
 | `zoom [on\|off]` | As large as the last time, or as usual |

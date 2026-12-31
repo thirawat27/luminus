@@ -1,4 +1,5 @@
-// What the keys of the keyboards mean: their layouts, and which of them is used now. It is the same one on all keyboards.
+// What the keys of the keyboards mean: their layouts, and which of them is used now. It is the same one on
+// all keyboards, and if somebody wants that, each window has its own.
 #ifndef LUMINUS_LAYOUT_H
 #define LUMINUS_LAYOUT_H
 

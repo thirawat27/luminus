@@ -15,6 +15,7 @@
 #include "settings/action.h"
 #include "settings/config.h"
 #include "settings/items.h"
+#include "settings/gear.h"
 #include "settings/shortcut.h"
 #include "settings/start.h"
 #include "settings/trigger.h"
@@ -49,6 +50,7 @@ static int check(const char *path) {
 	items_reset();
 	labels_reset();
 	starts_reset();
+	gears_reset();
 	triggers_finish();
 	shortcuts_finish();
 	return wrongs > 0;

@@ -9,9 +9,12 @@
 
 #include "base/server.h"
 #include "base/tap.h"
+#include "input/cursor.h"
+#include "input/grab.h"
 #include "input/method.h"
 #include "programs/idle.h"
 #include "settings/layout.h"
+#include "settings/settings.h"
 #include "settings/shortcut.h"
 #include "window/choice.h"
 
@@ -40,6 +43,10 @@ static bool switch_console(struct server *server, xkb_keysym_t sign) {
 	}
 	wlr_session_change_vt(server->session, sign - XKB_KEY_XF86Switch_VT_1 + 1);
 	return true;
+}
+
+static bool is_modifier(xkb_keysym_t sign) {
+	return (sign >= XKB_KEY_Shift_L && sign <= XKB_KEY_Hyper_R) || sign == XKB_KEY_ISO_Level3_Shift;
 }
 
 // Whether this key went down for us. Then no program hears that it goes up.
@@ -74,7 +81,7 @@ static void repeat(struct keyboard *keyboard, uint32_t key, int after) {
 static int on_again(void *data) {
 	struct keyboard *keyboard = data;
 	const uint32_t key = keyboard->again;
-	if (key != 0 && !keyboard->server->locked && shortcut_repeats(key) && shortcut_use(keyboard->server, keyboard->keyboard, key)) {
+	if (key != 0 && shortcut_repeats(key) && shortcut_use(keyboard->server, keyboard->keyboard, key)) {
 		repeat(keyboard, key, 1000 / keyboard->keyboard->repeat_info.rate + 1);
 	}
 	return 0;
@@ -94,7 +101,7 @@ static void on_key(struct wl_listener *listener, void *data) {
 	const xkb_keysym_t plain = xkb_state_key_get_one_sym(keyboard->keyboard->xkb_state, event->keycode + 8);
 	const bool tapped = event->state == WL_KEYBOARD_KEY_STATE_RELEASED && tap_end(event->keycode);
 	if (event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
-		const bool begins = server->holder == NULL && !server->locked && (plain == XKB_KEY_Super_L || plain == XKB_KEY_Super_R) &&
+		const bool begins = (plain == XKB_KEY_Super_L || plain == XKB_KEY_Super_R) &&
 			keyboard->keyboard->num_keycodes == 1;
 		tap_begin(begins ? event->keycode : 0);
 	}
@@ -104,6 +111,7 @@ static void on_key(struct wl_listener *listener, void *data) {
 			keyboard->again = 0;
 		}
 		if (take_back(keyboard, event->keycode)) {
+			shortcut_let_go(server, event->keycode);
 			return;
 		}
 	} else {
@@ -114,13 +122,16 @@ static void on_key(struct wl_listener *listener, void *data) {
 		for (int at = 0; at < count; at++) {
 			ours = switch_console(server, signs[at]) || ours;
 		}
-		if (ours || (server->holder == NULL && !server->locked && shortcut_use(server, keyboard->keyboard, event->keycode))) {
+		if (ours || shortcut_use(server, keyboard->keyboard, event->keycode)) {
 			take(keyboard, event->keycode);
 			repeat(keyboard, event->keycode, keyboard->keyboard->repeat_info.delay);
 			return;
 		}
 	}
 	const bool down = event->state == WL_KEYBOARD_KEY_STATE_PRESSED;
+	if (down && settings()->cursor_hides_typing && !grab_is_on() && !is_modifier(plain)) {
+		cursor_hide(server);
+	}
 	if (!method_takes_key(keyboard->keyboard, event->time_msec, event->keycode, down)) {
 		wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
 		wlr_seat_keyboard_notify_key(server->seat, event->time_msec, event->keycode, event->state);

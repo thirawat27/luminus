@@ -26,7 +26,17 @@ What a key does, such as
 .BR "key super+shift+q = close" .
 Before a + stands super, ctrl, alt or shift. With
 .B repeat
-behind the keys it goes on as long as they are held. Several actions have commas between them, and
+behind the keys it goes on as long as they are held. With
+.B locked
+it also works while the screens are locked, as the keys for the volume, the light and the music do anyway. With
+.B release
+it happens when the key goes up, and with
+.B always
+also while a window has all keys.
+.B place
+and
+.B letter
+say whether it is the key at this place of an English keyboard, or the one with this letter. Several actions have commas between them, and
 .B none
 takes a key away.
 .TP
@@ -66,6 +76,14 @@ takes on, off and fullscreen, and
 .B off
 turns the screen off. The name is that of the socket, or the maker, the model and the serial number. A * stands for any letters.
 .TP
+.B device \fIname\fR = \fIwhat\fR
+Only one mouse, touchpad, touchscreen or tablet, such as
+.BR "device Logitech* = speed \-20, natural yes" .
+It takes what stands behind mouse and touchpad in the settings below, and off, screen, area, turn, calibrate and pressure:
+.BR "device Wacom* = screen HDMI\-A\-1, area 0% 0% 50% 100%, pressure 10% 90%" .
+.B luminus get devices
+has the names. A * stands for any letters.
+.TP
 .B start \fR= \fIcommand\fR
 A program that begins together with Luminus.
 .TP
@@ -96,10 +114,6 @@ Another file with such lines, in the place of this one. A name alone lies beside
 A variable for all programs that start afterwards.
 .SH SETTINGS
 .\" man-settings: written by tests/documents.sh
-.TP
-\fBworkspace 2\fR = text
-The name of a workspace. "workspace to Mail" goes there.
-Without it: Mail.
 .TP
 \fBworkspaces\fR = \fI1 to 32\fR
 How many workspaces each screen has from the beginning.
@@ -197,6 +211,10 @@ Without it: empty.
 Options of XKB, such as "caps:escape, grp:alt_shift_toggle".
 Without it: empty.
 .TP
+\fBkeyboard remember\fR = \fIno or window\fR
+Whether each window keeps the layout that you have used in it last. A new one begins with the first layout.
+Without it: no.
+.TP
 \fBkeyboard repeat\fR = \fI0 to 200\fR
 How often a key that is held comes again in a second. 0 is never.
 Without it: 25.
@@ -207,6 +225,10 @@ Without it: 600.
 .TP
 \fBkeyboard numbers\fR = \fIyes or no\fR
 Whether the keys on the right of a keyboard write numbers from the beginning.
+Without it: no.
+.TP
+\fBkeys by place\fR = \fIyes or no\fR
+Whether super+q and all others are the keys at that place of an English keyboard, whatever is written on them.
 Without it: no.
 .TP
 \fBprograms take keys\fR = \fIyes or no\fR
@@ -237,6 +259,18 @@ Without it: no.
 How far the wheel scrolls, in percent.
 Without it: 100.
 .TP
+\fBmouse scroll way\fR = \fIusual, fingers, edge, button or never\fR
+With what a mouse without a wheel scrolls: "button" is one that you hold while you move it.
+Without it: usual.
+.TP
+\fBmouse scroll button\fR = \fIusual, middle, right, back or forward\fR
+Which button that is.
+Without it: usual.
+.TP
+\fBmouse scroll lock\fR = \fIyes or no\fR
+Whether you press that button once, and once more at the end, and do not have to hold it.
+Without it: no.
+.TP
 \fBmouse middle\fR = \fIyes or no\fR
 Whether both buttons at once are the middle one.
 Without it: no.
@@ -261,6 +295,14 @@ Without it: no.
 How far two fingers scroll, in percent.
 Without it: 100.
 .TP
+\fBtouchpad scroll way\fR = \fIusual, fingers, edge, button or never\fR
+With what it scrolls: two fingers, or one at the right edge.
+Without it: usual.
+.TP
+\fBtouchpad click\fR = \fIusual, areas or fingers\fR
+Which button it is when you press it down: that of the area below your finger, or that of so many fingers.
+Without it: usual.
+.TP
 \fBtouchpad tap\fR = \fIyes or no\fR
 Whether a tap is a click, one with two fingers the right button and one with three the middle one.
 Without it: yes.
@@ -268,6 +310,22 @@ Without it: yes.
 \fBtouchpad drag\fR = \fIyes or no\fR
 Whether a tap and a finger that stays afterwards drag.
 Without it: yes.
+.TP
+\fBtouchpad tap order\fR = \fIright\-middle or middle\-right\fR
+What two fingers and three fingers are, with a tap and with a click.
+Without it: right\-middle.
+.TP
+\fBtouchpad drag lock\fR = \fIno, short or yes\fR
+Whether you can lift the finger while you drag: for a moment, or until the next tap.
+Without it: no.
+.TP
+\fBtouchpad drag fingers\fR = \fIno, three or four\fR
+Whether so many fingers drag. Swipes with as many are gone then.
+Without it: no.
+.TP
+\fBtouchpad rest\fR = \fInever, always or mouse\fR
+When the touchpad does nothing at all: always, or while there is a mouse.
+Without it: never.
 .TP
 \fBtouchpad typing\fR = \fIyes or no\fR
 Whether the touchpad rests while somebody types.
@@ -280,6 +338,14 @@ Without it: empty.
 \fBcursor size\fR = \fI8 to 256\fR
 How large they are.
 Without it: 24.
+.TP
+\fBcursor hide\fR = \fI0 to 3600\fR
+After how many seconds the pointer is hidden when nobody moves it. 0 is never.
+Without it: 0.
+.TP
+\fBcursor hide typing\fR = \fIyes or no\fR
+Whether it is hidden while somebody types, until it moves.
+Without it: no.
 .TP
 \fBcorner delay\fR = \fI0 to 5000\fR
 How many milliseconds the pointer has to rest in a corner of the screen before that does something.
@@ -294,8 +360,8 @@ is no.
 .nf
 key super                         = launcher
 key super+return                  = terminal
-key super+space                   = layout next
-key super+shift+space             = layout previous
+key super+space locked            = layout next
+key super+shift+space locked      = layout previous
 key print                         = picture
 key shift+print                   = picture area
 key super+l                       = lock

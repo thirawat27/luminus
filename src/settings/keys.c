@@ -65,6 +65,15 @@ xkb_keysym_t keys_sign(struct xkb_keymap *keymap, xkb_keycode_t code, xkb_layout
 	return xkb_keymap_key_get_syms_by_level(keymap, code, layout, 0, &signs) > 0 ? signs[0] : XKB_KEY_NoSymbol;
 }
 
+bool keys_are_special(xkb_keysym_t sign) {
+	for (size_t at = 0; at < COUNT(names); at++) {
+		if (names[at].sign == sign) {
+			return sign >= XKB_KEY_XF86MonBrightnessUp;
+		}
+	}
+	return false;
+}
+
 // "super+?" is Super, Shift and the key of the slash.
 static void without_shift(struct xkb_keymap *english, struct keys *keys) {
 	const xkb_keycode_t last = xkb_keymap_max_keycode(english);

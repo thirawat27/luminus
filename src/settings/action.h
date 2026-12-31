@@ -25,6 +25,9 @@ bool orders_known(const char *text);
 bool orders_take_all(const char *text);
 // Whether they are for a window that gets all keys as well, as its only way out.
 bool orders_give_keys_back(const struct orders *orders);
+// The first one of them that no key does while the screens are locked, or NULL. When nobody has asked for that, it is
+// all but the sound, the light and the music.
+const char *orders_wrong_while_locked(const struct orders *orders, bool asked);
 void orders_free(struct orders *orders);
 void orders_do(struct server *server, const struct orders *orders);
 // The same for a window that has just come: "maximize" makes it so, also when it already is.

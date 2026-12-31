@@ -18,6 +18,7 @@
 #include "settings/files.h"
 #include "settings/lines.h"
 #include "settings/notice.h"
+#include "settings/gear.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -48,7 +49,7 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 
 static void complain(const char *what, char wrong[]) {
 	static const char *const words[] = {"key", "window", "screen", "environment", "away", "include", "menu",
-		"workspace", "mouse", "swipe", "pinch", "corner", "touch"};
+		"device", "workspace", "mouse", "swipe", "pinch", "corner", "touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -87,6 +88,8 @@ static void read_line(char *line, char wrong[]) {
 		wanted_add(rest, value, wrong);
 	} else if (words_begin(what, "workspace", &rest)) {
 		labels_add(rest, value, wrong);
+	} else if (words_begin(what, "device", &rest)) {
+		gears_add(rest, value, wrong);
 	} else if (words_begin(what, "away", &rest)) {
 		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "menu", &rest)) {
@@ -165,6 +168,7 @@ bool config_read(const char *path, bool usual, config_say say) {
 	labels_reset();
 	absences_reset();
 	items_reset();
+	gears_reset();
 	starts_reset();
 	files_reset();
 	main_file = path;
@@ -269,6 +273,7 @@ bool config_start(struct server *server, const char *path) {
 void config_finish(struct server *server) {
 	labels_reset();
 	starts_reset();
+	gears_reset();
 	wl_list_remove(&parts.reload.link);
 	notices_finish(server);
 	files_finish(server);
@@ -307,6 +312,10 @@ void config_print_example(FILE *file) {
 		"\n"
 		"# The name of a workspace. \"workspace to Mail\" goes there\n"
 		"#workspace 2 = Mail\n"
+		"# Only one mouse, touchpad, touchscreen or tablet. \"luminus get devices\" has their names. It takes what stands\n"
+		"# behind \"mouse\" and \"touchpad\" below, and off, screen, area, turn, calibrate and pressure.\n"
+		"#device Logitech* = speed -20, natural yes\n"
+		"#device Wacom* = screen HDMI-A-1, area 0% 0% 50% 100%, pressure 10% 90%\n"
 		"\n"
 		"# Programs that begin together with Luminus, one in each line\n"
 		"#start = waybar\n"
@@ -331,7 +340,9 @@ void config_print_example(FILE *file) {
 		"#environment MOZ_ENABLE_WAYLAND = 1\n"
 		"\n", file);
 	settings_print(file);
-	fputs("# These keys are there from the beginning. Behind \"repeat\" they go on as long as they are held.\n", file);
+	fputs("# These keys are there from the beginning. With \"repeat\" behind them they go on as long as they are\n"
+		"# held, with \"release\" they do it when they go up, with \"locked\" they\n"
+		"# also count while the screens are locked, and with \"always\" while a program has all keys.\n", file);
 	shortcuts_print(file);
 	fputs("\n# And so are these. \"none\" gives them back to the programs.\n", file);
 	triggers_print(file);

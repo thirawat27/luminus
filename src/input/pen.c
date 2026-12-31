@@ -15,6 +15,7 @@
 #include "input/below.h"
 #include "input/corner.h"
 #include "input/cursor.h"
+#include "input/device.h"
 #include "input/follow.h"
 #include "input/grab.h"
 #include "input/hold.h"
@@ -44,6 +45,7 @@ struct pen {
 	enum role role;
 	struct held held[HELD];
 	double x, y;
+	double part_x, part_y; // the same as the tablet has told it, as parts of what it reaches
 	double origin_x, origin_y; // of the surface that it belongs to
 	double tilt_x, tilt_y;
 	uint32_t time; // of its last event
@@ -344,7 +346,9 @@ static struct pen *pen_of(struct wlr_tablet *tablet, struct wlr_tablet_tool *too
 
 // The devices tell places as parts of what they reach.
 static void find_place(struct pen *pen, double x, double y) {
-	wlr_cursor_absolute_to_layout_coords(parts.server->cursor, pen->tablet, x, y, &pen->x, &pen->y);
+	pen->part_x = x;
+	pen->part_y = y;
+	devices_place(pen->tablet, x, y, &pen->x, &pen->y);
 }
 
 static void on_proximity(struct wl_listener *listener, void *data) {
@@ -364,7 +368,7 @@ static void on_proximity(struct wl_listener *listener, void *data) {
 static void tell_axes(struct pen *pen, const struct wlr_tablet_tool_axis_event *event) {
 	const uint32_t axes = event->updated_axes;
 	if ((axes & WLR_TABLET_TOOL_AXIS_PRESSURE) != 0) {
-		wlr_send_tablet_v2_tablet_tool_pressure(pen->known, event->pressure);
+		wlr_send_tablet_v2_tablet_tool_pressure(pen->known, devices_pressure(pen->tablet, event->pressure));
 	}
 	if ((axes & WLR_TABLET_TOOL_AXIS_DISTANCE) != 0) {
 		wlr_send_tablet_v2_tablet_tool_distance(pen->known, event->distance);
@@ -398,10 +402,8 @@ static void on_axis(struct wl_listener *listener, void *data) {
 			pen->x = parts.server->cursor->x + event->dx;
 			pen->y = parts.server->cursor->y + event->dy;
 		} else {
-			const double x = pen->x, y = pen->y;
-			find_place(pen, event->x, event->y);
-			pen->x = (axes & WLR_TABLET_TOOL_AXIS_X) != 0 ? pen->x : x;
-			pen->y = (axes & WLR_TABLET_TOOL_AXIS_Y) != 0 ? pen->y : y;
+			find_place(pen, (axes & WLR_TABLET_TOOL_AXIS_X) != 0 ? event->x : pen->part_x,
+				(axes & WLR_TABLET_TOOL_AXIS_Y) != 0 ? event->y : pen->part_y);
 		}
 		go(pen);
 	}

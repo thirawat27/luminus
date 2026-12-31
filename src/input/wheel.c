@@ -18,7 +18,7 @@ void wheel_set(bool on) {
 
 static void turn(struct server *server, uint32_t time, enum wl_pointer_axis axis, double way) {
 	if (way != 0) {
-		wlr_seat_pointer_notify_axis(server->seat, time, axis, way * settings()->mouse_scroll / 100, 0,
+		wlr_seat_pointer_notify_axis(server->seat, time, axis, way * settings()->mouse.scroll / 100, 0,
 			WL_POINTER_AXIS_SOURCE_CONTINUOUS, WL_POINTER_AXIS_RELATIVE_DIRECTION_IDENTICAL);
 	}
 }

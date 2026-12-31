@@ -348,6 +348,15 @@ bool orders_give_keys_back(const struct orders *orders) {
 	return false;
 }
 
+const char *orders_wrong_while_locked(const struct orders *orders, bool asked) {
+	for (int at = 0; at < orders->count; at++) {
+		if (orders->list[at].action->locked < (asked ? LOCKED_ASKED : LOCKED_USUAL)) {
+			return orders->list[at].action->name;
+		}
+	}
+	return NULL;
+}
+
 // What "maximize" without "on" or "off" means now, also inside of an "if".
 static uint32_t bare = CHANGE_OTHER;
 
