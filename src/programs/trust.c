@@ -4,6 +4,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -17,9 +18,13 @@
 #include "base/server.h"
 #include "settings/settings.h"
 
+#ifndef SO_PEERPIDFD
+#define SO_PEERPIDFD 77 // of Linux 6.5
+#endif
+
 struct friend {
 	struct wl_client *client;
-	struct wl_list link; // parts.friends
+	struct wl_list link; // parts.friends or parts.started
 	struct wl_listener destroy;
 };
 
@@ -34,7 +39,9 @@ static struct {
 	struct server *server;
 	struct wl_event_source *source; // NULL when nobody can come any more
 	int socket;
-	struct wl_list friends;
+	struct wl_list friends; // the programs of the desktop
+	struct wl_list started; // those that stand behind "trusted" in the settings
+	struct wl_listener created;
 	struct wlr_security_context_manager_v1 *sandboxes;
 } parts;
 
@@ -74,12 +81,12 @@ static const struct {
 	{"zwlr_output_power_manager_v1", FOR_FREE},
 };
 
-bool trust_has(const struct wl_client *client) {
+static bool has(const struct wl_list *list, const struct wl_client *client) {
 	const struct friend *friend;
-	if (parts.friends.next == NULL) {
+	if (list->next == NULL) {
 		return false;
 	}
-	wl_list_for_each(friend, &parts.friends, link) {
+	wl_list_for_each(friend, list, link) {
 		if (friend->client == client) {
 			return true;
 		}
@@ -87,17 +94,63 @@ bool trust_has(const struct wl_client *client) {
 	return false;
 }
 
-static bool is_started_as_trusted(const struct wl_client *client) {
-	const struct leader *leader;
+bool trust_has(const struct wl_client *client) {
+	return has(&parts.friends, client);
+}
+
+static void on_destroy(struct wl_listener *listener, void *data) {
+	struct friend *friend = wl_container_of(listener, friend, destroy);
+	wl_list_remove(&friend->link);
+	wl_list_remove(&friend->destroy.link);
+	free(friend);
+}
+
+static bool keep(struct wl_list *list, struct wl_client *client) {
+	struct friend *friend = calloc(1, sizeof(*friend));
+	if (friend == NULL) {
+		wlr_log_errno(WLR_ERROR, "Cannot trust a program");
+		return false;
+	}
+	friend->client = client;
+	friend->destroy.notify = on_destroy;
+	wl_client_add_destroy_listener(client, &friend->destroy);
+	wl_list_insert(list, &friend->link);
+	return true;
+}
+
+// The session of the program that has just come, or -1 when that is gone already: then its number may be that of another one.
+static pid_t session_of(struct wl_client *client) {
 	pid_t number;
+	int program = -1;
+	socklen_t size = sizeof(program);
 	wl_client_get_credentials(client, &number, NULL, NULL);
+	const bool known = getsockopt(wl_client_get_fd(client), SOL_SOCKET, SO_PEERPIDFD, &program, &size) == 0;
+	const bool gone = !known && errno != ENOPROTOOPT; // An older Linux cannot say it.
 	const pid_t session = getsid(number);
+	struct pollfd end = {.fd = program, .events = POLLIN};
+	const bool ended = known && poll(&end, 1, 0) != 0;
+	if (known) {
+		close(program);
+	}
+	return gone || ended ? -1 : session;
+}
+
+static bool is_started_as_trusted(struct wl_client *client) {
+	const struct leader *leader;
+	const pid_t session = session_of(client);
 	wl_list_for_each(leader, &leaders, link) {
 		if (leader->number == session) {
 			return true;
 		}
 	}
 	return false;
+}
+
+// Nobody asks again later. The program may have ended by then and left its connection to another one, and its number too.
+static void on_created(struct wl_listener *listener, void *data) {
+	if (is_started_as_trusted(data)) {
+		keep(&parts.started, data);
+	}
 }
 
 bool trust_hides(const struct wl_client *client, const struct wl_global *global) {
@@ -118,7 +171,7 @@ bool trust_hides(const struct wl_client *client, const struct wl_global *global)
 		case FOR_DESKTOP:
 			return parts.server->has_desktop;
 		case FOR_TRUSTED:
-			return !(settings()->trust == TRUST_ALL && !parts.server->has_desktop) && !is_started_as_trusted(client);
+			return !(settings()->trust == TRUST_ALL && !parts.server->has_desktop) && !has(&parts.started, client);
 		}
 	}
 	return false;
@@ -164,26 +217,14 @@ void trust_run(const char *line) {
 	wl_list_insert(&leaders, &leader->link);
 }
 
-static void on_destroy(struct wl_listener *listener, void *data) {
-	struct friend *friend = wl_container_of(listener, friend, destroy);
-	wl_list_remove(&friend->link);
-	wl_list_remove(&friend->destroy.link);
-	free(friend);
-}
-
 static void let_in(struct server *server, int file) {
-	struct friend *friend = calloc(1, sizeof(*friend));
-	struct wl_client *client = friend != NULL ? wl_client_create(server->display, file) : NULL;
+	struct wl_client *client = wl_client_create(server->display, file);
 	if (client == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot let a program of the desktop in");
-		free(friend);
 		close(file);
-		return;
+	} else if (!keep(&parts.friends, client)) {
+		wl_client_destroy(client);
 	}
-	friend->client = client;
-	friend->destroy.notify = on_destroy;
-	wl_client_add_destroy_listener(client, &friend->destroy);
-	wl_list_insert(&parts.friends, &friend->link);
 }
 
 static void stop(void) {
@@ -235,6 +276,9 @@ bool trust_sandbox(const struct wl_client *client, const char **program, const c
 
 bool trust_start(struct server *server, int socket) {
 	wl_list_init(&parts.friends);
+	wl_list_init(&parts.started);
+	parts.created.notify = on_created;
+	wl_display_add_client_created_listener(server->display, &parts.created);
 	parts.server = server;
 	parts.sandboxes = wlr_security_context_manager_v1_create(server->display);
 	if (parts.sandboxes == NULL) {
@@ -256,6 +300,7 @@ bool trust_start(struct server *server, int socket) {
 void trust_finish(struct server *server) {
 	struct leader *leader, *next;
 	stop();
+	wl_list_remove(&parts.created.link);
 	// They go on by themselves until they notice that the screens are gone.
 	wl_list_for_each_safe(leader, next, &leaders, link) {
 		wl_list_remove(&leader->link);

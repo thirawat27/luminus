@@ -86,8 +86,16 @@ static struct view look(struct wl_display *display) {
 	return view;
 }
 
-static int look_and_tell(const char *path) {
+static int look_and_tell(const char *path, bool leaves) {
+	// Then a child goes its own way once it has come. What it may do was said by then: its number means nothing later, when
+	// it may be that of another program.
+	const pid_t child = leaves ? fork() : 0;
+	if (child != 0) {
+		CHECK(child > 0 && waitpid(child, NULL, 0) == child);
+		return EXIT_SUCCESS;
+	}
 	struct wl_display *display = wl_display_connect(NULL);
+	CHECK(!leaves || (display != NULL && wl_display_roundtrip(display) >= 0 && setsid() > 0));
 	const struct view view = look(display);
 	wl_display_disconnect(display);
 	char beside[128];
@@ -125,6 +133,7 @@ static void write_settings(const char *path, const char *own, const char *folder
 	fprintf(file, "start trusted = %s --look %s/trusted\n", own, folder);
 	// A program that it starts may do the same, also when the first one has ended.
 	fprintf(file, "start trusted = (sleep 0.3; %s --look %s/later) &\n", own, folder);
+	fprintf(file, "start trusted = %s --leave %s/leaves\n", own, folder);
 	fprintf(file, "%s\n", more);
 	CHECK(fclose(file) == 0 && rename(beside, path) == 0);
 }
@@ -181,8 +190,8 @@ static struct view look_now(const char *socket) {
 }
 
 int main(int count, char *words[]) {
-	if (count == 3 && strcmp(words[1], "--look") == 0) {
-		return look_and_tell(words[2]);
+	if (count == 3 && (strcmp(words[1], "--look") == 0 || strcmp(words[1], "--leave") == 0)) {
+		return look_and_tell(words[2], strcmp(words[1], "--leave") == 0);
 	}
 	CHECK(count == 2);
 	char folder[] = "/tmp/luminus-XXXXXX", own[256] = "", settings[64], what[512], said[512];
@@ -210,6 +219,7 @@ int main(int count, char *words[]) {
 	CHECK(told(folder, "usual") == 0);
 	CHECK(told(folder, "trusted") == GUARDED);
 	CHECK(told(folder, "later") == GUARDED);
+	CHECK(told(folder, "leaves") == GUARDED);
 
 	// One that nobody has named sees the rest, and in a sandbox not even that.
 	struct wl_display *display = wl_display_connect(socket);
