@@ -82,6 +82,9 @@ start = swaybg -i ~/Pictures/wallpaper.jpg
 start = mako
 ```
 
+In Debian and Ubuntu `waybar` and `mako` begin by themselves with a session. Leave their lines out there, or you see the
+bar twice. `systemctl --user status waybar` says whether it is so on your computer.
+
 Programs that only know X11 come through Xwayland. It starts with the first of them, and ends some time after the last
 one. With `x11 = always` it stays, so that the first one comes sooner. `start x11` has what these programs need each
 time:
