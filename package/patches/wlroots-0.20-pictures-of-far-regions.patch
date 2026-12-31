@@ -1,0 +1,22 @@
+screencopy: refuse regions that are far outside of the output
+
+Their place and size together were more than an int can say, so the check
+before the copy could pass although nothing of the region is on the output.
+---
+--- a/types/wlr_screencopy_v1.c
++++ b/types/wlr_screencopy_v1.c
+@@ -571,6 +571,14 @@
+ 		int ow, oh;
+ 		wlr_output_effective_resolution(output, &ow, &oh);
+ 
++		// Just large enough to compute with. A region that is only partly on
++		// the output fails later, once its place is known in pixels.
++		if (box->x < 0 || box->y < 0 || box->width <= 0 || box->height <= 0 ||
++				box->x > ow || box->y > oh ||
++				box->width > ow + 1 || box->height > oh + 1) {
++			goto error;
++		}
++
+ 		buffer_box = *box;
+ 
+ 		wlr_box_transform(&buffer_box, &buffer_box,
