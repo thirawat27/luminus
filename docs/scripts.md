@@ -101,6 +101,13 @@ The window that was used last comes first.
 
 `active` is the screen that was used last. `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
 
+`luminus get devices` tells what there is to point with, for [lines with `device`](settings.md#one-device). The kind is
+`mouse`, `touchpad`, `touchscreen` or `tablet`, and the screen is there for those that belong to one:
+
+```json
+[{"name": "ELAN Touchscreen", "kind": "touchscreen", "screen": "eDP-1"}]
+```
+
 With `jq` you take out what you need:
 
 ```sh

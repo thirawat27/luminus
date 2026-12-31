@@ -72,7 +72,7 @@ static const char help[] =
 	"luminus actions                  lists everything that a key can do\n"
 	"luminus example                  shows a file with all settings\n"
 	"luminus do <what>                does one of the actions now, such as: luminus do workspace next, maximize\n"
-	"luminus get windows|screens      tells what there is, as JSON\n"
+	"luminus get windows|screens|devices  tells what there is, as JSON\n"
 	"luminus watch                    goes on to tell what changes, a line of JSON for each thing\n"
 	"\n"
 	"The settings are in ~/.config/luminus/luminus.conf. As a window manager it also takes:\n"

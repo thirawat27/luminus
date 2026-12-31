@@ -34,6 +34,7 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `corner top-left = show-desktop` | The pointer that rests in a corner of the screen |
 | `touch left = workspace previous` | A finger that comes from an edge of a touchscreen |
 | `window firefox = workspace 2` | [What happens to the windows](rules.md) of a program |
+| `device Logitech* = speed -20` | [One mouse, touchpad, touchscreen or tablet](#one-device) alone |
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
@@ -75,14 +76,23 @@ This table is written by the program itself.
 | `mouse natural` | yes or no | `no` | Whether the wheel moves the page and not the view |
 | `mouse left-handed` | yes or no | `no` | Whether the buttons are the other way around |
 | `mouse scroll` | 10 to 1000 | `100` | How far the wheel scrolls, in percent |
+| `mouse scroll way` | usual, fingers, edge, button or never | `usual` | With what a mouse without a wheel scrolls: "button" is one that you hold while you move it |
+| `mouse scroll button` | usual, middle, right, back or forward | `usual` | Which button that is |
+| `mouse scroll lock` | yes or no | `no` | Whether you press that button once, and once more at the end, and do not have to hold it |
 | `mouse middle` | yes or no | `no` | Whether both buttons at once are the middle one |
 | `touchpad speed` | -100 to 100 | `0` | From -100 to 100 |
 | `touchpad even` | yes or no | `no` | Whether the pointer goes the same way however fast the finger is |
 | `touchpad natural` | yes or no | `yes` | Whether two fingers move the page and not the view |
 | `touchpad left-handed` | yes or no | `no` | Whether the buttons are the other way around |
 | `touchpad scroll` | 10 to 1000 | `100` | How far two fingers scroll, in percent |
+| `touchpad scroll way` | usual, fingers, edge, button or never | `usual` | With what it scrolls: two fingers, or one at the right edge |
+| `touchpad click` | usual, areas or fingers | `usual` | Which button it is when you press it down: that of the area below your finger, or that of so many fingers |
 | `touchpad tap` | yes or no | `yes` | Whether a tap is a click, one with two fingers the right button and one with three the middle one |
 | `touchpad drag` | yes or no | `yes` | Whether a tap and a finger that stays afterwards drag |
+| `touchpad tap order` | right-middle or middle-right | `right-middle` | What two fingers and three fingers are, with a tap and with a click |
+| `touchpad drag lock` | no, short or yes | `no` | Whether you can lift the finger while you drag: for a moment, or until the next tap |
+| `touchpad drag fingers` | no, three or four | `no` | Whether so many fingers drag. Swipes with as many are gone then |
+| `touchpad rest` | never, always or mouse | `never` | When the touchpad does nothing at all: always, or while there is a mouse |
 | `touchpad typing` | yes or no | `yes` | Whether the touchpad rests while somebody types |
 | `cursor theme` | text | empty | The name of the pictures of the pointer. Empty is that of the system |
 | `cursor size` | 8 to 256 | `24` | How large they are |
@@ -149,9 +159,54 @@ touchpad natural = yes
 touchpad tap     = yes
 ```
 
+Some people like these better:
+
+```conf
+mouse scroll way       = button
+mouse scroll button    = back
+touchpad click         = fingers
+touchpad tap order     = middle-right
+touchpad drag lock     = yes
+touchpad drag fingers  = three
+touchpad rest          = mouse
+key XF86TouchpadToggle = touchpad
+```
+
+- A trackball without a wheel scrolls while you hold a button and move the ball. With `mouse scroll lock` you press it
+  once and do not hold it.
+- `touchpad click` is about pressing the touchpad down: `areas` has the buttons at its lower edge, and with `fingers` two
+  of them are the right button. `usual` is what the driver finds best for it.
+- With `touchpad drag fingers` three or four fingers drag, and then swipes with as many do not come.
+- `touchpad rest = mouse` lets the touchpad rest while a mouse is there. The action `touchpad` switches it off and on.
+
 > [!NOTE]
-> These settings go to libinput, but nobody has tried them on a real mouse or touchpad yet. What a device cannot do is
-> left out.
+> These settings go to libinput. The tests see that it is told the right things, but nobody has tried them on a real
+> mouse or touchpad yet. What a device cannot do is left out.
+
+## One device
+
+```conf
+device Logitech*         = speed -20, natural yes, scroll 150
+device *Touchpad*        = tap no, scroll way edge
+device "Old mouse"       = off
+device ELAN Touchscreen  = screen eDP-1, turn left
+device Wacom*Pen         = screen HDMI-A-1, area 0% 0% 50% 100%, pressure 10% 90%
+```
+
+`luminus get devices` has the names. A `*` stands for any letters, and capital letters make no difference. A line takes
+what is [in the table](#all-settings) behind `mouse` and `touchpad`, without that word, and these:
+
+| Word | What it does |
+|---|---|
+| `off` | Nothing comes from this device |
+| `screen HDMI-A-1` | A touchscreen or a tablet belongs to this screen |
+| `area 0% 0% 50% 100%` | Only this part of it is used, and reaches all of the screen: its left, upper, right and lower end |
+| `turn left` | The device itself lies on its side: `left`, `right`, `over` or `none`. When you turn a screen, its touchscreen goes along without this |
+| `calibrate 1 0 0 0 1 0` | The six numbers of a calibration, as those of `LIBINPUT_CALIBRATION_MATRIX`. They come on top of what the system has |
+| `pressure 10% 90%` | From where on the pressure of a pen counts, and where it is all of it |
+
+If several lines fit, all of them count, and the last one that names a thing wins. The places and the pressure were tried
+in the tests, with a touchscreen and a pen that exist only there.
 
 ## The pointer
 

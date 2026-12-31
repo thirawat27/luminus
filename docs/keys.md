@@ -379,6 +379,7 @@ They are there without being written down. This table is written by the program 
 | `pointer hide` | Hide the pointer until it moves |
 | `pointer scroll [on\|off]` | Let the mouse scroll in place of moving the pointer, or not |
 | `pointer` | Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 -10" |
+| `touchpad [on\|off]` | Let the touchpad rest, or use it again. It counts until the settings are read again |
 | `zoom in` | Show what is near the pointer larger |
 | `zoom out` | Less large, and in the end as usual |
 | `zoom [on\|off]` | As large as the last time, or as usual |

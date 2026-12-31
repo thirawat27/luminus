@@ -21,7 +21,7 @@ luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .B luminus do
 .I actions
 .br
-.B luminus get windows\fR|\fBscreens
+.B luminus get windows\fR|\fBscreens\fR|\fBdevices
 .br
 .B luminus watch
 .br
@@ -74,6 +74,9 @@ Tells of all windows as a line of JSON. The one that was used last comes first.
 .TP
 .B get screens
 Tells of the screens and their workspaces.
+.TP
+.B get devices
+Tells of the mice, touchpads, touchscreens and tablets.
 .TP
 .B watch
 Tells first how all is, and then goes on with a line of JSON for each thing that changes.
@@ -366,6 +369,9 @@ Let the mouse scroll in place of moving the pointer, or not.
 .TP
 \fBpointer\fR
 Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 \-10".
+.TP
+\fBtouchpad [on|off]\fR
+Let the touchpad rest, or use it again. It counts until the settings are read again.
 .TP
 \fBzoom in\fR
 Show what is near the pointer larger.

@@ -20,6 +20,7 @@
 #include "programs/trust.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
+#include "settings/gear.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -71,7 +72,7 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 
 static void complain(const char *what, char wrong[]) {
 	static const char *const words[] = {"key", "window", "screen", "start", "environment", "away", "mouse", "swipe", "pinch", "corner",
-		"touch"};
+		"device",		"touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -107,6 +108,8 @@ static void read_line(char *line, char wrong[]) {
 		rule_add(rest, value, wrong);
 	} else if (words_begin(what, "screen", &rest)) {
 		wanted_add(rest, value, wrong);
+	} else if (words_begin(what, "device", &rest)) {
+		gears_add(rest, value, wrong);
 	} else if (words_begin(what, "away", &rest)) {
 		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
@@ -125,6 +128,7 @@ bool config_read(const char *path, config_say say) {
 	rules_reset();
 	wanted_reset();
 	absences_reset();
+	gears_reset();
 	forget_programs();
 	FILE *file = path != NULL ? fopen(path, "re") : NULL;
 	if (file == NULL) {
@@ -273,6 +277,7 @@ bool config_start(struct server *server, const char *path) {
 }
 
 void config_finish(struct server *server) {
+	gears_reset();
 	forget_programs();
 	wl_list_remove(&parts.reload.link);
 	wl_event_source_remove(parts.soon);
@@ -321,6 +326,11 @@ void config_print_example(FILE *file) {
 		"# \"luminus get screens\" has their names, and what stands here for all of them is *.\n"
 		"#screen eDP-1 = scale 1.5, place 0 0\n"
 		"#screen HDMI-A-1 = size 2560x1440, rate 144, turn left, place 1280 0\n"
+		"\n"
+		"# Only one mouse, touchpad, touchscreen or tablet. \"luminus get devices\" has their names. It takes what stands\n"
+		"# behind \"mouse\" and \"touchpad\" below, and off, screen, area, turn, calibrate and pressure.\n"
+		"#device Logitech* = speed -20, natural yes\n"
+		"#device Wacom* = screen HDMI-A-1, area 0% 0% 50% 100%, pressure 10% 90%\n"
 		"\n"
 		"# Programs that begin together with Luminus, one in each line\n"
 		"#start = waybar\n"

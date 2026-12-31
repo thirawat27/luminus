@@ -74,6 +74,14 @@ takes left, right, over and none, and
 .B off
 turns the screen off. The name is that of the socket, or the maker, the model and the serial number. A * stands for any letters.
 .TP
+.B device \fIname\fR = \fIwhat\fR
+Only one mouse, touchpad, touchscreen or tablet, such as
+.BR "device Logitech* = speed \-20, natural yes" .
+It takes what stands behind mouse and touchpad in the settings below, and off, screen, area, turn, calibrate and pressure:
+.BR "device Wacom* = screen HDMI\-A\-1, area 0% 0% 50% 100%, pressure 10% 90%" .
+.B luminus get devices
+has the names. A * stands for any letters.
+.TP
 .B start \fR= \fIcommand\fR
 A program that begins together with Luminus.
 .TP
@@ -201,6 +209,18 @@ Without it: no.
 How far the wheel scrolls, in percent.
 Without it: 100.
 .TP
+\fBmouse scroll way\fR = \fIusual, fingers, edge, button or never\fR
+With what a mouse without a wheel scrolls: "button" is one that you hold while you move it.
+Without it: usual.
+.TP
+\fBmouse scroll button\fR = \fIusual, middle, right, back or forward\fR
+Which button that is.
+Without it: usual.
+.TP
+\fBmouse scroll lock\fR = \fIyes or no\fR
+Whether you press that button once, and once more at the end, and do not have to hold it.
+Without it: no.
+.TP
 \fBmouse middle\fR = \fIyes or no\fR
 Whether both buttons at once are the middle one.
 Without it: no.
@@ -225,6 +245,14 @@ Without it: no.
 How far two fingers scroll, in percent.
 Without it: 100.
 .TP
+\fBtouchpad scroll way\fR = \fIusual, fingers, edge, button or never\fR
+With what it scrolls: two fingers, or one at the right edge.
+Without it: usual.
+.TP
+\fBtouchpad click\fR = \fIusual, areas or fingers\fR
+Which button it is when you press it down: that of the area below your finger, or that of so many fingers.
+Without it: usual.
+.TP
 \fBtouchpad tap\fR = \fIyes or no\fR
 Whether a tap is a click, one with two fingers the right button and one with three the middle one.
 Without it: yes.
@@ -232,6 +260,22 @@ Without it: yes.
 \fBtouchpad drag\fR = \fIyes or no\fR
 Whether a tap and a finger that stays afterwards drag.
 Without it: yes.
+.TP
+\fBtouchpad tap order\fR = \fIright\-middle or middle\-right\fR
+What two fingers and three fingers are, with a tap and with a click.
+Without it: right\-middle.
+.TP
+\fBtouchpad drag lock\fR = \fIno, short or yes\fR
+Whether you can lift the finger while you drag: for a moment, or until the next tap.
+Without it: no.
+.TP
+\fBtouchpad drag fingers\fR = \fIno, three or four\fR
+Whether so many fingers drag. Swipes with as many are gone then.
+Without it: no.
+.TP
+\fBtouchpad rest\fR = \fInever, always or mouse\fR
+When the touchpad does nothing at all: always, or while there is a mouse.
+Without it: never.
 .TP
 \fBtouchpad typing\fR = \fIyes or no\fR
 Whether the touchpad rests while somebody types.

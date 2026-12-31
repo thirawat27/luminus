@@ -16,12 +16,12 @@
 #include "draw/scene.h"
 #include "input/corner.h"
 #include "input/cursor.h"
+#include "input/device.h"
 #include "input/grab.h"
 #include "input/hold.h"
 #include "input/point.h"
 #include "input/press.h"
 #include "input/wheel.h"
-#include "settings/settings.h"
 #include "window/frame.h"
 
 struct pointer {
@@ -83,7 +83,7 @@ static void on_motion_absolute(struct wl_listener *listener, void *data) {
 	struct pointer *pointer = wl_container_of(listener, pointer, motion_absolute);
 	const struct wlr_pointer_motion_absolute_event *event = data;
 	double x, y;
-	wlr_cursor_absolute_to_layout_coords(pointer->cursor, &event->pointer->base, event->x, event->y, &x, &y);
+	devices_place(&event->pointer->base, event->x, event->y, &x, &y);
 	pointer_to(pointer->server, &event->pointer->base, x, y, event->time_msec);
 }
 
@@ -129,8 +129,7 @@ static void on_axis(struct wl_listener *listener, void *data) {
 	if (press_scroll(pointer->server, event)) {
 		return;
 	}
-	const bool by_fingers = event->source == WL_POINTER_AXIS_SOURCE_FINGER;
-	const double times = (by_fingers ? settings()->touchpad_scroll : settings()->mouse_scroll) / 100.0;
+	const double times = devices_scroll(&event->pointer->base, event->source == WL_POINTER_AXIS_SOURCE_FINGER);
 	wlr_seat_pointer_notify_axis(pointer->server->seat, event->time_msec, event->orientation, event->delta * times,
 		(int32_t)lround(event->delta_discrete * times), event->source, event->relative_direction);
 }

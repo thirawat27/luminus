@@ -8,6 +8,7 @@
 #include "base/server.h"
 #include "base/words.h"
 #include "input/across.h"
+#include "input/device.h"
 #include "input/grab.h"
 #include "programs/desktop.h"
 #include "programs/trust.h"
@@ -206,6 +207,8 @@ const struct action table[] = {
 	{"pointer", .says = bounds_point, .can_say = bounds_can_point,
 		.help = "Put the pointer into the middle with \"pointer window\" or \"pointer screen\", or somewhere else in "
 			"it, such as \"pointer window 100% 0%\" or \"pointer screen 10 -10\""},
+	{"touchpad", .locked = LOCKED_ASKED, .turns = devices_use_touchpads,
+		.help = "Let the touchpad rest, or use it again. It counts until the settings are read again"},
 	{"zoom in", .locked = LOCKED_ASKED, .does = zoom_step, .value = 0, .help = "Show what is near the pointer larger"},
 	{"zoom out", .locked = LOCKED_ASKED, .does = zoom_step, .value = 1, .help = "Less large, and in the end as usual"},
 	{"zoom", .locked = LOCKED_ASKED, .turns = deed_zoom, .help = "As large as the last time, or as usual"},

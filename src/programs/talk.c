@@ -13,6 +13,7 @@
 #include "base/server.h"
 #include "base/text.h"
 #include "base/words.h"
+#include "input/device.h"
 #include "programs/state.h"
 #include "programs/watch.h"
 #include "settings/action.h"
@@ -129,6 +130,9 @@ static void ask(struct guest *guest, const char *line) {
 		text_add(&guest->answer, "\n");
 	} else if (words_begin(line, "get", &what) && strcmp(what, "screens") == 0) {
 		state_add_screens(&guest->answer, parts.server);
+		text_add(&guest->answer, "\n");
+	} else if (words_begin(line, "get", &what) && strcmp(what, "devices") == 0) {
+		devices_tell(&guest->answer);
 		text_add(&guest->answer, "\n");
 	} else if (strcmp(line, "watch") == 0) {
 		guest->ends = false;

@@ -13,6 +13,7 @@
 #include "draw/scene.h"
 #include "input/below.h"
 #include "input/cursor.h"
+#include "input/device.h"
 #include "input/grab.h"
 #include "input/point.h"
 #include "input/pointer.h"
@@ -177,7 +178,7 @@ static int on_rest(void *data) {
 }
 
 static void follow(struct finger *finger, struct wlr_input_device *device, double x, double y) {
-	wlr_cursor_absolute_to_layout_coords(parts.server->cursor, device, x, y, &finger->x, &finger->y);
+	devices_place(device, x, y, &finger->x, &finger->y);
 }
 
 static void on_down(struct wl_listener *listener, void *data) {
