@@ -57,6 +57,9 @@ These have changed since the first code. Nothing that was there has gone:
 - `menu desktop`, `menu windows` and `menu end` come to the desktop as `ask`, in place of the menus that Luminus shows
   without one. `get list` and `get menu` are new.
 - `-Dsession=false` also leaves out the files for the desktop portal and the menus.
+- A window goes on drawing while a program has its picture, also when it is put away or its screen has no rate. Before,
+  it could stand still until that program asked for the next picture. And a picture that was asked for while the window
+  stood still now comes when it changes.
 - `SIGHUP` reads the settings again. Before, it ended Luminus. Without a file of settings nothing happens.
 - `wp_tearing_control_manager_v1` is new for all programs, once the setting `tearing` is `fullscreen`. Each screen in
   `luminus get screens` has `adaptive` and `tearing`.
