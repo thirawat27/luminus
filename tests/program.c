@@ -390,6 +390,10 @@ struct sheet *window_open_as(struct program *program, const char *name, int widt
 	if (name != NULL) {
 		xdg_toplevel_set_app_id(sheet->toplevel, name);
 	}
+	if (program->fixed) {
+		xdg_toplevel_set_min_size(sheet->toplevel, width, height);
+		xdg_toplevel_set_max_size(sheet->toplevel, width, height);
+	}
 	if (program->wants_frames) {
 		sheet->frame = zxdg_decoration_manager_v1_get_toplevel_decoration(program->frames, sheet->toplevel);
 		zxdg_toplevel_decoration_v1_add_listener(sheet->frame, &frame_listener, sheet);

@@ -4,6 +4,7 @@
 #include <wlr/types/wlr_ext_workspace_v1.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "screen/label.h"
 #include "screen/screen.h"
@@ -305,19 +306,14 @@ static void on_commit(struct wl_listener *listener, void *data) {
 	}
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void spaces_start(struct server *server) {
 	parts.server = server;
 	parts.manager = wlr_ext_workspace_manager_v1_create(server->display, 1);
-	listen(&parts.manager->events.commit, &parts.commit, on_commit);
-	listen(&server->events.spaces_change, &parts.change, on_change);
-	listen(&server->events.settings_change, &parts.settings_change, on_settings_change);
-	listen(&server->events.space_gone, &parts.space_gone, on_space_gone);
-	listen(&server->events.screen_gone, &parts.screen_gone, on_screen_gone);
+	hear(&parts.manager->events.commit, &parts.commit, on_commit);
+	hear(&server->events.spaces_change, &parts.change, on_change);
+	hear(&server->events.settings_change, &parts.settings_change, on_settings_change);
+	hear(&server->events.space_gone, &parts.space_gone, on_space_gone);
+	hear(&server->events.screen_gone, &parts.screen_gone, on_screen_gone);
 }
 
 void spaces_finish(struct server *server) {

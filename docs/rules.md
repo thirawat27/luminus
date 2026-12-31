@@ -15,6 +15,14 @@ A rule says what happens to a window when it comes. On the left stands which one
 - `window foot title *notes*` is only one with such a title.
 - `window title *notes*` is any program with such a title.
 - `window *` is every window.
+- `window kind dialog` is only a window of this kind. A dialog belongs to another window, or has only one size. The other
+  kinds are `x11`, `wayland`, and `splash` and `utility`, which only X11 programs say of a window.
+- `window sandbox org.mozilla.*` is a program in a sandbox that calls it so, and `window sandbox org.flatpak` all in that
+  of Flatpak. X11 programs do not count, since nobody can tell where they are.
+- `window firefox first` is a window of Firefox that comes while it has no other one.
+
+All of these can stand together, with the title at the end: `window * kind x11 first title *Files*`. The name of a program
+can have several words, such as `window Some Program first`.
 
 A `*` stands for any letters, and a `?` for one. Capital letters make no difference. To see the names, open the program
 and ask:

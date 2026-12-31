@@ -59,8 +59,10 @@ The pointer that rests in the corner top\-left, top\-right, bottom\-left or bott
 .B touch \fIedge\fR = \fIactions\fR
 A finger that comes from the left, right, top or bottom edge of a touchscreen.
 .TP
-.B window \fIprogram\fR [title \fItitle\fR] = \fIactions\fR
-What happens to the windows of a program as they come. A * stands for any letters. Three more actions are only for this:
+.B window \fIprogram\fR [kind \fIkind\fR] [sandbox \fIname\fR] [first] [title \fItitle\fR] = \fIactions\fR
+What happens to the windows of a program as they come. A * stands for any letters.
+The kind is dialog, splash, utility, x11 or wayland, and the name that of a sandbox or of the program in it. With first it
+is only a window that comes while its program has no other one. Three more actions are only for this:
 .B workspace 2
 sends the window there,
 .B screen HDMI\-A\-1

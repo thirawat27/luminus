@@ -5,6 +5,7 @@
 #include <wlr/util/log.h>
 #include <wlr/xcursor.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
@@ -351,11 +352,6 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	free(frame);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 void frame_follow(struct window *window, struct wlr_scene_tree *inside) {
 	const float none[4] = {0};
 	struct frame *frame = calloc(1, sizeof(*frame));
@@ -371,11 +367,11 @@ void frame_follow(struct window *window, struct wlr_scene_tree *inside) {
 	frame->grip = wlr_scene_rect_create(frame->outside, 0, 0, none);
 	frame->shadow = effects_shadow(frame->outside);
 	frame->line = effects_line(frame->outside);
-	listen(&window->events.change, &frame->change, on_change);
-	listen(&window->events.placed, &frame->placed, on_placed);
-	listen(&window->events.hidden, &frame->hidden, on_hidden);
-	listen(&window->server->events.titles_change, &frame->titles_change, on_titles_change);
-	listen(&window->server->events.screen_free, &frame->screen_free, on_screen_free);
-	listen(&window->tree->node.events.destroy, &frame->destroy, on_destroy);
+	hear(&window->events.change, &frame->change, on_change);
+	hear(&window->events.placed, &frame->placed, on_placed);
+	hear(&window->events.hidden, &frame->hidden, on_hidden);
+	hear(&window->server->events.titles_change, &frame->titles_change, on_titles_change);
+	hear(&window->server->events.screen_free, &frame->screen_free, on_screen_free);
+	hear(&window->tree->node.events.destroy, &frame->destroy, on_destroy);
 	update(frame);
 }

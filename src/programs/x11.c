@@ -8,6 +8,7 @@
 #include <wlr/xwayland/shell.h>
 #include <wlr/xwayland/xwayland.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/scene.h"
 #include "input/cursor.h"
@@ -134,6 +135,10 @@ static void draw(struct window *window, struct wlr_scene_tree *tree) {
 	wlr_scene_subsurface_tree_create(tree, get_surface(window));
 }
 
+static enum window_sort get_sort(const struct window *window) {
+	return x11_sort(surface_of(window));
+}
+
 static const struct window_kind kind = {
 	.surface = get_surface,
 	.title = get_title,
@@ -145,12 +150,8 @@ static const struct window_kind kind = {
 	.process = get_process,
 	.modal = is_modal,
 	.draw = draw,
+	.sort = get_sort,
 };
-
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
 
 // Only a window that is shown keeps its parent, because only then it hears that the parent goes.
 static void find_parent(struct x11_window *own) {
@@ -243,9 +244,9 @@ static void on_placed(struct wl_listener *listener, void *data) {
 static void on_associate(struct wl_listener *listener, void *data) {
 	struct x11_window *own = wl_container_of(listener, own, associate);
 	struct wlr_surface *surface = own->surface->surface;
-	listen(&surface->events.map, &own->map, on_map);
-	listen(&surface->events.unmap, &own->unmap, on_unmap);
-	listen(&surface->events.commit, &own->commit, on_commit);
+	hear(&surface->events.map, &own->map, on_map);
+	hear(&surface->events.unmap, &own->unmap, on_unmap);
+	hear(&surface->events.commit, &own->commit, on_commit);
 }
 
 static void on_dissociate(struct wl_listener *listener, void *data) {
@@ -422,30 +423,30 @@ static void on_new_surface(struct wl_listener *listener, void *data) {
 	own->inside = wlr_scene_tree_create(own->window.tree);
 	frame_follow(&own->window, own->inside);
 
-	listen(&surface->events.associate, &own->associate, on_associate);
-	listen(&surface->events.dissociate, &own->dissociate, on_dissociate);
-	listen(&surface->events.destroy, &own->destroy, on_destroy);
-	listen(&own->window.events.placed, &own->placed, on_placed);
-	listen(&surface->events.request_configure, &own->request_configure, on_request_configure);
-	listen(&surface->events.request_move, &own->request_move, on_request_move);
-	listen(&surface->events.request_resize, &own->request_resize, on_request_resize);
-	listen(&surface->events.request_maximize, &own->request_maximize, on_request_maximize);
-	listen(&surface->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
-	listen(&surface->events.request_minimize, &own->request_minimize, on_request_minimize);
-	listen(&surface->events.request_activate, &own->request_activate, on_request_activate);
-	listen(&surface->events.request_demands_attention, &own->request_attention, on_request_attention);
-	listen(&surface->events.request_above, &own->request_above, on_request_above);
-	listen(&surface->events.request_below, &own->request_below, on_request_below);
-	listen(&surface->events.request_sticky, &own->request_sticky, on_request_sticky);
-	listen(&own->window.events.change, &own->change, on_change);
-	listen(&surface->events.set_hints, &own->set_hints, on_set_hints);
-	listen(&surface->events.request_close, &own->request_close, on_request_close);
-	listen(&surface->events.set_geometry, &own->set_geometry, on_set_geometry);
-	listen(&surface->events.set_override_redirect, &own->set_override_redirect, on_set_override_redirect);
-	listen(&surface->events.set_decorations, &own->set_decorations, on_set_decorations);
-	listen(&surface->events.set_parent, &own->set_parent, on_set_parent);
-	listen(&surface->events.set_title, &own->set_title, on_set_title);
-	listen(&surface->events.set_class, &own->set_class, on_set_class);
+	hear(&surface->events.associate, &own->associate, on_associate);
+	hear(&surface->events.dissociate, &own->dissociate, on_dissociate);
+	hear(&surface->events.destroy, &own->destroy, on_destroy);
+	hear(&own->window.events.placed, &own->placed, on_placed);
+	hear(&surface->events.request_configure, &own->request_configure, on_request_configure);
+	hear(&surface->events.request_move, &own->request_move, on_request_move);
+	hear(&surface->events.request_resize, &own->request_resize, on_request_resize);
+	hear(&surface->events.request_maximize, &own->request_maximize, on_request_maximize);
+	hear(&surface->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
+	hear(&surface->events.request_minimize, &own->request_minimize, on_request_minimize);
+	hear(&surface->events.request_activate, &own->request_activate, on_request_activate);
+	hear(&surface->events.request_demands_attention, &own->request_attention, on_request_attention);
+	hear(&surface->events.request_above, &own->request_above, on_request_above);
+	hear(&surface->events.request_below, &own->request_below, on_request_below);
+	hear(&surface->events.request_sticky, &own->request_sticky, on_request_sticky);
+	hear(&own->window.events.change, &own->change, on_change);
+	hear(&surface->events.set_hints, &own->set_hints, on_set_hints);
+	hear(&surface->events.request_close, &own->request_close, on_request_close);
+	hear(&surface->events.set_geometry, &own->set_geometry, on_set_geometry);
+	hear(&surface->events.set_override_redirect, &own->set_override_redirect, on_set_override_redirect);
+	hear(&surface->events.set_decorations, &own->set_decorations, on_set_decorations);
+	hear(&surface->events.set_parent, &own->set_parent, on_set_parent);
+	hear(&surface->events.set_title, &own->set_title, on_set_title);
+	hear(&surface->events.set_class, &own->set_class, on_set_class);
 }
 
 static void on_ready(struct wl_listener *listener, void *data) {
@@ -469,8 +470,8 @@ void x11_start(struct server *server) {
 		return;
 	}
 	wlr_xwayland_set_seat(parts.xwayland, server->seat);
-	listen(&parts.xwayland->events.ready, &parts.ready, on_ready);
-	listen(&parts.xwayland->events.new_surface, &parts.new_surface, on_new_surface);
+	hear(&parts.xwayland->events.ready, &parts.ready, on_ready);
+	hear(&parts.xwayland->events.new_surface, &parts.new_surface, on_new_surface);
 }
 
 void x11_finish(struct server *server) {

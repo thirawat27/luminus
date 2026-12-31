@@ -8,6 +8,7 @@
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/scene.h"
@@ -257,11 +258,6 @@ static void on_set_app_id(struct wl_listener *listener, void *data) {
 	wl_signal_emit_mutable(&own->window.events.change, &own->window);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	struct wlr_xdg_toplevel *toplevel = data;
 	struct xdg_window *own = calloc(1, sizeof(*own));
@@ -278,20 +274,20 @@ static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	frame_follow(&own->window, inside);
 
 	struct wlr_surface *surface = toplevel->base->surface;
-	listen(&surface->events.map, &own->map, on_map);
-	listen(&surface->events.unmap, &own->unmap, on_unmap);
-	listen(&surface->events.commit, &own->commit, on_commit);
-	listen(&toplevel->base->events.new_popup, &own->new_popup, on_new_popup);
-	listen(&toplevel->events.destroy, &own->destroy, on_destroy);
-	listen(&toplevel->events.request_maximize, &own->request_maximize, on_request_maximize);
-	listen(&toplevel->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
-	listen(&toplevel->events.request_minimize, &own->request_minimize, on_request_minimize);
-	listen(&toplevel->events.request_move, &own->request_move, on_request_move);
-	listen(&toplevel->events.request_resize, &own->request_resize, on_request_resize);
-	listen(&toplevel->events.request_show_window_menu, &own->request_menu, on_request_menu);
-	listen(&toplevel->events.set_parent, &own->set_parent, on_set_parent);
-	listen(&toplevel->events.set_title, &own->set_title, on_set_title);
-	listen(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
+	hear(&surface->events.map, &own->map, on_map);
+	hear(&surface->events.unmap, &own->unmap, on_unmap);
+	hear(&surface->events.commit, &own->commit, on_commit);
+	hear(&toplevel->base->events.new_popup, &own->new_popup, on_new_popup);
+	hear(&toplevel->events.destroy, &own->destroy, on_destroy);
+	hear(&toplevel->events.request_maximize, &own->request_maximize, on_request_maximize);
+	hear(&toplevel->events.request_fullscreen, &own->request_fullscreen, on_request_fullscreen);
+	hear(&toplevel->events.request_minimize, &own->request_minimize, on_request_minimize);
+	hear(&toplevel->events.request_move, &own->request_move, on_request_move);
+	hear(&toplevel->events.request_resize, &own->request_resize, on_request_resize);
+	hear(&toplevel->events.request_show_window_menu, &own->request_menu, on_request_menu);
+	hear(&toplevel->events.set_parent, &own->set_parent, on_set_parent);
+	hear(&toplevel->events.set_title, &own->set_title, on_set_title);
+	hear(&toplevel->events.set_app_id, &own->set_app_id, on_set_app_id);
 }
 
 void xdg_start(struct server *server) {

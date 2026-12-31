@@ -16,6 +16,9 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - `luminus do`, `luminus get` and `luminus watch` for scripts.
 - Windows in halves and quarters, and four ways in which they arrange themselves.
 - Buttons of a mouse, swipes, pinches, corners and the edges of a touchscreen do the same things as keys.
+- Titles with the buttons, colors and lines that you want, and edges that hold a window which the mouse moves.
+- The mouse on titles, on borders and beside all windows, and parts of the screen with a name that windows can fill.
+- Alt+Tab shows the chosen window, and one line switches off all that moves by itself.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
 - Lines for each screen, with its size, rate, scale, place, and room at its edges that windows leave free.
 - Games that fill the screen can show each picture at once (`tearing`), and the screen adapts to them only.

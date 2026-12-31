@@ -21,6 +21,7 @@
 struct program {
 	pid_t manager;
 	char folder[32];
+	bool fixed; // the next window has only one size
 	struct wl_display *display;
 	struct wl_registry *registry;
 	struct wl_compositor *compositor;

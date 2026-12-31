@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "window/desk.h"
 #include "window/tile.h"
@@ -119,11 +120,6 @@ static void on_placed(struct wl_listener *listener, void *data) {
 
 static void on_hidden(struct wl_listener *listener, void *data);
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 static struct tab *new_tab(struct shared *shared, struct window *window) {
 	struct tab *tab = calloc(1, sizeof(*tab));
 	if (tab == NULL) {
@@ -136,9 +132,9 @@ static struct tab *new_tab(struct shared *shared, struct window *window) {
 	tab->window = window;
 	window->tab = tab;
 	wl_list_insert(shared->tabs.prev, &tab->link);
-	listen(&window->events.change, &tab->change, on_change);
-	listen(&window->events.placed, &tab->placed, on_placed);
-	listen(&window->events.hidden, &tab->hidden, on_hidden);
+	hear(&window->events.change, &tab->change, on_change);
+	hear(&window->events.placed, &tab->placed, on_placed);
+	hear(&window->events.hidden, &tab->hidden, on_hidden);
 	windows_fit(window, outside);
 	return tab;
 }

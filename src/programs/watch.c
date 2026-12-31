@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "base/text.h"
 #include "programs/state.h"
@@ -21,7 +22,7 @@ struct seen {
 
 static struct {
 	struct server *server;
-	watch_hear hear; // NULL while nobody does
+	watch_hear say; // NULL while nobody does
 	struct wl_event_source *soon; // or NULL
 	struct wl_list windows;
 	char *last_screens;
@@ -49,8 +50,8 @@ static void tell(char **last, struct text *text) {
 		free(*last);
 		*last = text->bytes;
 		*text = (struct text){0};
-		if (parts.hear != NULL) {
-			parts.hear(*last);
+		if (parts.say != NULL) {
+			parts.say(*last);
 		}
 	}
 	text_finish(text);
@@ -75,7 +76,7 @@ static void tell_all(void *data) {
 
 // After everything that happens at once.
 static void tell_soon(void) {
-	if (parts.hear != NULL && parts.soon == NULL) {
+	if (parts.say != NULL && parts.soon == NULL) {
 		parts.soon = wl_event_loop_add_idle(parts.server->loop, tell_all, NULL);
 	}
 }
@@ -85,8 +86,8 @@ static void on_any(struct wl_listener *listener, void *data) {
 }
 
 static void on_settings_change(struct wl_listener *listener, void *data) {
-	if (parts.hear != NULL) {
-		parts.hear("{\"event\":\"settings\"}");
+	if (parts.say != NULL) {
+		parts.say("{\"event\":\"settings\"}");
 	}
 }
 
@@ -101,23 +102,18 @@ static void forget(struct seen *seen) {
 
 static void on_hidden(struct wl_listener *listener, void *data) {
 	struct seen *seen = wl_container_of(listener, seen, hidden);
-	if (parts.hear != NULL && seen->last != NULL) {
+	if (parts.say != NULL && seen->last != NULL) {
 		struct text text = {0};
 		text_add(&text, "{\"event\":\"gone\",\"id\":");
 		text_add_quoted(&text, seen->id);
 		text_add(&text, "}");
 		if (!text.failed) {
-			parts.hear(text.bytes);
+			parts.say(text.bytes);
 		}
 		text_finish(&text);
 	}
 	forget(seen);
 	tell_soon();
-}
-
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
 }
 
 static void on_window_shown(struct wl_listener *listener, void *data) {
@@ -128,19 +124,19 @@ static void on_window_shown(struct wl_listener *listener, void *data) {
 	}
 	seen->window = window;
 	wl_list_insert(&parts.windows, &seen->link);
-	listen(&window->events.change, &seen->change, on_any);
-	listen(&window->events.placed, &seen->placed, on_any);
-	listen(&window->events.hidden, &seen->hidden, on_hidden);
+	hear(&window->events.change, &seen->change, on_any);
+	hear(&window->events.placed, &seen->placed, on_any);
+	hear(&window->events.hidden, &seen->hidden, on_hidden);
 	tell_soon();
 }
 
 void watch_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.windows);
-	listen(&server->events.window_shown, &parts.window_shown, on_window_shown);
-	listen(&server->events.spaces_change, &parts.spaces_change, on_any);
-	listen(&server->events.screens_change, &parts.screens_change, on_any);
-	listen(&server->events.settings_change, &parts.settings_change, on_settings_change);
+	hear(&server->events.window_shown, &parts.window_shown, on_window_shown);
+	hear(&server->events.spaces_change, &parts.spaces_change, on_any);
+	hear(&server->events.screens_change, &parts.screens_change, on_any);
+	hear(&server->events.settings_change, &parts.settings_change, on_settings_change);
 }
 
 void watch_finish(struct server *server) {
@@ -155,15 +151,15 @@ void watch_finish(struct server *server) {
 	wl_list_remove(&parts.settings_change.link);
 }
 
-void watch_begin(watch_hear hear) {
-	if (parts.hear == NULL) {
+void watch_begin(watch_hear say) {
+	if (parts.say == NULL) {
 		look(); // They have heard it all from watch_tell.
 	}
-	parts.hear = hear;
+	parts.say = say;
 }
 
 void watch_end(void) {
-	parts.hear = NULL;
+	parts.say = NULL;
 	if (parts.soon != NULL) {
 		wl_event_source_remove(parts.soon);
 		parts.soon = NULL;

@@ -7,6 +7,7 @@
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/util/log.h>
 
+#include "base/hear.h"
 #include "base/server.h"
 #include "draw/picture.h"
 #include "window/aside.h"
@@ -122,11 +123,6 @@ static void on_request_close(struct wl_listener *listener, void *data) {
 	entry->window->kind->close(entry->window);
 }
 
-static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {
-	listener->notify = notify;
-	wl_signal_add(signal, listener);
-}
-
 static bool enter(struct entry *entry) {
 	const struct wlr_ext_foreign_toplevel_handle_v1_state state = {.title = "", .app_id = ""};
 	entry->handle = wlr_foreign_toplevel_handle_v1_create(parts.handles);
@@ -141,11 +137,11 @@ static bool enter(struct entry *entry) {
 	}
 	entry->name->data = entry;
 	snprintf(entry->identifier, sizeof(entry->identifier), "%s", entry->name->identifier);
-	listen(&entry->handle->events.request_activate, &entry->request_activate, on_request_activate);
-	listen(&entry->handle->events.request_maximize, &entry->request_maximize, on_request_maximize);
-	listen(&entry->handle->events.request_minimize, &entry->request_minimize, on_request_minimize);
-	listen(&entry->handle->events.request_fullscreen, &entry->request_fullscreen, on_request_fullscreen);
-	listen(&entry->handle->events.request_close, &entry->request_close, on_request_close);
+	hear(&entry->handle->events.request_activate, &entry->request_activate, on_request_activate);
+	hear(&entry->handle->events.request_maximize, &entry->request_maximize, on_request_maximize);
+	hear(&entry->handle->events.request_minimize, &entry->request_minimize, on_request_minimize);
+	hear(&entry->handle->events.request_fullscreen, &entry->request_fullscreen, on_request_fullscreen);
+	hear(&entry->handle->events.request_close, &entry->request_close, on_request_close);
 	return true;
 }
 
@@ -167,8 +163,8 @@ static void on_window_shown(struct wl_listener *listener, void *data) {
 	}
 	entry->window = window;
 	window->identifier = entry->identifier;
-	listen(&window->events.change, &entry->change, on_change);
-	listen(&window->events.hidden, &entry->hidden, on_hidden);
+	hear(&window->events.change, &entry->change, on_change);
+	hear(&window->events.hidden, &entry->hidden, on_hidden);
 	show(entry);
 }
 
@@ -190,11 +186,11 @@ static void on_picture_request(struct wl_listener *listener, void *data) {
 void list_start(struct server *server) {
 	parts.handles = wlr_foreign_toplevel_manager_v1_create(server->display);
 	parts.names = wlr_ext_foreign_toplevel_list_v1_create(server->display, 1);
-	listen(&server->events.window_shown, &parts.window_shown, on_window_shown);
+	hear(&server->events.window_shown, &parts.window_shown, on_window_shown);
 	// Not everybody sees this one: see trust.h.
 	struct wlr_ext_foreign_toplevel_image_capture_source_manager_v1 *pictures =
 		wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(server->display, 1);
-	listen(&pictures->events.new_request, &parts.picture_request, on_picture_request);
+	hear(&pictures->events.new_request, &parts.picture_request, on_picture_request);
 }
 
 void list_finish(struct server *server) {
