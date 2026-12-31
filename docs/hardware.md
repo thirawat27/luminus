@@ -13,8 +13,9 @@ the computer starts from a USB stick, and what is on its disks stays as it is. F
 - A computer with a processor from Intel or AMD (x86_64), and 4 GB of memory or more
 - The image, `try-luminus-….iso`
 
-There is no place yet from which everybody can load the image. Somebody who may start workflows in the repository gets
-it from the workflow "Image" on the page "Actions". Everybody with Docker and a [copy of the source code](building.md)
+Whoever is logged in at GitHub can load it for 14 days after it was made: choose the newest green run of
+[the workflow "Image"](https://github.com/thirawat27/luminus/actions/workflows/image.yml), and take `try-luminus` at the
+end of its page. That is a ZIP file with the image in it. Everybody with Docker and a [copy of the source code](building.md)
 can make it, with 5 GB of room on the disk:
 
 ```sh

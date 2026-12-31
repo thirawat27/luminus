@@ -105,7 +105,12 @@ class Work:
         begin_at = time.monotonic()
         ask("do", what)
         get("screens")
-        self.slowest = max(self.slowest, time.monotonic() - begin_at)
+        needed = time.monotonic() - begin_at
+        if needed > max(self.slowest, 1):
+            sizes = ", ".join(f"{screen['width']}x{screen['height']}" for screen in get("screens"))
+            print(f"   {needed:.2f} s for \"{what}\" after {self.done} things, with {len(there)} windows on {sizes}",
+                  flush=True)
+        self.slowest = max(self.slowest, needed)
 
     def change(self):
         settings(any_settings())
