@@ -18,6 +18,7 @@ MOST = 40  # windows
 SCREENS = 3
 SIZE = "1280x720"
 GROWS = 16 << 20  # bytes that may come on top
+FILES = 10  # that may come on top. Xwayland comes and goes, and has 5 of them. An open menu has some, too.
 SLOW = 3  # seconds for an answer. The computer has other work too.
 # These need a word, or a program that is not here, or are the end of the trial.
 NOT = ("ask", "end", "each", "if", "kill", "launcher", "lock", "menu", "none", "picture", "picture area", "run",
@@ -135,14 +136,15 @@ class Work:
 
 
 def own_memory(number):
-    """All of it, and in the log what needs the most of it."""
+    """All that it has written itself, and in the log what needs the most of it. What it has only read from a library
+    is not its own: the same pages count or not, only because Xwayland has that library open at this moment, too."""
     parts, name = {}, ""
     with open(f"/proc/{number}/smaps", encoding="utf-8") as file:
         for line in file:
             words = line.split()
             if not words[0].endswith(":"):
                 name = words[5] if len(words) > 5 else "without a name"
-            elif words[0] in ("Private_Clean:", "Private_Dirty:"):
+            elif words[0] == "Private_Dirty:":
                 parts[name] = parts.get(name, 0) + (int(words[1]) << 10)
     most = sorted(parts.items(), key=lambda part: -part[1])[:6]
     print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
@@ -171,9 +173,12 @@ def state(number):
     # Without a card that draws, the pictures of a screen are in this memory, and those of a large one need more.
     subprocess.run(["wlr-randr", "--output", get("screens")[0]["name"], "--custom-mode", SIZE, "--scale", "1",
                     "--transform", "normal"], check=True, timeout=20)
-    time.sleep(2)
-    own = own_memory(number)
-    return own, own_files(number)
+    # Some of what programs had goes a little after them. What is lost never goes, however long this looks.
+    seen = []
+    for _ in range(5):
+        time.sleep(1)
+        seen.append(own_memory(number))
+    return min(seen), own_files(number)
 
 
 def main():
@@ -196,7 +201,7 @@ def main():
             before = own, files  # What it loads only once is there now.
     check(work.slowest < SLOW, f"an answer took {work.slowest:.2f} seconds")
     check(own - before[0] < GROWS, f"it needs {(own - before[0]) >> 20} MB more than after the first part")
-    check(files <= before[1] + 2, f"it has {files - before[1]} more open files than after the first part")
+    check(files <= before[1] + FILES, f"it has {files - before[1]} more open files than after the first part")
 
 
 if __name__ == "__main__":
