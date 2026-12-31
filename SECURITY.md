@@ -20,8 +20,7 @@ Until the first release only the newest code is looked after.
 - `luminus do` cannot start a trusted program or keep a picture of the screen, unless the settings say `trust = all`.
 - While the screens are locked no input method gets a key.
 - While the screens are locked nothing else is seen, clicked or typed into, also if the program that locked them
-  crashes. Only those with whom you share a window by itself, or a trusted program that takes its picture, go on seeing
-  it.
+  crashes. Those with whom you share a window see its last picture until you unlock them.
 - Only programs that a desktop has started through its own socket see `luminus-shell-v1`.
 - Only programs of the same person can use `luminus do`, `get` and `watch`. The socket is closed for all others.
 

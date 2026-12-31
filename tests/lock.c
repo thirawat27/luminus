@@ -248,12 +248,40 @@ static void screens_come_and_go(struct program *program, struct sheet *red) {
 	CHECK(is_seen(program, RED) && program->typed == red->surface);
 }
 
+// Whoever looks at a window by itself, before or since, gets no picture of it until the screens are open again.
+static void pictures_stop(struct program *program, struct sheet *red, struct ext_foreign_toplevel_handle_v1 *name) {
+	struct film *before = film_start(program, name);
+	film_ask(before);
+	const struct shot *shot = film_get(before, 2000);
+	CHECK(shot != NULL && shot_dot(shot, 200, 150) == RED);
+	struct locker locker = lock(program);
+	CHECK(locker.locked);
+	struct film *since = film_start(program, name);
+	film_ask(before);
+	film_ask(since);
+	red->color = BLUE;
+	sheet_paint(red);
+	CHECK(film_get(before, 800) == NULL && film_get(since, 800) == NULL);
+	unlock(&locker);
+	struct film *films[] = {before, since};
+	for (int at = 0; at < 2; at++) {
+		shot = film_get(films[at], 2000);
+		CHECK(shot != NULL && shot_dot(shot, 200, 150) == BLUE);
+		film_end(films[at]);
+	}
+	red->color = RED;
+	sheet_paint(red);
+	program_settle(program);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
 	struct sheet *red = window_open(program, 400, 300, RED, "Red");
+	struct ext_foreign_toplevel_handle_v1 *name = program->last_name;
 	nothing_gets_through(program, red);
 	nothing_moves(program);
+	pictures_stop(program, red, name);
 	it_breaks(program, red);
 	screens_come_and_go(program, red);
 	// It also ends while the screens are locked.

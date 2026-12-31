@@ -42,6 +42,8 @@ Own settings of `xdg-desktop-portal-wlr` in `~/.config/xdg-desktop-portal-wlr/co
 `chooser_type` in them it may share the first screen without a question, so say there how it asks.
 Without `max_fps` a window alone is shared without a picture.
 
+While the screens are locked, the others see the lock. A window that you share by itself stands still until you unlock.
+
 With [a stage](screens.md) others see one screen, and you can hold its picture while you look for something.
 
 ## Who may see the screen

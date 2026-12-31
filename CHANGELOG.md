@@ -62,6 +62,7 @@ These have changed since the first code. Nothing that was there has gone:
   it could stand still until that program asked for the next picture. And a picture that was asked for while the window
   stood still now comes when it changes.
 - Whoever begins to take pictures with `ext-image-copy-capture` gets some without a change in the first 3 seconds.
+- While the screens are locked, no program gets a new picture of a window, also a trusted one.
 - `SIGHUP` reads the settings again. Before, it ended Luminus. Without a file of settings nothing happens.
 - `wp_tearing_control_manager_v1` is new for all programs, once the setting `tearing` is `fullscreen`. Each screen in
   `luminus get screens` has `adaptive` and `tearing`.

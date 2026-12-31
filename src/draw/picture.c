@@ -30,6 +30,7 @@ struct picture {
 
 	struct wl_listener frame;
 	struct wl_listener again;
+	struct wl_listener lock_change;
 	struct wl_listener renewed;
 };
 
@@ -164,7 +165,10 @@ static bool output_commit(struct wlr_output *output, const struct wlr_output_sta
 		.buffer = state->buffer,
 	};
 	clock_gettime(CLOCK_MONOTONIC, &event.when);
-	wl_signal_emit_mutable(&picture->source.events.frame, &event.base);
+	// Nobody sees it behind the lock, but the window itself goes on. What has changed meanwhile comes afterwards.
+	if (!picture->window->server->locked) {
+		wl_signal_emit_mutable(&picture->source.events.frame, &event.base);
+	}
 	pixman_region32_fini(&all);
 	return true;
 }
@@ -174,10 +178,19 @@ static const struct wlr_output_impl output_impl = {
 	.commit = output_commit,
 };
 
-static void on_again(struct wl_listener *listener, void *data) {
-	struct picture *picture = wl_container_of(listener, picture, again);
+static void show_whole(struct picture *picture) {
 	picture->whole = true;
 	wlr_output_schedule_frame(&picture->output);
+}
+
+static void on_again(struct wl_listener *listener, void *data) {
+	struct picture *picture = wl_container_of(listener, picture, again);
+	show_whole(picture);
+}
+
+static void on_lock_change(struct wl_listener *listener, void *data) {
+	struct picture *picture = wl_container_of(listener, picture, lock_change);
+	show_whole(picture);
 }
 
 static void on_renewed(struct wl_listener *listener, void *data) {
@@ -213,6 +226,8 @@ struct picture *picture_create(struct window *window) {
 	wl_signal_add(&picture->output.events.frame, &picture->frame);
 	picture->again.notify = on_again;
 	wl_signal_add(&server->events.again, &picture->again);
+	picture->lock_change.notify = on_lock_change;
+	wl_signal_add(&server->events.lock_change, &picture->lock_change);
 	picture->renewed.notify = on_renewed;
 	wl_signal_add(&server->events.renewed, &picture->renewed);
 	return picture;
@@ -221,6 +236,7 @@ struct picture *picture_create(struct window *window) {
 void picture_destroy(struct picture *picture) {
 	wl_event_source_remove(picture->clock);
 	wl_list_remove(&picture->again.link);
+	wl_list_remove(&picture->lock_change.link);
 	wl_list_remove(&picture->renewed.link);
 	wl_list_remove(&picture->frame.link);
 	wlr_ext_image_capture_source_v1_finish(&picture->source);
