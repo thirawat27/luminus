@@ -12,7 +12,7 @@
 #include "draw/scene.h"
 #include "input/grab.h"
 #include "input/pen.h"
-#include "programs/desktop.h"
+#include "programs/menu.h"
 #include "programs/popup.h"
 #include "screen/screen.h"
 #include "window/desk.h"
@@ -229,7 +229,7 @@ static void on_request_menu(struct wl_listener *listener, void *data) {
 	struct xdg_window *own = wl_container_of(listener, own, request_menu);
 	const struct wlr_xdg_toplevel_show_window_menu_event *event = data;
 	if (own->window.active) {
-		desktop_ask_menu(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
+		menu_window(&own->window, own->window.box.x + event->x, own->window.box.y + event->y);
 	}
 }
 

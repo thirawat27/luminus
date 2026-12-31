@@ -16,5 +16,7 @@ void text_add_bytes(struct text *text, const char *bytes, size_t length);
 void text_add(struct text *text, const char *format, ...) __attribute__((format(printf, 2, 3)));
 // Between quotes, and also right when it was no text at all. NULL is an empty one.
 void text_add_quoted(struct text *text, const char *value);
+// For lines with columns: a space where something would begin a new line or column.
+void text_add_plain(struct text *text, const char *value);
 
 #endif

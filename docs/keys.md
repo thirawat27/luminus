@@ -158,9 +158,25 @@ Put a player or your notes aside. Then `aside show` calls them on whatever works
 
 As long as you hold Alt after Alt+Tab, the arrows, Tab and Shift+Tab go on to other windows. Enter takes the one that is
 chosen, F4 closes it, and Escape leaves all as it was. Luminus itself does not show the list of windows: a desktop [does
-that](protocol.md).
+that](protocol.md). Super+Tab shows [a list with their titles](#menus).
 
 With `move` and `resize` the arrows go by 16 points, or with Shift by one.
+
+## Menus
+
+- **Super+X** opens a menu with your programs, a picture of the screen, the lock, and how to leave.
+- **Super+Tab** opens a list of all windows. Type a part of a title and press Enter to go there.
+- **Alt+Space**, or a click with the right button on a title, opens the menu of a window.
+
+You can put your own lines on top of the first one. Behind the `=` stands what a key could do as well:
+
+```conf
+menu My files   = run thunar
+menu Two halves = snap left, look next, snap right
+```
+
+Luminus draws no text, so the program that `launcher` uses shows these lists, such as `fuzzel`. A desktop shows menus of
+its own instead. A line of the menu cannot use `run trusted`, unless [you trust all programs](share.md).
 
 ## The usual keys
 
@@ -193,6 +209,8 @@ They are there without being written down. This table is written by the program 
 | `alt+space` | `menu` |
 | `alt+f7` | `move` |
 | `alt+f8` | `resize` |
+| `super+x` | `menu desktop` |
+| `super+tab` | `menu windows` |
 | `super+d` | `show-desktop` |
 | `super+ctrl+t` | `on-top` |
 | `super+ctrl+a` | `everywhere` |
@@ -255,7 +273,10 @@ They are there without being written down. This table is written by the program 
 | `windows here previous` | The same backwards |
 | `close` | Close the window |
 | `kill` | End the program of the window at once. What is not saved is lost |
-| `menu` | Show the menu of the window |
+| `menu` | Show the menu of the window, or that for all else when there is none |
+| `menu desktop` | Show a menu with programs, what the lines with "menu" add, and how to leave |
+| `menu end` | Ask whether to end Luminus and all programs in it |
+| `menu windows` | Show a list of all windows to choose one |
 | `move` | Move the window with the arrows, or the mouse. Enter keeps it, Escape takes it back |
 | `resize` | Change the size of the window with the arrows, or the mouse |
 | `show-desktop` | Put all windows away, or bring them back |
@@ -381,8 +402,7 @@ key super+k = each program foot and not used do hide
 ```
 
 Some of these need another program: `volume` and `microphone` use `wpctl`, `brightness` uses `brightnessctl`, `play`
-uses `playerctl`, and `launcher` one of `fuzzel`, `wofi`, `rofi`, `wmenu` or `bemenu`. `menu` and `ask` do nothing
-without a desktop. `picture` uses `grim`, and `slurp`
-for a part of the screen, and `lock` one of `swaylock`, `hyprlock`, `gtklock` or `waylock`.
+uses `playerctl`, and `launcher` and `menu` one of `fuzzel`, `wofi`, `rofi`, `wmenu` or `bemenu`. `ask` does
+nothing without a desktop. `picture` uses `grim`, and `slurp` for a part of the screen, and `lock` one of `swaylock`, `hyprlock`, `gtklock` or `waylock`.
 
 A script cannot use `picture` and `run trusted`: [this is why](share.md#who-may-see-the-screen).

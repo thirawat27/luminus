@@ -143,11 +143,11 @@ bool desktop_ask(const char *action) {
 	return !wl_list_empty(&parts.viewers);
 }
 
-void desktop_ask_menu(struct window *window, double x, double y) {
+bool desktop_ask_menu(struct window *window, double x, double y) {
 	const struct viewer *viewer;
 	const struct screen *screen = screens_at(window->server, x, y);
 	if (screen == NULL) {
-		return;
+		return false;
 	}
 	const struct wlr_box box = screens_box(window->server, screen);
 	wl_list_for_each(viewer, &parts.viewers, link) {
@@ -157,6 +157,7 @@ void desktop_ask_menu(struct window *window, double x, double y) {
 				(int)lround(y) - box.y);
 		}
 	}
+	return !wl_list_empty(&parts.viewers);
 }
 
 // What a program asks of a window. The window may be gone by then.

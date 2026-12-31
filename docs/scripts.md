@@ -107,6 +107,11 @@ With `jq` you take out what you need:
 luminus get windows | jq -r '.[] | select(.active) | .title'
 ```
 
+For a script in the shell there are two that need no JSON. Each line has columns with a tab between them:
+
+- `luminus get list` tells the id, the program and the title of each window.
+- `luminus get menu` tells the name and the actions of each line that the settings add to [the menu](keys.md#menus).
+
 ## Watch
 
 `luminus watch` first tells how everything is, and then writes a line for each thing that changes. It ends when Luminus
@@ -144,7 +149,7 @@ start = python3 ~/.config/luminus/status.py > /tmp/status
 
 The command talks to a socket, `$LUMINUS_SOCKET`. Write one line, such as `get windows`, and read until the end:
 
-- `get` answers with a line of JSON.
+- `get` answers with a line of JSON. `get list` and `get menu` answer with `done` and then their lines.
 - `do` answers with `done`.
 - `watch` goes on with one line for each thing.
 - If something is wrong, the answer is `wrong` and the reason.

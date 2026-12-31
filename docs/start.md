@@ -107,11 +107,14 @@ If you want to do it with `swayidle`, that works too.
 
 ## Leave
 
+Press **Super+X** and choose "End Luminus". It asks once more, for this ends all programs too, so save your work first.
+From a terminal it goes at once:
+
 ```sh
 luminus do end
 ```
 
-This ends all programs too, so save your work first. If you want a key for it:
+If you want a key for it:
 
 ```conf
 key ctrl+alt+delete = end

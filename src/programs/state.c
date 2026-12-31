@@ -60,6 +60,17 @@ void state_add_windows(struct text *text, struct server *server) {
 	text_add(text, "]");
 }
 
+void state_add_list(struct text *text, struct server *server) {
+	const struct window *window;
+	wl_list_for_each(window, &server->windows, link) {
+		text_add(text, "%s\t", window->identifier != NULL ? window->identifier : "");
+		text_add_plain(text, window->kind->program(window));
+		text_add(text, "\t");
+		text_add_plain(text, window->kind->title(window));
+		text_add(text, "\n");
+	}
+}
+
 static void add_spaces(struct text *text, const struct screen *screen) {
 	static const char *const ways[WAY_COUNT] = {"free", "halves", "main", "row", "one"};
 	const struct space *space;

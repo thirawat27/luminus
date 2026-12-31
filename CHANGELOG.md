@@ -27,6 +27,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Programs for X11, through Xwayland.
+- Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
 - Games can hold the pointer.
 - Drawing tablets, with the pressure of the pen for programs that know of it. Everywhere else the pen is a mouse.
 - Programs with another computer in them can have all keys, and Super+Escape takes them back.
@@ -40,6 +41,9 @@ These have changed since the first code. Nothing that was there has gone:
 - A program that is trusted through the socket of `--trusted` now also gets `wlr-screencopy`, `ext-image-copy-capture`,
   `virtual-keyboard`, `wlr-virtual-pointer`, `input-method` and `wlr-gamma-control`. No other program sees these.
 - Programs that come through `security-context` get only what a usual window needs.
-- `-Dsession=false` also leaves out the files for the desktop portal.
+- Every program can now hold the pointer, use drawing tablets, and ask for all keys. Super+Escape takes the keys back.
+- `menu desktop`, `menu windows` and `menu end` come to the desktop as `ask`, in place of the menus that Luminus shows
+  without one. `get list` and `get menu` are new.
+- `-Dsession=false` also leaves out the files for the desktop portal and the menus.
 
 What it cannot do yet, and what nobody has tried, is in [Problems](docs/problems.md#what-does-not-work-yet).

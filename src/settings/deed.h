@@ -15,7 +15,6 @@ enum change {
 };
 
 void deed_close(struct server *server, uint32_t value);
-void deed_menu(struct server *server, uint32_t value);
 void deed_snap(struct server *server, uint32_t direction); // enum wlr_edges
 void deed_adjust(struct server *server, uint32_t what); // enum adjust
 void deed_roll(struct server *server, uint32_t rolled);

@@ -50,6 +50,8 @@ static const struct {
 	{"alt+space", "menu"},
 	{"alt+f7", "move"},
 	{"alt+f8", "resize"},
+	{"super+x", "menu desktop"},
+	{"super+tab", "menu windows"},
 	{"super+d", "show-desktop"},
 	{"super+ctrl+t", "on-top"},
 	{"super+ctrl+a", "everywhere"},

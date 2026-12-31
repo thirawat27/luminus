@@ -18,8 +18,8 @@ SCREENS = 3
 GROWS = 16 << 20  # bytes that may come on top
 SLOW = 3  # seconds for an answer. The computer has other work too.
 # These need a word, or a program that is not here, or are the end of the trial.
-NOT = ("ask", "end", "each", "if", "kill", "launcher", "lock", "none", "picture", "picture area", "run", "run trusted", "screen add",
-       "terminal", "play", "volume", "microphone", "brightness")
+NOT = ("ask", "end", "each", "if", "kill", "launcher", "lock", "menu", "none", "picture", "picture area", "run",
+       "run trusted", "screen add", "terminal", "play", "volume", "microphone", "brightness")
 
 
 def manager():

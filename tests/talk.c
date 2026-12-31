@@ -82,6 +82,16 @@ static void settings(void) {
 	hear(program, watcher);
 	CHECK(has("{\"event\":\"settings\"}"));
 	close(watcher);
+
+	// What the settings add to the menu
+	save(folder, "luminus.conf", "menu My files = run thunar\nmenu Left = fill left, use nobody\nmenu Bad = run trusted grim\n");
+	CHECK(ask(program, "get menu") == 0);
+	CHECK(strcmp(said, "My files\trun thunar\nLeft\tfill left, use nobody\n") == 0);
+	save(folder, "luminus.conf", "gap = 10\n");
+	CHECK(ask(program, "get menu") == 0 && said[0] == '\0');
+	snprintf(line, sizeof(line), "check %s", path);
+	save(folder, "luminus.conf", "menu Bad = nonsense\nmenu = close\n");
+	CHECK(ask(program, line) == 1 && has("Line 1: ") && has("Line 2: "));
 	program_end(program);
 	snprintf(line, sizeof(line), "rm -r %s", folder);
 	CHECK(system(line) == 0);
@@ -99,6 +109,8 @@ int main(int count, char *words[]) {
 	CHECK(ask(program, "get windows") == 0);
 	CHECK(has("\"program\":\"red\",\"title\":\"A \\\"title\\\" with \\\\ and \\u000a and \xe0\xb8\x81\""));
 	CHECK(has("\"width\":300,\"height\":200,\"active\":true") && has("\"workspace\":1"));
+	CHECK(ask(program, "get list") == 0);
+	CHECK(has("\tgreen\tother\n") && has("\tred\tA \"title\" with \\ and   and \xe0\xb8\x81\n"));
 	CHECK(ask(program, "get screens") == 0 && has("\"name\":\"HEADLESS-1\"") && has("\"number\":4"));
 
 	// The same names as for keys.

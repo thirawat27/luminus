@@ -10,7 +10,6 @@
 #include "input/claim.h"
 #include "input/cursor.h"
 #include "input/wheel.h"
-#include "programs/desktop.h"
 #include "screen/zoom.h"
 #include "window/adjust.h"
 #include "window/aside.h"
@@ -28,13 +27,6 @@ void deed_close(struct server *server, uint32_t value) {
 	struct window *window = window_meant(server);
 	if (window != NULL) {
 		window->kind->close(window);
-	}
-}
-
-void deed_menu(struct server *server, uint32_t value) {
-	struct window *window = window_meant(server);
-	if (window != NULL) {
-		desktop_ask_menu(window, window->box.x, window->box.y);
 	}
 }
 

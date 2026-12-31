@@ -16,6 +16,7 @@
 #include "programs/state.h"
 #include "programs/watch.h"
 #include "settings/action.h"
+#include "settings/items.h"
 
 enum {
 	LONGEST = 4096, // that somebody may ask
@@ -130,6 +131,12 @@ static void ask(struct guest *guest, const char *line) {
 	} else if (words_begin(line, "get", &what) && strcmp(what, "screens") == 0) {
 		state_add_screens(&guest->answer, parts.server);
 		text_add(&guest->answer, "\n");
+	} else if (words_begin(line, "get", &what) && strcmp(what, "list") == 0) {
+		text_add(&guest->answer, "done\n"); // for there may be none
+		state_add_list(&guest->answer, parts.server);
+	} else if (words_begin(line, "get", &what) && strcmp(what, "menu") == 0) {
+		text_add(&guest->answer, "done\n");
+		items_tell(&guest->answer);
 	} else if (strcmp(line, "watch") == 0) {
 		guest->ends = false;
 		guest->watches = true;

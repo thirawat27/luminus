@@ -17,7 +17,7 @@ bool desktop_hides(const struct wl_client *client, const struct wl_global *globa
 
 // Somebody wants something that the desktop does, such as "overview". False when no program of it is there.
 bool desktop_ask(const char *action);
-// Somebody wants the menu of this window at this point.
-void desktop_ask_menu(struct window *window, double x, double y);
+// Somebody wants the menu of this window at this point. False when nobody shows it.
+bool desktop_ask_menu(struct window *window, double x, double y);
 
 #endif

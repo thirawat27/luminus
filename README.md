@@ -56,7 +56,7 @@ sh install.sh
 5. Open `~/.config/luminus/luminus.conf`. Luminus has written it for you, with every setting and every key in it. Take
    the `#` away from a line, change it, and save.
 
-To leave, type `luminus do end` in a terminal. No key does this from the beginning, so that nobody loses their work.
+To leave, press **Super+X** and choose "End Luminus". It asks once more, so that nobody loses their work.
 [Getting started](docs/start.md) goes on from here.
 
 ## Ask it for things
@@ -74,14 +74,15 @@ luminus watch                      # a line of JSON whenever something changes
 - One file of settings, with a line for each thing. It counts when it is saved, and a wrong line stops nothing else.
 - Four ways in which windows arrange themselves, for each workspace, and halves and quarters for those that do not.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
-- The same 122 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
+- The same 125 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
 - Workspaces for each screen, and a screen for others to look at, whose picture can be held.
 - Blur, shadows, round corners and a magnifier. Without a graphics card it goes on without blur and shadows.
 - Pictures of the screen and sharing it, only for programs that you name.
 - Input methods for Chinese, Japanese and more, keyboards on the screen, and light for the night.
 - Locking and switching the screens off when nobody is there, and programs for X11.
+- [Menus](docs/keys.md#menus) for windows, for programs and to leave, with lines of your own.
 
-Titles have buttons and no text, and there are no menus, unless [another program](docs/titles.md) draws them.
+Titles have buttons and no text, unless [another program](docs/titles.md) draws them.
 
 ## Documents
 

@@ -78,3 +78,15 @@ void text_add_quoted(struct text *text, const char *value) {
 	}
 	text_add_bytes(text, "\"", 1);
 }
+
+void text_add_plain(struct text *text, const char *value) {
+	for (const char *at = value != NULL ? value : ""; *at != '\0';) {
+		const size_t length = letter((const unsigned char *)at);
+		if ((unsigned char)*at < 0x20 || *at == 0x7f) {
+			text_add_bytes(text, " ", 1);
+		} else {
+			text_add_bytes(text, length > 0 ? at : "?", length > 0 ? length : 1);
+		}
+		at += length > 0 ? length : 1;
+	}
+}

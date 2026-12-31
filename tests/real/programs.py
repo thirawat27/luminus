@@ -126,6 +126,35 @@ def try_launcher():
     window("foot")
 
 
+def choose(what, line):
+    """Types a part of a line into the list that the action shows, and takes it."""
+    do(what)
+    wait("the list is there", lambda: running("fuzzel"))
+    time.sleep(1)
+    write(line)
+    time.sleep(0.5)
+    write("-k", "Return")
+    wait("the list is gone", lambda: not running("fuzzel"))
+
+
+def try_menu():
+    begin("foot")
+    foot = window("foot")
+    begin("xterm")
+    window("xterm")
+    choose("menu windows", "foot")
+    wait("the window of the list is used", lambda: windows("foot")[0]["active"])
+    for right in (True, False):
+        choose("menu", "Fill the" if right else "As large")
+        wait("the menu changes the window", lambda: windows("foot")[0]["maximized"] == right)
+    settings("menu A line of my own = use foot, on-top on")
+    choose("menu desktop", "line of my own")
+    wait("a line of the settings", lambda: windows("foot")[0]["on-top"])
+    choose("menu end", "Stay")
+    choose("menu", "Close")
+    wait("the menu closes the window", lambda: foot["id"] not in [one["id"] for one in windows()])
+
+
 def try_screens():
     name = get("screens")[0]["name"]
     subprocess.run(["wlr-randr", "--output", name, "--scale", "2"], check=True, timeout=10)

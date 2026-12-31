@@ -92,6 +92,7 @@ sources = files(
 	'src/programs/layer.c',
 	'src/programs/list.c',
 	'src/programs/lock.c',
+	'src/programs/menu.c',
 	'src/programs/popup.c',
 	'src/programs/programs.c',
 	'src/programs/state.c',
@@ -119,6 +120,7 @@ sources = files(
 	'src/settings/command.c',
 	'src/settings/config.c',
 	'src/settings/deed.c',
+	'src/settings/items.c',
 	'src/settings/keys.c',
 	'src/settings/layout.c',
 	'src/settings/rule.c',
@@ -154,7 +156,7 @@ place = get_option('session') ? get_option('bindir') : get_option('libexecdir') 
 if get_option('session')
 	install_data('data/luminus.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
 	install_data('data/luminus-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
-	install_data('data/share.sh', 'data/choose.sh', install_dir: share)
+	install_data('data/share.sh', 'data/choose.sh', 'data/menu.sh', install_dir: share)
 	configure_file(input: 'data/share.conf', output: 'share.conf', configuration: {'folder': share}, format: 'cmake@',
 		install_dir: share)
 	install_man('data/luminus.1', 'data/luminus.conf.5')

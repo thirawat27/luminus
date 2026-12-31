@@ -38,6 +38,7 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
 | `away 5 minutes = lock` | [What happens when nobody is there](start.md#when-nobody-is-there) |
+| `menu My files = run thunar` | [A line in the menu](keys.md#menus) of Super+X |
 | `environment MOZ_ENABLE_WAYLAND = 1` | A variable for all programs that start from then on |
 
 ## All settings

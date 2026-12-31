@@ -9,7 +9,7 @@
 #include "base/server.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
-#include "programs/desktop.h"
+#include "programs/menu.h"
 #include "settings/settings.h"
 #include "window/desk.h"
 #include "window/tabs.h"
@@ -256,7 +256,7 @@ void frame_ask_menu(struct window *window, double x, double y) {
 		window = tab;
 	}
 	if (window->frame != NULL && window->frame->title != NULL && is_on_title(window, y)) {
-		desktop_ask_menu(window, x, y);
+		menu_window(window, x, y);
 	}
 }
 

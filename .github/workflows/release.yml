@@ -63,5 +63,11 @@ jobs:
         run: |
           before=
           case $GITHUB_REF_NAME in *-*) before=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag $before \
-            --title "Luminus ${GITHUB_REF_NAME#v}" --notes-file notes.md made/*
+          # When this runs a second time, the files of the draft become new, and one that is published stays as it is.
+          releases=$(gh release list --limit 1000 --json tagName,isDraft --jq '.[] | "\(.tagName) \(.isDraft)"')
+          case $(echo "$releases" | grep -F "$GITHUB_REF_NAME " | grep -x "$GITHUB_REF_NAME .*") in
+          '') gh release create "$GITHUB_REF_NAME" --draft --verify-tag $before \
+            --title "Luminus ${GITHUB_REF_NAME#v}" --notes-file notes.md made/* ;;
+          *' true') gh release upload "$GITHUB_REF_NAME" --clobber made/* ;;
+          *) echo "$GITHUB_REF_NAME is published already" >&2; exit 1 ;;
+          esac
