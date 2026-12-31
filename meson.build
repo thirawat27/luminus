@@ -274,6 +274,29 @@ foreach name, file : protocols
 	]
 endforeach
 
+# What only the test needs that knows all of them.
+seldom = {
+	'alpha-modifier-v1': wayland_protocols / 'staging/alpha-modifier/alpha-modifier-v1.xml',
+	'fractional-scale-v1': wayland_protocols / 'staging/fractional-scale/fractional-scale-v1.xml',
+	'linux-dmabuf-v1': wayland_protocols / 'stable/linux-dmabuf/linux-dmabuf-v1.xml',
+	'presentation-time': wayland_protocols / 'stable/presentation-time/presentation-time.xml',
+	'primary-selection-unstable-v1': wayland_protocols / 'unstable/primary-selection/primary-selection-unstable-v1.xml',
+	'single-pixel-buffer-v1': wayland_protocols / 'staging/single-pixel-buffer/single-pixel-buffer-v1.xml',
+	'xdg-foreign-unstable-v1': wayland_protocols / 'unstable/xdg-foreign/xdg-foreign-unstable-v1.xml',
+	'xdg-foreign-unstable-v2': wayland_protocols / 'unstable/xdg-foreign/xdg-foreign-unstable-v2.xml',
+	'xdg-output-unstable-v1': wayland_protocols / 'unstable/xdg-output/xdg-output-unstable-v1.xml',
+	'wlr-data-control-unstable-v1': files(protocol / 'wlr-data-control-unstable-v1.xml'),
+	'wlr-screencopy-unstable-v1': files(protocol / 'wlr-screencopy-unstable-v1.xml'),
+}
+seldom_code = []
+foreach name, file : seldom
+	seldom_code += custom_target(
+		input: file,
+		output: name + '.c',
+		command: [scanner, 'private-code', '@INPUT@', '@OUTPUT@'],
+	)
+endforeach
+
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
 # There is no mouse here that a real driver knows.
@@ -284,7 +307,7 @@ driver = shared_module(
 	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
 	override_options: ['b_sanitize=none'],
 )
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -295,6 +318,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'clai
 		'tests/program.c',
 		'tests/told.c',
 		test_code,
+		name == 'random' ? [seldom_code, 'tests/stranger.c'] : [],
 		dependencies: [wayland_client, xkbcommon, math, dependency('xcb')],
 	)
 	# The memory checkers want to be loaded before everything else.
