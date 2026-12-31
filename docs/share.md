@@ -14,6 +14,8 @@ The first two are there without being written down.
 **Print** keeps a picture of the screen in the folder `Pictures`. With **Shift+Print** you choose a part of it with the
 mouse. The picture is also in the clipboard, if `wl-copy` is there. This needs `grim`, and `slurp` for a part.
 
+While the screens sleep there is no picture. A newer `grim` waits until they wake, and an older one says that it cannot.
+
 If you like another program for it, a key can start that one instead:
 
 ```conf
@@ -33,8 +35,12 @@ This needs `xdg-desktop-portal`, `xdg-desktop-portal-wlr`, `pipewire` with `wire
 sharing = no
 ```
 
+With `xdg-desktop-portal-wlr` 0.8 or newer the list also has the windows. Then only that window is seen, wherever it is.
+Ubuntu 26.04, Fedora 45 and Arch have it. Debian 13 has an older one, with screens only.
+
 Own settings of `xdg-desktop-portal-wlr` in `~/.config/xdg-desktop-portal-wlr/config` count as they always do. Without
 `chooser_type` in them it may share the first screen without a question, so say there how it asks.
+Without `max_fps` a window alone is shared without a picture.
 
 With [a stage](screens.md) others see one screen, and you can hold its picture while you look for something.
 

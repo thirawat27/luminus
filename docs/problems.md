@@ -91,12 +91,10 @@ may do that. Start it with `run trusted`, or write `trust = all`: see
 
 ## What does not work yet
 
-| What | Why |
-|---|---|
-| Sharing one window and not the whole screen | `xdg-desktop-portal-wlr` can do that from 0.8 on, and nobody has tried it here |
+These things only work in part:
 
-Some things only work in part:
-
+- Sharing one window, and not the whole screen, does not work on Debian 13. See
+  [Share a screen](share.md#share-a-screen).
 - With a pen you cannot drag something out of a program that knows of drawing tablets. Use a mouse for that.
 - The buttons on a drawing tablet itself only do something in programs that know of them. The settings cannot give them
   an action.

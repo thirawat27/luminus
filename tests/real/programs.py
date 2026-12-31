@@ -270,11 +270,11 @@ def refused():
     return title("refused")
 
 
-def shared():
-    """The page sees the wallpaper. A film is never quite the same color."""
+def sees(color):
+    """The page sees this color. A film is never quite the same."""
     said = title("shared")
     colors = [int(word) for word in said.split()[2:5]] if said else []
-    return len(colors) == 3 and all(abs(color - right) < 12 for color, right in zip(colors, (0x80, 0x40, 0x20)))
+    return len(colors) == 3 and all(abs(color - right) < 12 for color, right in zip(colors, color))
 
 
 def try_sharing():
@@ -291,7 +291,14 @@ def try_sharing():
                    'user_pref("media.getdisplaymedia.require_user_activation", false);\n')
     parts = [begin("swaybg", "-c", "#804020")]
     wait("the wallpaper", lambda: Picture().dot(640, 600) == (0x80, 0x40, 0x20))
-    for key, right in (("Escape", refused), ("Return", shared)):
+    tries = [([["-k", "Escape"]], refused), ([["-k", "Return"]], lambda: sees((0x80, 0x40, 0x20)))]
+    if there("/etc/arch-release"):
+        tries.append(([["green"], ["-k", "Return"]], lambda: sees((0x20, 0x80, 0x40))))
+    for keys, right in tries:
+        if ["green"] in keys:
+            # From 0.8 on the list has the windows too. That of Firefox lies on this one, and nobody else sees it.
+            begin("foot", "--title", "Something green", "-o", "colors-dark.background=208040", "sleep", "300")
+            window("foot")
         begin("firefox", "--no-remote", "--profile", folder, f"{HERE}/share.html")
         one = window("firefox", 60)
         do(f"use {one['id']}, maximize off, size 600x400, place 0 0")
@@ -300,8 +307,10 @@ def try_sharing():
         write("-k", "space")
         wait("the page asks", lambda: running("fuzzel"), 40)
         time.sleep(1)
-        write("-k", key)
-        wait(f"the page hears the answer after {key}", right, 30)
+        for words in keys:
+            write(*words)
+            time.sleep(0.5)
+        wait(f"the page hears the answer after {keys}", right, 30)
         close_all()
         time.sleep(1)
     end(*parts)
@@ -311,8 +320,11 @@ def try_off():
     """The screens go off, and a key brings them back."""
     do("screens off")
     time.sleep(1)
-    write("-k", "Shift_L")
+    # The older grim hears that there is no picture now, and the newer one waits until there is one.
+    waits = begin("grim", f"{HOME}/off.png")
     time.sleep(1)
+    write("-k", "Shift_L")
+    wait("a program that waits for a picture ends", lambda: waits.poll() is not None)
     begin("foot")
     wait("the screen draws again", lambda: windows("foot") and seen(windows("foot")[0]) > 2)
 

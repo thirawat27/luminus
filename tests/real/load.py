@@ -122,6 +122,7 @@ class Work:
             ask("do", "screen add")
 
     def picture(self):
+        ask("do", "screens on")  # A screen that sleeps has none, and grim waits for it.
         subprocess.run(["grim", f"{HOME}/load.png"], check=False, timeout=20, stderr=subprocess.DEVNULL)
 
     def go_on(self, until):
