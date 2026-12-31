@@ -75,9 +75,26 @@ static struct finger *finger_of(int32_t id) {
 	return NULL;
 }
 
+static bool drags(const struct finger *finger) {
+	const struct wlr_drag *drag = parts.server->seat->drag;
+	return drag != NULL && drag->grab_type == WLR_DRAG_GRAB_KEYBOARD_TOUCH && drag->touch_id == finger->id;
+}
+
+// A drag only hears of a finger that goes up on a program that is still there. Otherwise it would keep the keyboard and
+// all fingers without an end.
+static void end_drag(const struct finger *finger) {
+	struct wlr_seat *seat = parts.server->seat;
+	if (drags(finger) && seat->drag->source != NULL) {
+		wlr_data_source_destroy(seat->drag->source); // The drag goes along with it, and its program hears of it.
+	} else if (drags(finger)) {
+		wlr_seat_touch_end_grab(seat);
+	}
+}
+
 // A program must not think that the finger is still there.
 static void take_from_program(struct finger *finger) {
 	struct wlr_seat *seat = parts.server->seat;
+	end_drag(finger);
 	const struct wlr_touch_point *point = wlr_seat_touch_get_point(seat, finger->id);
 	if (point != NULL) {
 		wlr_seat_touch_notify_cancel(seat, point->client);
@@ -232,11 +249,6 @@ static void drag(const struct finger *finger, uint32_t time) {
 	wlr_seat_touch_notify_motion(seat, time, finger->id, below.x, below.y);
 }
 
-static bool drags(const struct finger *finger) {
-	const struct wlr_drag *drag = parts.server->seat->drag;
-	return drag != NULL && drag->grab_type == WLR_DRAG_GRAB_KEYBOARD_TOUCH && drag->touch_id == finger->id;
-}
-
 // It is somewhere else now, and does there what it does.
 static void move(struct finger *finger, uint32_t time) {
 	struct server *server = parts.server;
@@ -304,6 +316,7 @@ static void on_up(struct wl_listener *listener, void *data) {
 		break;
 	case ROLE_TOUCH:
 		wlr_seat_touch_notify_up(server->seat, event->time_msec, finger->id);
+		end_drag(finger);
 		if (finger == parts.first && grab_is_on()) {
 			grab_end(server->cursor->x, server->cursor->y);
 		}

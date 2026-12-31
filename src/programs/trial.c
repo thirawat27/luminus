@@ -87,7 +87,7 @@ static struct {
 	struct wlr_tablet tablet;
 	struct wlr_tablet_tool pen;
 	struct wlr_tablet_pad buttons; // of the tablet
-	struct wlr_tablet_pad_group group; // of those, all in one
+	struct wlr_tablet_pad_group groups[2]; // of those: all of them and a ring, and one more ring
 	unsigned fingers; // of a swipe or a pinch
 } hands;
 
@@ -289,7 +289,8 @@ static void tablet_ring(struct wl_client *client, struct wl_resource *resource, 
 static void take_tablet_out(void) {
 	if (hands.tablet_there) {
 		hands.tablet_there = false;
-		wl_list_remove(&hands.group.link);
+		wl_list_remove(&hands.groups[0].link);
+		wl_list_remove(&hands.groups[1].link);
 		wl_signal_emit_mutable(&hands.pen.events.destroy, &hands.pen);
 		wlr_tablet_pad_finish(&hands.buttons);
 		wlr_tablet_finish(&hands.tablet);
@@ -361,10 +362,13 @@ static void plug_in_hands(void) {
 	wl_signal_init(&hands.pen.events.destroy);
 	wlr_tablet_pad_init(&hands.buttons, &buttons_impl, "Trial tablet buttons");
 	hands.buttons.button_count = 4;
-	hands.buttons.ring_count = 1;
-	hands.group = (struct wlr_tablet_pad_group){
+	hands.buttons.ring_count = 2;
+	hands.groups[0] = (struct wlr_tablet_pad_group){
 		.button_count = 4, .buttons = numbers, .ring_count = 1, .rings = numbers, .mode_count = 2};
-	wl_list_insert(&hands.buttons.groups, &hands.group.link);
+	hands.groups[1] = (struct wlr_tablet_pad_group){
+		.buttons = numbers, .ring_count = 1, .rings = numbers + 1, .mode_count = 2};
+	wl_list_insert(&hands.buttons.groups, &hands.groups[0].link);
+	wl_list_insert(&hands.groups[0].link, &hands.groups[1].link);
 	wl_signal_emit_mutable(&owner->backend->events.new_input, &hands.touch.base);
 	wl_signal_emit_mutable(&owner->backend->events.new_input, &hands.pad.base);
 	wl_signal_emit_mutable(&owner->backend->events.new_input, &hands.tablet.base);

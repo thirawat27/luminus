@@ -26,8 +26,8 @@ struct popup {
 static void keep_on_screen(struct popup *popup) {
 	int x, y;
 	wlr_scene_node_coords(&popup->origin->node, &x, &y);
-	struct screen *screen = screens_at(popup->server, x + popup->popup->scheduled.geometry.x,
-		y + popup->popup->scheduled.geometry.y);
+	struct screen *screen = screens_at(popup->server, (double)x + popup->popup->scheduled.geometry.x,
+		(double)y + popup->popup->scheduled.geometry.y);
 	if (screen == NULL) {
 		return;
 	}

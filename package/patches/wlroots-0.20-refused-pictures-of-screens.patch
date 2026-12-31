@@ -1,0 +1,67 @@
+screencopy: let go of a buffer that does not fit
+
+The buffer, and the memory that the client shares with it, stayed until the end
+of the compositor. A client could do this again and again.
+---
+--- a/types/wlr_screencopy_v1.c
++++ b/types/wlr_screencopy_v1.c
+@@ -379,14 +379,14 @@
+ 		wl_resource_post_error(frame->resource,
+ 			ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER,
+ 			"invalid buffer dimensions");
+-		return;
++		goto error;
+ 	}
+ 
+ 	if (frame->buffer != NULL) {
+ 		wl_resource_post_error(frame->resource,
+ 			ZWLR_SCREENCOPY_FRAME_V1_ERROR_ALREADY_USED,
+ 			"frame already used");
+-		return;
++		goto error;
+ 	}
+ 
+ 	enum wlr_buffer_cap cap;
+@@ -401,7 +401,7 @@
+ 			wl_resource_post_error(frame->resource,
+ 				ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER,
+ 				"invalid buffer format");
+-			return;
++			goto error;
+ 		}
+ 	} else if (wlr_buffer_begin_data_ptr_access(buffer,
+ 			WLR_BUFFER_DATA_PTR_ACCESS_WRITE, &data, &format, &stride)) {
+@@ -413,19 +413,19 @@
+ 			wl_resource_post_error(frame->resource,
+ 				ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER,
+ 				"invalid buffer format");
+-			return;
++			goto error;
+ 		}
+ 		if (stride != (size_t)frame->shm_stride) {
+ 			wl_resource_post_error(frame->resource,
+ 				ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER,
+ 				"invalid buffer stride");
+-			return;
++			goto error;
+ 		}
+ 	} else {
+ 		wl_resource_post_error(frame->resource,
+ 			ZWLR_SCREENCOPY_FRAME_V1_ERROR_INVALID_BUFFER,
+ 			"unsupported buffer type");
+-		return;
++		goto error;
+ 	}
+ 
+ 	frame->buffer = buffer;
+@@ -444,6 +444,10 @@
+ 		wlr_output_lock_software_cursors(output, true);
+ 		frame->cursor_locked = true;
+ 	}
++	return;
++
++error:
++	wlr_buffer_unlock(buffer);
+ }
+ 
+ static void frame_handle_copy_with_damage(struct wl_client *wl_client,

@@ -1,0 +1,32 @@
+data-device: free a drag that was refused
+
+A drag ends with its source. One without a source, and one that was asked for
+while another one was going on, stayed until the end of the compositor. So a
+client could use more memory with each request.
+---
+--- a/types/data_device/wlr_drag.c
++++ b/types/data_device/wlr_drag.c
+@@ -496,15 +496,23 @@
+ 	if (seat->drag != NULL) {
+ 		wlr_log(WLR_DEBUG, "Rejecting start_drag request, "
+ 			"another drag-and-drop operation is already in progress");
++		drag_destroy(drag);
+ 		return;
+ 	}
+ 
++	// Who refuses it destroys the source, and the drag goes along with that.
++	bool has_source = drag->source != NULL;
++
+ 	struct wlr_seat_request_start_drag_event event = {
+ 		.drag = drag,
+ 		.origin = origin,
+ 		.serial = serial,
+ 	};
+ 	wl_signal_emit_mutable(&seat->events.request_start_drag, &event);
++
++	if (!has_source && seat->drag != drag) {
++		drag_destroy(drag);
++	}
+ }
+ 
+ static void seat_handle_drag_source_destroy(struct wl_listener *listener,

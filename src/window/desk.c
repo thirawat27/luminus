@@ -134,17 +134,16 @@ static void change_space(struct space *space) {
 
 // Whoever uses a window whose program waits for an answer means the dialog that asks.
 static struct window *asking(struct window *window) {
-	struct window *other;
+	struct window *other, *found = window;
 	wl_list_for_each(other, &window->server->windows, link) {
 		const struct window *of = other->space == window->space && other->kind->modal(other) ? other->parent : NULL;
-		while (of != NULL && of != window) {
+		while (of != NULL && of != found) {
 			of = of->parent;
 		}
-		if (of != NULL) {
-			return asking(other);
-		}
+		// A dialog of this dialog can only come later in the list: it belongs to the window as well.
+		found = of != NULL ? other : found;
 	}
-	return window;
+	return found;
 }
 
 static void use(struct server *server, struct window *window, bool in_front) {

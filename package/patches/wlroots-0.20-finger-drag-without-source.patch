@@ -1,0 +1,31 @@
+data-device: do not read a missing source when a finger ends a drag
+
+A client may drag without a source, and then only its own surfaces hear of it.
+Lifting the finger ended the compositor. A mouse button is handled right
+already.
+---
+--- a/types/data_device/wlr_drag.c
++++ b/types/data_device/wlr_drag.c
+@@ -290,13 +290,15 @@
+ 		return 0;
+ 	}
+ 
+-	if (drag->focus_client && drag->source->current_dnd_action &&
+-			drag->source->accepted) {
+-		drag_drop(drag, time);
+-	} else if (drag->source->impl->dnd_finish) {
+-		// This will end the grab and free `drag`
+-		wlr_data_source_destroy(drag->source);
+-		return 0;
++	if (drag->source) {
++		if (drag->focus_client && drag->source->current_dnd_action &&
++				drag->source->accepted) {
++			drag_drop(drag, time);
++		} else if (drag->source->impl->dnd_finish) {
++			// This will end the grab and free `drag`
++			wlr_data_source_destroy(drag->source);
++			return 0;
++		}
+ 	}
+ 
+ 	drag_destroy(drag);

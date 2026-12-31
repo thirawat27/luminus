@@ -1,0 +1,78 @@
+virtual-keyboard: read the keymap instead of mapping it
+
+A client could give a file that is shorter than it says, or make it shorter
+while the keymap is read. Both ended the compositor with SIGBUS. What is
+missing now counts as zeros. A keymap for a keyboard that is gone left its file
+open.
+---
+--- a/types/wlr_virtual_keyboard_v1.c
++++ b/types/wlr_virtual_keyboard_v1.c
+@@ -1,7 +1,7 @@
+ #include <assert.h>
++#include <errno.h>
+ #include <stdlib.h>
+ #include <unistd.h>
+-#include <sys/mman.h>
+ #include <wlr/interfaces/wlr_keyboard.h>
+ #include <wlr/types/wlr_seat.h>
+ #include <wlr/types/wlr_virtual_keyboard_v1.h>
+@@ -35,12 +35,42 @@
+ 		(struct wlr_virtual_keyboard_v1 *)NULL, keyboard);
+ }
+ 
++// The largest keymaps have less than 100 KiB.
++#define KEYMAP_MAX_SIZE (1024 * 1024)
++
++static char *read_keymap(int fd, size_t size) {
++	if (size == 0 || size > KEYMAP_MAX_SIZE) {
++		return NULL;
++	}
++	char *data = calloc(1, size);
++	if (data == NULL) {
++		return NULL;
++	}
++	size_t done = 0;
++	while (done < size) {
++		ssize_t n = pread(fd, data + done, size - done, done);
++		if (n < 0 && errno == EINTR) {
++			continue;
++		}
++		if (n < 0) {
++			free(data);
++			return NULL;
++		}
++		if (n == 0) {
++			break;
++		}
++		done += n;
++	}
++	return data;
++}
++
+ static void virtual_keyboard_keymap(struct wl_client *client,
+ 		struct wl_resource *resource, uint32_t format, int32_t fd,
+ 		uint32_t size) {
+ 	struct wlr_virtual_keyboard_v1 *keyboard =
+ 		wlr_virtual_keyboard_v1_from_resource(resource);
+ 	if (keyboard == NULL) {
++		close(fd);
+ 		return;
+ 	}
+ 
+@@ -48,13 +78,13 @@
+ 	if (!context) {
+ 		goto context_fail;
+ 	}
+-	void *data = mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
+-	if (data == MAP_FAILED) {
++	char *data = read_keymap(fd, size);
++	if (data == NULL) {
+ 		goto fd_fail;
+ 	}
+ 	struct xkb_keymap *keymap = xkb_keymap_new_from_buffer(context, data, size,
+ 		XKB_KEYMAP_FORMAT_TEXT_V1, XKB_KEYMAP_COMPILE_NO_FLAGS);
+-	munmap(data, size);
++	free(data);
+ 	if (!keymap) {
+ 		goto keymap_fail;
+ 	}

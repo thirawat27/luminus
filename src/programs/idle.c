@@ -1,5 +1,6 @@
 #include "programs/idle.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_cursor.h>
@@ -7,6 +8,7 @@
 #include <wlr/types/wlr_idle_notify_v1.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_power_management_v1.h>
+#include <wlr/util/log.h>
 
 #include "base/server.h"
 #include "draw/scene.h"
@@ -41,28 +43,44 @@ bool idle_hides(const struct wl_client *client, const struct wl_global *global) 
 // Films
 
 struct look {
-	const struct wlr_surface *surface;
+	const struct wlr_surface **surfaces; // that play films, in the order of their places in memory
+	size_t count;
 	bool seen;
 };
+
+static int compare(const void *one, const void *other) {
+	const uintptr_t first = (uintptr_t)*(const struct wlr_surface *const *)one;
+	const uintptr_t second = (uintptr_t)*(const struct wlr_surface *const *)other;
+	return (first > second) - (first < second);
+}
 
 // Only parts that are shown come here, and one that is covered or beside all screens is on none.
 static void look_at(struct wlr_scene_buffer *buffer, int x, int y, void *data) {
 	struct look *look = data;
 	const struct wlr_scene_surface *surface = wlr_scene_surface_try_from_buffer(buffer);
-	look->seen = look->seen || (surface != NULL && surface->surface == look->surface && buffer->primary_output != NULL);
+	look->seen = look->seen || (surface != NULL && buffer->primary_output != NULL &&
+		bsearch(&surface->surface, look->surfaces, look->count, sizeof(look->surfaces[0]), compare) != NULL);
 }
 
-// One counts as long as a part of its window is seen on a screen.
+// One counts as long as a part of its window is seen on a screen. All are looked for at once, since there may be many.
 static bool is_inhibited(void) {
+	const int count = wl_list_length(&parts.inhibitors->inhibitors);
+	if (count == 0) {
+		return false;
+	}
+	struct look look = {.surfaces = calloc((size_t)count, sizeof(look.surfaces[0]))};
+	if (look.surfaces == NULL) {
+		wlr_log_errno(WLR_ERROR, "Cannot look for films");
+		return parts.inhibited;
+	}
 	const struct wlr_idle_inhibitor_v1 *inhibitor;
 	wl_list_for_each(inhibitor, &parts.inhibitors->inhibitors, link) {
-		struct look look = {.surface = inhibitor->surface};
-		wlr_scene_node_for_each_buffer(&parts.server->scene->tree.node, look_at, &look);
-		if (look.seen) {
-			return true;
-		}
+		look.surfaces[look.count++] = inhibitor->surface;
 	}
-	return false;
+	qsort(look.surfaces, look.count, sizeof(look.surfaces[0]), compare);
+	wlr_scene_node_for_each_buffer(&parts.server->scene->tree.node, look_at, &look);
+	free(look.surfaces);
+	return look.seen;
 }
 
 // Windows are covered and put away in many ways, so it looks from time to time, but only while there is such a program.
