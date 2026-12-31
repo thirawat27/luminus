@@ -24,6 +24,7 @@ static struct {
 	struct wlr_swapchain *pictures; // of that screen as it would be without the glass, or NULL
 	struct wl_listener gone;
 	struct wl_listener move;
+	struct wl_listener renewed;
 } parts = {.times = 1, .last = 2};
 
 static void let_go(void) {
@@ -156,6 +157,8 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 		// The light for the night has just changed.
 		wlr_output_state_set_color_transform(&state, usual->color_transform);
 	}
+	// The picture without the glass may not be ready yet.
+	const bool waits = (usual->committed & WLR_OUTPUT_STATE_WAIT_TIMELINE) != 0;
 	struct wlr_render_pass *pass = wlr_output_begin_render_pass(output, &state, NULL);
 	bool done = pass != NULL;
 	if (done) {
@@ -165,6 +168,8 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 			.dst_box = {0, 0, output->width, output->height},
 			.filter_mode = WLR_SCALE_FILTER_BILINEAR,
 			.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
+			.wait_timeline = waits ? usual->wait_timeline : NULL,
+			.wait_point = waits ? usual->wait_point : 0,
 		});
 		done = wlr_render_pass_submit(pass) && wlr_output_commit_state(output, &state);
 	}
@@ -198,13 +203,21 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	return done;
 }
 
+static void on_renewed(struct wl_listener *listener, void *data) {
+	wlr_swapchain_destroy(parts.pictures);
+	parts.pictures = NULL;
+}
+
 void zoom_start(struct server *server) {
 	parts.server = server;
+	parts.renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &parts.renewed);
 	parts.move.notify = on_move;
 	wl_signal_add(&server->cursor->events.frame, &parts.move);
 }
 
 void zoom_finish(struct server *server) {
+	wl_list_remove(&parts.renewed.link);
 	wl_list_remove(&parts.move.link);
 	parts.times = 1;
 	let_go();

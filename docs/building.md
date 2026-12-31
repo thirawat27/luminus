@@ -56,6 +56,7 @@ This puts these files on your computer:
 | `/usr/bin/luminus` | It draws with a graphics card, with blur, shadows and round corners |
 | `/usr/bin/luminus-plain` | It needs none, and has no blur and no shadows. `luminus` goes on with it when it has to |
 | `/usr/share/wayland-sessions/luminus.desktop` | The session at the login screen |
+| `/usr/lib/systemd/user/luminus-session.target` | With it systemd knows when that session begins and ends |
 | `/usr/share/man` | `man luminus` and `man luminus.conf` |
 | `/usr/share/doc/luminus` | These pages and the examples |
 

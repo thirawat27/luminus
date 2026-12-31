@@ -100,5 +100,9 @@
     <request name="tablet_out" since="2">
       <description summary="the tablet is pulled out, with the pen and the buttons"/>
     </request>
+
+    <request name="lose_card" since="2">
+      <description summary="as if the graphics card was reset"/>
+    </request>
   </interface>
 </protocol>

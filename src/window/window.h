@@ -56,6 +56,8 @@ struct window_kind {
 	void (*close)(struct window *window);
 	// That of its program, or 0 when nobody knows it.
 	pid_t (*process)(const struct window *window);
+	// Whether it has to be answered before the window that it is a dialog of.
+	bool (*modal)(const struct window *window);
 	// Puts what it shows into another tree as well.
 	void (*draw)(struct window *window, struct wlr_scene_tree *tree);
 };
@@ -77,6 +79,7 @@ struct window {
 	uint32_t edges; // enum wlr_edges that move while it is resized
 
 	const char *identifier; // on the list of windows, or NULL
+	char *tag; // which of the windows of its program it is, as that says itself, or NULL
 	bool shown;
 	bool active;
 	bool calls; // somebody should look at it: see attention.h

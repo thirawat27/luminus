@@ -132,7 +132,23 @@ static void change_space(struct space *space) {
 	wl_signal_emit_mutable(&server->events.spaces_change, NULL);
 }
 
+// Whoever uses a window whose program waits for an answer means the dialog that asks.
+static struct window *asking(struct window *window) {
+	struct window *other;
+	wl_list_for_each(other, &window->server->windows, link) {
+		const struct window *of = other->space == window->space && other->kind->modal(other) ? other->parent : NULL;
+		while (of != NULL && of != window) {
+			of = of->parent;
+		}
+		if (of != NULL) {
+			return asking(other);
+		}
+	}
+	return window;
+}
+
 static void use(struct server *server, struct window *window, bool in_front) {
+	window = window != NULL ? asking(window) : NULL;
 	struct window *last = server->active;
 	server->active = window;
 	if (last != NULL && last != window) {
@@ -330,6 +346,16 @@ void desk_show(struct space *space) {
 	if (!is_there(space)) {
 		change_space(space);
 		desk_use_next(server);
+	}
+}
+
+void desk_show_beside(struct space *space) {
+	struct server *server = space->screen->server;
+	if (!is_there(space)) {
+		change_space(space);
+		if (server->active != NULL && !server->active->seen) {
+			desk_use_next(server);
+		}
 	}
 }
 

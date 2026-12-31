@@ -105,8 +105,9 @@ Some things only work in part:
 ## What nobody has tried yet
 
 The tests use a screen, a mouse, fingers and a drawing tablet that exist only in the test. Not tried yet are real
-graphics cards, real screens, touchpads, touchscreens and drawing tablets, the settings for mice and touchpads, and the
-session at the login screen. Nobody has tried a real game, a real program for drawing or a real virtual machine either:
+graphics cards and screens, what programs do together with the card (explicit sync, glasses for games, pictures that are
+torn, a screen that adapts, going on after it was reset), touchpads, touchscreens and drawing tablets, the settings for
+mice and touchpads, and the session at the login screen. Nobody has tried a real game, a real program for drawing or a real virtual machine either:
 programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
 
 Tried with the real programs, but on a screen that nobody sees: Firefox, `foot`, programs with GTK and Qt, `swaylock`,

@@ -148,7 +148,12 @@ done < "$work/words"
 
 # Examples: whole files, blocks of settings in the pages, and what "luminus do" is asked for there.
 check() { # <file> <what to call it> <the line before its first one>
-    said=$("$luminus" check "$1") && return
+    # The other files that it names are there, and have nothing in them.
+    sed -n 's/^include = *//p' "$1" | while read -r other; do
+        case $other in "~/"*) other=$work/home/${other#"~/"} ;; *) other=$(dirname "$1")/$other ;; esac
+        [ -e "$other" ] || { mkdir -p "$(dirname "$other")" && : > "$other"; }
+    done
+    said=$(HOME=$work/home "$luminus" check "$1") && return
     wrong "$(echo "$said" | sed -n 's/^Line \([0-9]*\): /\1 /p' | while read -r line rest; do
         echo "$2:$(($3 + line)): $rest"
     done)"

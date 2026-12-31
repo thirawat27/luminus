@@ -10,6 +10,7 @@
 #include <wlr/interfaces/wlr_tablet_pad.h>
 #include <wlr/interfaces/wlr_tablet_tool.h>
 #include <wlr/interfaces/wlr_touch.h>
+#include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/util/log.h>
@@ -297,6 +298,10 @@ static void tablet_out(struct wl_client *client, struct wl_resource *resource) {
 	take_tablet_out();
 }
 
+static void lose_card(struct wl_client *client, struct wl_resource *resource) {
+	wl_signal_emit_mutable(&owner->renderer->events.lost, NULL);
+}
+
 static const struct luminus_trial_v1_interface trial_impl = {
 	.destroy = destroy,
 	.touch_down = touch_down,
@@ -320,6 +325,7 @@ static const struct luminus_trial_v1_interface trial_impl = {
 	.tablet_button = tablet_button,
 	.tablet_ring = tablet_ring,
 	.tablet_out = tablet_out,
+	.lose_card = lose_card,
 };
 
 static void plug_in_hands(void) {

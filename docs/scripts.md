@@ -67,6 +67,7 @@ script. [Who may see the screen](share.md#who-may-see-the-screen) tells how to c
 |---|---|
 | `id` | Says which window it is, as long as it is there. `luminus do use` takes it as well |
 | `program`, `title` | What a [rule](rules.md) compares |
+| `tag` | Which of the windows of its program it is, if the program says so |
 | `screen`, `workspace` | Where it is. Both are missing while there is no screen |
 | `x`, `y`, `width`, `height` | In points, without the title, across all screens |
 | `active` | It has the keyboard |
@@ -91,15 +92,17 @@ The window that was used last comes first.
     "scale": 1,
     "active": true,
     "stage": false,
+    "adaptive": false,
+    "tearing": false,
     "workspaces": [
-      {"number": 1, "shown": true, "windows": 2, "arranged": "free"},
+      {"number": 1, "name": "Mail", "shown": true, "windows": 2, "arranged": "free"},
       {"number": 2, "shown": false, "windows": 0, "arranged": "free"}
     ]
   }
 ]
 ```
 
-`active` is the screen that was used last. `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+`name` is only there for a workspace that has one. `active` is the screen that was used last. `adaptive` and `tearing` are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
 
 With `jq` you take out what you need:
 

@@ -32,10 +32,12 @@ struct server {
 	struct wl_display *display;
 	struct wl_event_loop *loop;
 	struct wl_event_source *asked_to_end[2]; // SIGTERM and SIGINT
+	struct wl_event_source *asked_to_read; // SIGHUP
 
 	bool ends; // it cleans up, and nothing new is begun
 	bool has_desktop; // which was started before, and has settings and commands of its own
 	bool draws_titles; // those of its own, as long as no program does and the settings want them
+	bool is_session; // what D-Bus and systemd start comes to this display: see session.h
 	bool trusts_all; // every program may type, click and look at the screen: only for tests
 
 	struct wlr_backend *backend;
@@ -78,6 +80,8 @@ struct server {
 		struct wl_signal space_gone; // struct space, which has no windows any more
 		struct wl_signal spaces_change; // there are others, or a screen shows another one
 		struct wl_signal screen_free; // the free part of the screens has changed
+		struct wl_signal screen_draws; // struct screen, which shows its next picture now
+		struct wl_signal renewed; // everything draws with another renderer and allocator, and the last ones go now
 		struct wl_signal lock_change; // the screens were locked or unlocked
 		struct wl_signal choice_change; // somebody chooses another window, or no longer
 		struct wl_signal let_go; // the pointer holds nothing any more, without a button that went up

@@ -17,12 +17,33 @@ enum trust {
 	TRUST_ALL, // that are not in a sandbox
 };
 
+enum session {
+	SESSION_CONSOLE, // only when it was started from a console, and not in a window
+	SESSION_YES,
+	SESSION_NO,
+};
+
+enum tearing {
+	TEARING_NO,
+	TEARING_FULLSCREEN, // for a window that fills its screen and asks for it
+};
+
+enum x11 {
+	X11_NEEDED, // Xwayland runs as long as there is a program that needs it
+	X11_ALWAYS,
+	X11_NO,
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
+	bool remember; // where the windows of each program were last
+	bool notices; // of lines that are wrong, on the screen
+	enum session session; // whether D-Bus and systemd hear of this display
 	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
 
 	// Windows
 	int workspaces; // of each screen at the beginning
+	bool workspaces_around, workspaces_together;
 	int gap; // around windows that share a screen
 	int corners; // how round they are
 	bool shadows;
@@ -31,6 +52,9 @@ struct settings {
 	unsigned title_color, title_signs, line_color; // 0xrrggbb
 	enum focus focus;
 	int raise; // milliseconds until a window that has the keyboard by the pointer alone comes to the front, or 0
+
+	enum tearing tearing;
+	enum x11 x11;
 
 	// Keyboards
 	bool usual_keys; // those of the lists in shortcut.c and trigger.c
@@ -45,6 +69,7 @@ struct settings {
 	bool mouse_natural, touchpad_natural; // what is below moves with the fingers
 	bool mouse_left, touchpad_left; // for the left hand
 	int mouse_scroll, touchpad_scroll; // percent
+	bool middle_paste; // what was marked last
 	bool middle; // both buttons at once are the middle one
 	bool tap, tap_drag, still_while_typing;
 	char *cursor_theme;

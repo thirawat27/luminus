@@ -14,12 +14,14 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 
 - One line is one thing: a name, a `=`, and what it is.
 - It counts as soon as you save it.
-- A line that is wrong is left out, and all others still work. `luminus check` says what is wrong.
+- A line that is wrong is left out, and all others still work. `luminus check` says what is wrong, and a notice on the
+  screen tells the first one, if `notify-send` and something such as `mako` is there.
 - A remark begins with `#` and a space, also behind a setting. `#1e90ff` without a space is a color.
 - Capital letters make no difference in names. Spaces around the `=` do not matter.
 - If the same setting or key is there twice, the last one counts.
 - Yes and no can also be `on` and `off`, or `true` and `false`.
 - Sizes are in points. On a screen with the scale 2 a point has two dots.
+- `luminus do reload` reads it again, and so does the signal `SIGHUP`.
 - The file may be a link to one in another folder.
 
 ## The lines
@@ -35,11 +37,29 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `touch left = workspace previous` | A finger that comes from an edge of a touchscreen |
 | `window firefox = workspace 2` | [What happens to the windows](rules.md) of a program |
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
+| `workspace 2 = Mail` | [A name for a workspace](screens.md#workspaces). It stands for that number on every screen |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
+| `start x11 = xrdb ~/.Xresources` | A command that runs each time when Xwayland has started, for programs that only know X11 |
+| `end = playerctl pause` | A command that is done [before Luminus ends](start.md#leave) |
 | `away 5 minutes = lock` | [What happens when nobody is there](start.md#when-nobody-is-there) |
 | `menu My files = run thunar` | [A line in the menu](keys.md#menus) of Super+X |
+| `start = none`, `end = none` | Forgets all such lines above this one |
+| `include = other.conf` | [Another file](#several-files) with such lines, in the place of this one |
 | `environment MOZ_ENABLE_WAYLAND = 1` | A variable for all programs that start from then on |
+
+## Several files
+
+```conf
+include = keys.conf
+include = ~/shared/rules.conf
+```
+
+- A name alone lies beside the file that names it. Files can name others, up to 8 inside of each other.
+- All of them are watched, and `luminus check` says in which one something is wrong.
+- Whoever looks after a computer can write `/etc/xdg/luminus/luminus.conf` for everybody. It is read before your own
+  file, so your lines count more: a setting or a key that is in both is yours, `none` takes a key away, and `start = none`
+  forgets the programs that it starts. With `--config` it is not read. `$XDG_CONFIG_DIRS` names other folders for it.
 
 ## All settings
 
@@ -48,7 +68,10 @@ This table is written by the program itself.
 <!-- settings: written by tests/documents.sh -->
 | Setting | It takes | Without it | What it is |
 |---|---|---|---|
+| `workspace 2` | text | `Mail` | The name of a workspace. "workspace to Mail" goes there |
 | `workspaces` | 1 to 32 | `4` | How many workspaces each screen has from the beginning |
+| `workspaces around` | yes or no | `yes` | Whether the first workspace comes after the last one |
+| `workspaces together` | yes or no | `no` | Whether all screens show the same workspace, except for a stage |
 | `gap` | 0 to 200 | `8` | The room around windows that share a screen, in points |
 | `corners` | 0 to 40 | `12` | How round the corners of windows are |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |
@@ -59,8 +82,13 @@ This table is written by the program itself.
 | `line color` | a color | `#565866` | The color of the thin line around windows with a title |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
+| `tearing` | no or fullscreen | `no` | Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little sooner then, and can be torn in two |
+| `x11` | needed, always or no | `needed` | Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when Luminus starts |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
+| `session` | console, yes or no | `console` | Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts |
+| `remember` | yes or no | `no` | Whether a program opens its window again where it was the last time, and as large |
+| `notices` | yes or no | `yes` | Whether a line that is wrong is told on the screen when this file is read. This needs notify-send, and a program that shows notices, and works where D-Bus hears of Luminus |
 | `usual keys` | yes or no | `yes` | Whether the keys, buttons and swipes at the end of this file are there without being written down |
 | `keyboard layout` | text | empty | One or more layouts, such as "us, th". Super+Space goes to the next one. Empty is that of the system |
 | `keyboard variant` | text | empty | A variant for each of the layouts, such as "dvorak," |
@@ -69,6 +97,7 @@ This table is written by the program itself.
 | `keyboard delay` | 50 to 5000 | `600` | After how many milliseconds that begins |
 | `keyboard numbers` | yes or no | `no` | Whether the keys on the right of a keyboard write numbers from the beginning |
 | `programs take keys` | yes or no | `yes` | Whether a program with another computer in it may have all keys while it is used. Super+Escape takes them back |
+| `middle paste` | yes or no | `yes` | Whether the middle button pastes what was marked last. Programs for X11 still do it among themselves |
 | `mouse speed` | -100 to 100 | `0` | From -100 to 100 |
 | `mouse even` | yes or no | `no` | Whether the pointer goes the same way however fast the hand is, which some like for games |
 | `mouse natural` | yes or no | `no` | Whether the wheel moves the page and not the view |

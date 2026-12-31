@@ -18,7 +18,7 @@ struct wanted {
 	char *which;
 	// Only what the line names counts.
 	bool names_on, names_scale, names_turn, names_adaptive, names_place;
-	bool on, adaptive;
+	bool on, adaptive, adaptive_fullscreen;
 	int width, height, refresh; // or 0
 	float scale;
 	enum wl_output_transform transform;
@@ -100,7 +100,8 @@ static bool read_place(struct wanted *wanted, const char *text) {
 }
 
 static bool read_adaptive(struct wanted *wanted, const char *text) {
-	return wanted->names_adaptive = words_yes(text, &wanted->adaptive);
+	wanted->adaptive_fullscreen = strcasecmp(text, "fullscreen") == 0;
+	return wanted->names_adaptive = wanted->adaptive_fullscreen || words_yes(text, &wanted->adaptive);
 }
 
 static const struct word {
@@ -113,7 +114,7 @@ static const struct word {
 	{"scale", read_scale, "1.5"},
 	{"turn", read_turn, "left, right, over or none"},
 	{"place", read_place, "1920 0"},
-	{"adaptive", read_adaptive, "on"},
+	{"adaptive", read_adaptive, "on, off or fullscreen"},
 };
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
@@ -200,7 +201,10 @@ void wanted_apply(const struct wlr_output *output, const char *name, struct setu
 		setup->scale = wanted->names_scale ? wanted->scale : setup->scale;
 		scaled = scaled || wanted->names_scale;
 		setup->transform = wanted->names_turn ? wanted->transform : setup->transform;
-		setup->adaptive = wanted->names_adaptive ? wanted->adaptive : setup->adaptive;
+		if (wanted->names_adaptive) {
+			setup->adaptive = wanted->adaptive;
+			setup->adaptive_fullscreen = wanted->adaptive_fullscreen;
+		}
 		if (wanted->names_place) {
 			setup->placed = true;
 			setup->x = wanted->x;

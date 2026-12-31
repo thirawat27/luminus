@@ -29,6 +29,10 @@ static const struct row {
 } all[] = {
 	{"workspaces", TYPE_NUMBER, offsetof(struct settings, workspaces), "4", 1, 32, {0},
 		"How many workspaces each screen has from the beginning"},
+	{"workspaces around", TYPE_YES, offsetof(struct settings, workspaces_around), "yes", 0, 0, {0},
+		"Whether the first workspace comes after the last one"},
+	{"workspaces together", TYPE_YES, offsetof(struct settings, workspaces_together), "no", 0, 0, {0},
+		"Whether all screens show the same workspace, except for a stage"},
 	{"gap", TYPE_NUMBER, offsetof(struct settings, gap), "8", 0, 200, {0},
 		"The room around windows that share a screen, in points"},
 	{"corners", TYPE_NUMBER, offsetof(struct settings, corners), "12", 0, 40, {0}, "How round the corners of windows are"},
@@ -45,12 +49,26 @@ static const struct row {
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never"},
+	{"tearing", TYPE_WORD, offsetof(struct settings, tearing), "no", 0, 0, {"no", "fullscreen"},
+		"Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little "
+			"sooner then, and can be torn in two"},
+	{"x11", TYPE_WORD, offsetof(struct settings, x11), "needed", 0, 0, {"needed", "always", "no"},
+		"Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when "
+			"Luminus starts"},
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox"},
 	{"sharing", TYPE_YES, offsetof(struct settings, sharing), "yes", 0, 0, {0},
 		"Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts "
 			"when Luminus starts"},
+	{"session", TYPE_WORD, offsetof(struct settings, session), "console", 0, 0, {"console", "yes", "no"},
+		"Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a "
+			"console or a login screen and not in a window, always, or never. It counts when Luminus starts"},
+	{"remember", TYPE_YES, offsetof(struct settings, remember), "no", 0, 0, {0},
+		"Whether a program opens its window again where it was the last time, and as large"},
+	{"notices", TYPE_YES, offsetof(struct settings, notices), "yes", 0, 0, {0},
+		"Whether a line that is wrong is told on the screen when this file is read. This needs notify-send, and a program "
+			"that shows notices, and works where D-Bus hears of Luminus"},
 	{"usual keys", TYPE_YES, offsetof(struct settings, usual_keys), "yes", 0, 0, {0},
 		"Whether the keys, buttons and swipes at the end of this file are there without being written down"},
 	{"keyboard layout", TYPE_TEXT, offsetof(struct settings, layouts), "", 0, 0, {0},
@@ -67,6 +85,8 @@ static const struct row {
 		"Whether the keys on the right of a keyboard write numbers from the beginning"},
 	{"programs take keys", TYPE_YES, offsetof(struct settings, programs_take_keys), "yes", 0, 0, {0},
 		"Whether a program with another computer in it may have all keys while it is used. Super+Escape takes them back"},
+	{"middle paste", TYPE_YES, offsetof(struct settings, middle_paste), "yes", 0, 0, {0},
+		"Whether the middle button pastes what was marked last. Programs for X11 still do it among themselves"},
 	{"mouse speed", TYPE_NUMBER, offsetof(struct settings, mouse_speed), "0", -100, 100, {0}, "From -100 to 100"},
 	{"mouse even", TYPE_YES, offsetof(struct settings, mouse_even), "no", 0, 0, {0},
 		"Whether the pointer goes the same way however fast the hand is, which some like for games"},
@@ -134,7 +154,12 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 				return;
 			}
 		}
-		snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
+		if (row->words[2] != NULL) {
+			snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s, %s or %s", row->name, row->words[0], row->words[1],
+				row->words[2]);
+		} else {
+			snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
+		}
 		break;
 	case TYPE_COLOR:
 		if (!words_color(value, place)) {

@@ -13,6 +13,7 @@
 static struct wlr_xcursor_manager *shapes;
 static bool hidden;
 static struct wl_listener settings_change;
+static struct wl_listener renewed;
 static struct server *owner;
 
 // Programs draw their own pointer, and take these variables for it.
@@ -36,6 +37,12 @@ static void on_settings_change(struct wl_listener *listener, void *data) {
 	}
 }
 
+// The picture of the arrow is lost. That of a program comes with its next one.
+static void on_renewed(struct wl_listener *listener, void *data) {
+	wlr_cursor_unset_image(owner->cursor);
+	cursor_show(owner, "default");
+}
+
 void cursor_start(struct server *server) {
 	server->cursor = wlr_cursor_create();
 	server->shapes = wlr_cursor_shape_manager_v1_create(server->display, 1);
@@ -47,10 +54,13 @@ void cursor_start(struct server *server) {
 	owner = server;
 	settings_change.notify = on_settings_change;
 	wl_signal_add(&server->events.settings_change, &settings_change);
+	renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &renewed);
 }
 
 void cursor_finish(struct server *server) {
 	wl_list_remove(&settings_change.link);
+	wl_list_remove(&renewed.link);
 	wlr_xcursor_manager_destroy(shapes);
 	wlr_cursor_destroy(server->cursor);
 	server->cursor = NULL;

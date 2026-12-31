@@ -27,6 +27,7 @@ struct picture {
 	unsigned watched; // how many look at it
 
 	struct wl_listener frame;
+	struct wl_listener renewed;
 };
 
 struct picture_event {
@@ -151,6 +152,12 @@ static const struct wlr_output_impl output_impl = {
 	.commit = output_commit,
 };
 
+static void on_renewed(struct wl_listener *listener, void *data) {
+	struct picture *picture = wl_container_of(listener, picture, renewed);
+	wlr_output_init_render(&picture->output, picture->window->server->allocator, picture->window->server->renderer);
+	wlr_output_update_needs_frame(&picture->output);
+}
+
 static const struct wlr_backend_impl backend_impl = {0};
 
 struct picture *picture_create(struct window *window) {
@@ -175,10 +182,13 @@ struct picture *picture_create(struct window *window) {
 	picture->scene_output = wlr_scene_output_create(picture->scene, &picture->output);
 	picture->frame.notify = on_frame;
 	wl_signal_add(&picture->output.events.frame, &picture->frame);
+	picture->renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &picture->renewed);
 	return picture;
 }
 
 void picture_destroy(struct picture *picture) {
+	wl_list_remove(&picture->renewed.link);
 	wl_list_remove(&picture->frame.link);
 	wlr_ext_image_capture_source_v1_finish(&picture->source);
 	wlr_scene_node_destroy(&picture->scene->tree.node);

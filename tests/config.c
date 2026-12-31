@@ -99,7 +99,9 @@ static void commands(const char *manager) {
 	CHECK(strstr(said, "Line 1:") == NULL && strstr(said, "Line 8:") == NULL);
 	CHECK(ask(manager, "check /nowhere/at/all", said, sizeof(said)) == 1);
 
-	// Everything in the example is right when it is no remark any more.
+	// Everything in the example is right when it is no remark any more, once there is the other file that it names.
+	snprintf(words, sizeof(words), "%s/other.conf", folder);
+	write_to(words, "gap = 8\n");
 	snprintf(words, sizeof(words), "example | sed -E 's/^#([a-z])/\\1/' > %s", path);
 	CHECK(ask(manager, words, said, sizeof(said)) == 0);
 	snprintf(words, sizeof(words), "check %s", path);

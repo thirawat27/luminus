@@ -66,6 +66,7 @@ sources = files(
 	'src/draw/card.c',
 	'src/draw/effects.c',
 	'src/draw/picture.c',
+	'src/draw/renew.c',
 	'src/draw/shape.c',
 	'src/input/across.c',
 	'src/input/below.c',
@@ -88,12 +89,14 @@ sources = files(
 	'src/input/wheel.c',
 	'src/main.c',
 	'src/programs/desktop.c',
+	'src/programs/hints.c',
 	'src/programs/idle.c',
 	'src/programs/layer.c',
 	'src/programs/list.c',
 	'src/programs/lock.c',
 	'src/programs/menu.c',
 	'src/programs/popup.c',
+	'src/programs/play.c',
 	'src/programs/programs.c',
 	'src/programs/state.c',
 	'src/programs/talk.c',
@@ -102,11 +105,15 @@ sources = files(
 	'src/programs/watch.c',
 	'src/programs/wish.c',
 	'src/programs/x11.c',
+	'src/programs/x11tell.c',
 	'src/programs/xdg.c',
 	'src/screen/arrange.c',
 	'src/screen/away.c',
+	'src/screen/card.c',
 	'src/screen/extra.c',
+	'src/screen/label.c',
 	'src/screen/mode.c',
+	'src/screen/pace.c',
 	'src/screen/power.c',
 	'src/screen/screen.c',
 	'src/screen/space.c',
@@ -121,11 +128,15 @@ sources = files(
 	'src/settings/config.c',
 	'src/settings/deed.c',
 	'src/settings/items.c',
+	'src/settings/files.c',
 	'src/settings/keys.c',
 	'src/settings/layout.c',
+	'src/settings/lines.c',
+	'src/settings/notice.c',
 	'src/settings/rule.c',
 	'src/settings/settings.c',
 	'src/settings/shortcut.c',
+	'src/settings/start.c',
 	'src/settings/table.c',
 	'src/settings/which.c',
 	'src/settings/trigger.c',
@@ -136,6 +147,7 @@ sources = files(
 	'src/window/choice.c',
 	'src/window/desk.c',
 	'src/window/frame.c',
+	'src/window/memory.c',
 	'src/window/place.c',
 	'src/window/plain.c',
 	'src/window/rearrange.c',
@@ -157,6 +169,8 @@ if get_option('session')
 	install_data('data/luminus.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
 	install_data('data/luminus-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
 	install_data('data/share.sh', 'data/choose.sh', 'data/menu.sh', install_dir: share)
+	# Where systemd is, it finds this. Where it is not, it is only a file.
+	install_data('data/luminus-session.target', install_dir: get_option('prefix') / 'lib/systemd/user')
 	configure_file(input: 'data/share.conf', output: 'share.conf', configuration: {'folder': share}, format: 'cmake@',
 		install_dir: share)
 	install_man('data/luminus.1', 'data/luminus.conf.5')
@@ -192,6 +206,7 @@ protocols = {
 	'ext-background-effect-v1': background_effect,
 	'luminus-shell-v1': shell,
 	'luminus-trial-v1': trial,
+	'ext-data-control-v1': wayland_protocols / 'staging/ext-data-control/ext-data-control-v1.xml',
 	'ext-foreign-toplevel-list-v1': wayland_protocols / 'staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml',
 	'ext-idle-notify-v1': wayland_protocols / 'staging/ext-idle-notify/ext-idle-notify-v1.xml',
 	'ext-session-lock-v1': wayland_protocols / 'staging/ext-session-lock/ext-session-lock-v1.xml',
@@ -201,7 +216,11 @@ protocols = {
 	'pointer-constraints-unstable-v1': wayland_protocols / 'unstable/pointer-constraints/pointer-constraints-unstable-v1.xml',
 	'pointer-gestures-unstable-v1': wayland_protocols / 'unstable/pointer-gestures/pointer-gestures-unstable-v1.xml',
 	'security-context-v1': wayland_protocols / 'staging/security-context/security-context-v1.xml',
+	'tearing-control-v1': wayland_protocols / 'staging/tearing-control/tearing-control-v1.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
+	'xdg-dialog-v1': wayland_protocols / 'staging/xdg-dialog/xdg-dialog-v1.xml',
+	'xdg-system-bell-v1': wayland_protocols / 'staging/xdg-system-bell/xdg-system-bell-v1.xml',
+	'xdg-toplevel-tag-v1': wayland_protocols / 'staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
 	'input-method-unstable-v2': files(protocol / 'input-method-unstable-v2.xml'),
@@ -235,7 +254,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'drag', 'effects', 'hold', 'idle', 'lock', 'long', 'may', 'method', 'pen', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'drag', 'effects', 'files', 'hints', 'hold', 'idle', 'lock', 'long', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

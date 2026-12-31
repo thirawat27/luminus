@@ -2,6 +2,7 @@
 #ifndef LUMINUS_SPACE_H
 #define LUMINUS_SPACE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 struct screen;
@@ -12,8 +13,6 @@ void spaces_start(struct server *server);
 void spaces_finish(struct server *server);
 
 enum {
-	SPACES_MOST = 32, // on one screen, so that no program can fill the memory with them
-
 	// What a workspace can be called instead of its number.
 	SPACE_PREVIOUS = 1000,
 	SPACE_NEXT,
@@ -32,6 +31,12 @@ void space_take(struct server *server, uint32_t where);
 
 // The window goes, and the person stays here.
 void space_send(struct server *server, uint32_t where);
+
+// The same with the name of a workspace: see label.h.
+bool space_is_named(const char *name);
+void space_go_to(struct server *server, const char *name);
+void space_take_to(struct server *server, const char *name);
+void space_send_to(struct server *server, const char *name);
 
 // A new one at the end, which is shown at once.
 void space_add(struct server *server, uint32_t value);

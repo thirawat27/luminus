@@ -9,11 +9,22 @@ key super+o         = screen take next
 ## Workspaces
 
 Each screen has its own workspaces, four at first, and shows one of them. The setting `workspaces` changes how many.
-When you change the workspace on one screen, the others stay as they are.
+When you change the workspace on one screen, the others stay as they are. With `workspaces together = yes` they come
+along: all screens show the same number, except for a [stage](#show-something-to-others).
 
 - Super+1 to Super+9 go to a workspace. With Shift the window comes along.
 - Super+Ctrl+Right and Super+Ctrl+Left go to the next one. After the last one comes the first one.
 - Super+Ctrl+D makes another one, up to 32, and Super+Ctrl+F4 takes this one away. Its windows go to the one before it.
+
+A workspace can have a name, which bars and `luminus get screens` show as well:
+
+```conf
+workspace 2 = Mail
+key super+m = workspace to Mail
+key super+shift+m = workspace take to Mail
+window thunderbird = workspace 2
+workspaces around = no    # the last one is the end, and not followed by the first one
+```
 
 A key for a workspace that is not there does nothing. A [rule](rules.md) makes those that are missing.
 
@@ -48,6 +59,7 @@ screen DP-3     = off
 | `turn left` | For a screen that stands on its side: `left`, `right`, `over` or `none` |
 | `place 1280 0` | Where its upper left corner is, in points, among all screens |
 | `adaptive on` | The screen waits for the pictures of a game, if it can |
+| `adaptive fullscreen` | The same, but only while a window fills it. Some screens flicker otherwise |
 | `off`, `on` | Whether it is used |
 
 - `luminus get screens` has the names in `name`. Instead of the socket you can also write the maker, the model and the
@@ -61,6 +73,18 @@ screen DP-3     = off
 
 A program that speaks `wlr-output-management`, such as `wlr-randr` or `kanshi`, can change all of this as well. What it
 changed stays until you change the line for that screen.
+
+## Games
+
+A game that fills the screen can show a picture as soon as it is ready, in the middle of the one before. That is a little
+sooner, and the picture can be torn in two. It has to ask for it, and you have to let it:
+
+```conf
+tearing = fullscreen
+screen DP-1 = adaptive fullscreen
+```
+
+`luminus get screens` says in `tearing` and `adaptive` what the screen really does.
 
 ## Show something to others
 

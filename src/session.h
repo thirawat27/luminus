@@ -9,6 +9,8 @@ struct server;
 void session_become_plain(char *words[]);
 // Tells the programs that start later, and those that the system starts for them, where they are. Once WAYLAND_DISPLAY
 // is right.
-void session_tell(const struct server *server);
+void session_tell(struct server *server);
+// They must not look for it any more. This waits until it is done, so that the next session is not taken for this one.
+void session_untell(struct server *server);
 
 #endif

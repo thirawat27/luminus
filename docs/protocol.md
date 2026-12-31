@@ -17,8 +17,8 @@ Everything else goes through protocols that you know: `wlr-layer-shell` for bars
 `ext-background-effect` for blur. Every program sees these.
 
 Some protocols that you know are for trusted programs as well: those to see the screen (`wlr-screencopy`,
-`ext-image-copy-capture`), to type and click (`virtual-keyboard`, `wlr-virtual-pointer`), for input methods
-(`input-method`), and for the colors of the screens (`wlr-gamma-control`).
+`wlr-export-dmabuf`, `ext-image-copy-capture`), to type and click (`virtual-keyboard`, `wlr-virtual-pointer`), for input
+methods (`input-method`), and for the colors of the screens (`wlr-gamma-control`).
 
 ## How a program is trusted
 
