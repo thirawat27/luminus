@@ -48,11 +48,17 @@ static void on_change(struct wl_listener *listener, void *data) {
 
 static bool can_do(struct wlr_output_configuration_v1 *all) {
 	const struct wlr_output_configuration_head_v1 *head;
+	const int far = 1 << 16, large = 1 << 14; // as in the settings
 	bool any = false;
 	wl_list_for_each(head, &all->heads, link) {
 		any = any || head->state.enabled;
 		// Buttons have to fit on it, and be larger than a dot.
 		if (head->state.enabled && (head->state.scale < 0.5f || head->state.scale > 8)) {
+			return false;
+		}
+		// All screens together have to be no larger than a number can say.
+		if (labs(head->state.x) > far || labs(head->state.y) > far || head->state.custom_mode.width > large ||
+				head->state.custom_mode.height > large) {
 			return false;
 		}
 	}

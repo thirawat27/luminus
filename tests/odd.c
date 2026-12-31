@@ -251,6 +251,26 @@ static void greedy_layer(void) {
 	}
 }
 
+// Screens
+
+static void far_screens(void) {
+	CHECK(kill(process, SIGUSR1) == 0); // a second one
+	for (int tries = 0; odd.count < 2 && tries < 100; tries++) {
+		usleep(20000);
+		settle();
+	}
+	CHECK(odd.count == 2);
+	struct zwlr_output_configuration_v1 *all = zwlr_output_manager_v1_create_configuration(odd.screens, odd.serial);
+	for (int at = 0; at < 2; at++) {
+		struct zwlr_output_configuration_head_v1 *head = zwlr_output_configuration_v1_enable_head(all, odd.heads[at]);
+		zwlr_output_configuration_head_v1_set_position(head, at == 0 ? -2000000000 : 2000000000, 0);
+	}
+	zwlr_output_configuration_v1_apply(all);
+	settle();
+	CHECK(kill(process, SIGUSR2) == 0);
+	settle();
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -262,6 +282,7 @@ static const struct {
 	{"far menu", far_menu},
 	{"menu far away", menu_far_away},
 	{"greedy layer", greedy_layer},
+	{"far screens", far_screens},
 };
 
 int main(int count, char *words[]) {
