@@ -16,6 +16,8 @@
 #include "window/desk.h"
 #include "window/window.h"
 
+enum { LEAST = 100 }; // points of a screen that bars leave to windows
+
 struct layer {
 	enum owner owner; // OWNER_LAYER
 	struct wl_list link; // server.layers
@@ -62,6 +64,12 @@ static bool is_seen(const struct layer *layer) {
 	return screen != NULL && (!screen->stage || layer->surface->current.layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND);
 }
 
+// Whether windows still have a place. A bar may ask for more than there is, and for more than a number can say.
+static bool leaves_room(const struct wlr_box *all, const struct wlr_box *free) {
+	return free->width >= LEAST && free->height >= LEAST && free->x >= all->x && free->y >= all->y &&
+		free->width <= all->width - (free->x - all->x) && free->height <= all->height - (free->y - all->y);
+}
+
 // Those that keep a place for themselves come first, so that the others know what is left.
 static void arrange_some(struct screen *screen, struct server *server, bool keeps_place, struct wlr_box *free) {
 	const struct wlr_box all = screens_box(server, screen);
@@ -80,7 +88,11 @@ static void arrange_some(struct screen *screen, struct server *server, bool keep
 			wlr_scene_layer_surface_v1_configure(layer->scene, &all, &none);
 			continue;
 		}
+		const struct wlr_box before = *free;
 		wlr_scene_layer_surface_v1_configure(layer->scene, &all, free);
+		if (!leaves_room(&all, free)) {
+			*free = before; // It is shown, but keeps nothing for itself.
+		}
 		wlr_scene_node_set_position(&layer->popups->node, layer->scene->tree->node.x, layer->scene->tree->node.y);
 	}
 }

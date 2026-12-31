@@ -215,6 +215,42 @@ static void menu_far_away(void) {
 	}
 }
 
+// Layers
+
+static void on_layer_configure(void *data, struct zwlr_layer_surface_v1 *layer, uint32_t serial, uint32_t width,
+		uint32_t height) {
+	zwlr_layer_surface_v1_ack_configure(layer, serial);
+	show(data);
+}
+static void on_layer_closed(void *data, struct zwlr_layer_surface_v1 *layer) {
+}
+static const struct zwlr_layer_surface_v1_listener layer_listener = {
+	.configure = on_layer_configure,
+	.closed = on_layer_closed,
+};
+
+static void greedy_layer(void) {
+	const int zones[] = {HUGE_SIZE, 2000000000, 1000};
+	for (int at = 0; at < 3; at++) {
+		struct wl_surface *surface = wl_compositor_create_surface(odd.program->compositor);
+		struct zwlr_layer_surface_v1 *layer = zwlr_layer_shell_v1_get_layer_surface(odd.program->layers, surface, NULL,
+			ZWLR_LAYER_SHELL_V1_LAYER_TOP, "odd");
+		zwlr_layer_surface_v1_set_size(layer, 0, 64);
+		zwlr_layer_surface_v1_set_anchor(layer, 13);
+		zwlr_layer_surface_v1_set_exclusive_zone(layer, zones[at]);
+		zwlr_layer_surface_v1_set_margin(layer, HUGE_SIZE, HUGE_SIZE, HUGE_SIZE, HUGE_SIZE);
+		zwlr_layer_surface_v1_add_listener(layer, &layer_listener, surface);
+		wl_surface_commit(surface);
+		settle();
+		// Windows still have a place.
+		struct sheet *sheet = window_open(odd.program, 200, 100, RED, "Red");
+		struct shot shot = shot_screen(odd.program);
+		int box[4];
+		CHECK(shot_find(&shot, RED, box) && box[2] - box[0] == 199 && box[3] - box[1] == 99);
+		sheet_close(sheet);
+	}
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -225,6 +261,7 @@ static const struct {
 	{"large limits", large_limits},
 	{"far menu", far_menu},
 	{"menu far away", menu_far_away},
+	{"greedy layer", greedy_layer},
 };
 
 int main(int count, char *words[]) {
