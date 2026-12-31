@@ -94,6 +94,17 @@ static void while_locked(struct program *program) {
 	CHECK(hears(program, "xterm \n"));
 }
 
+// "none" gives a usual key to the program, and does not only do nothing.
+static void given_back(struct program *program) {
+	const unsigned heard = program->keys_heard;
+	keys_press(program, SUPER, KEY_LEFT, 0);
+	program_settle(program);
+	CHECK(program->keys_heard == heard + 2);
+	keys_press(program, SUPER, KEY_RIGHT, 0);
+	program_settle(program);
+	CHECK(program->keys_heard == heard + 2);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	CHECK(mkdtemp(folder) != NULL);
@@ -112,6 +123,7 @@ int main(int count, char *words[]) {
 		"key super+b = run say b\n"
 		"key super+c locked = run say c\n"
 		"key super+return locked = terminal\n"
+		"key super+left = none\n"
 		"key brightness-up = run say light\n");
 
 	struct program *program = program_start_with(words[1], settings);
@@ -120,6 +132,7 @@ int main(int count, char *words[]) {
 	CHECK(locks != NULL);
 	window_open(program, 400, 300, RED, "red");
 	while_locked(program);
+	given_back(program);
 	program_end(program);
 	const char *const names[] = {"settings", "wpctl", "say", "xterm"};
 	for (size_t at = 0; at < sizeof(names) / sizeof(names[0]); at++) {

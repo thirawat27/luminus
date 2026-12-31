@@ -218,6 +218,11 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 	if (last != NULL) {
 		drop(last);
 	}
+	if (strcasecmp(orders, "none") == 0) {
+		orders_free(read); // The key goes to the program.
+		free(shortcut);
+		return;
+	}
 	*shortcut = (struct shortcut){.keys = keys, .words = behind, .usual = is_usual, .orders = read};
 	wl_list_insert(&all, &shortcut->link);
 }
