@@ -176,6 +176,10 @@ static void drop_pad(struct pad *pad) {
 static void on_pad_destroy(struct wl_listener *listener, void *data) {
 	struct pad *pad = wl_container_of(listener, pad, destroy);
 	leave(pad);
+	// wlroots 0.20 forgets to free this. With NULL nothing goes wrong once it does.
+	free(pad->known->groups);
+	pad->known->groups = NULL;
+	pad->known->group_count = 0;
 	drop_pad(pad);
 }
 
