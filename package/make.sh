@@ -21,6 +21,8 @@ mkdir -p "$out" "$root$own/lib" "$root/usr/share/doc/luminus"
 cp -r $own/licenses "$here/../LICENSE" "$root/usr/share/doc/luminus/"
 # On a disk of Windows every file looks like a program.
 find "$root/usr/share" -type f -exec chmod 644 {} +
+# rpmbuild and makepkg do it on their own, and then the names in the list of files would no longer be right.
+find "$root/usr/share/man" -type f -exec gzip -9n {} +
 # Only what a program loads. The links without a number are there to build with, but some libraries have no number.
 find $own/lib -maxdepth 1 \( -name 'lib*.so.*' -o -type f -name 'lib*.so' \) -exec cp -P {} "$root$own/lib/" \;
 find "$root$own" "$root/usr/bin" -type f -exec strip --strip-unneeded {} +
