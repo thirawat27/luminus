@@ -138,6 +138,10 @@ bool window_can_resize(const struct window *window) {
 		limits.most_height > limits.least_height;
 }
 
+bool window_is_dialog(const struct window *window) {
+	return window->parent != NULL || !window_can_resize(window);
+}
+
 bool window_can_roll(const struct window *window) {
 	return window_margins(window).top > 0 && !window_fills(window);
 }

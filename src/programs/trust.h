@@ -18,6 +18,8 @@ void trust_finish(struct server *server);
 bool trust_has(const struct wl_client *client);
 // Whether it is not offered this one.
 bool trust_hides(const struct wl_client *client, const struct wl_global *global);
+// Whether it is in a sandbox such as that of Flatpak. The names are those of the program and of the sandbox, or NULL.
+bool trust_sandbox(const struct wl_client *client, const char **program, const char **engine);
 // Starts a program that may do all of this.
 void trust_run(const char *line);
 

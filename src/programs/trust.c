@@ -223,6 +223,14 @@ static int on_readable(int socket, uint32_t what, void *data) {
 	return 0;
 }
 
+bool trust_sandbox(const struct wl_client *client, const char **program, const char **engine) {
+	const struct wlr_security_context_v1_state *state =
+		wlr_security_context_manager_v1_lookup_client(parts.sandboxes, client);
+	*program = state != NULL ? state->app_id : NULL;
+	*engine = state != NULL ? state->sandbox_engine : NULL;
+	return state != NULL;
+}
+
 bool trust_start(struct server *server, int socket) {
 	wl_list_init(&parts.friends);
 	parts.server = server;

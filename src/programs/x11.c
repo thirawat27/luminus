@@ -123,6 +123,14 @@ static void draw(struct window *window, struct wlr_scene_tree *tree) {
 	wlr_scene_subsurface_tree_create(tree, get_surface(window));
 }
 
+static enum window_sort get_sort(const struct window *window) {
+	const struct wlr_xwayland_surface *surface = surface_of(window);
+	return wlr_xwayland_surface_has_window_type(surface, WLR_XWAYLAND_NET_WM_WINDOW_TYPE_SPLASH) ? WINDOW_SPLASH :
+		wlr_xwayland_surface_has_window_type(surface, WLR_XWAYLAND_NET_WM_WINDOW_TYPE_UTILITY) ? WINDOW_UTILITY :
+		wlr_xwayland_surface_has_window_type(surface, WLR_XWAYLAND_NET_WM_WINDOW_TYPE_DIALOG) ? WINDOW_DIALOG :
+		WINDOW_USUAL;
+}
+
 static const struct window_kind kind = {
 	.surface = get_surface,
 	.title = get_title,
@@ -133,6 +141,7 @@ static const struct window_kind kind = {
 	.close = ask_to_close,
 	.process = get_process,
 	.draw = draw,
+	.sort = get_sort,
 };
 
 static void listen(struct wl_signal *signal, struct wl_listener *listener, wl_notify_func_t notify) {

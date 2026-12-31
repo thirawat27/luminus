@@ -69,7 +69,7 @@ static bool is_arranged(struct window *window) {
 }
 
 static bool is_dialog(struct window *window) {
-	return window->parent != NULL || !window_can_resize(window);
+	return window_is_dialog(window);
 }
 
 static bool is_titled(struct window *window) {

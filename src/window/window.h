@@ -44,6 +44,14 @@ struct limits {
 	int most_width, most_height; // 0 is no limit
 };
 
+// What an X11 program says about a window. Programs for Wayland have no words for it.
+enum window_sort {
+	WINDOW_USUAL,
+	WINDOW_DIALOG,
+	WINDOW_SPLASH, // seen while its program starts
+	WINDOW_UTILITY, // such as a box of tools
+};
+
 // How a window of one kind is spoken to.
 struct window_kind {
 	struct wlr_surface *(*surface)(const struct window *window);
@@ -58,6 +66,7 @@ struct window_kind {
 	pid_t (*process)(const struct window *window);
 	// Puts what it shows into another tree as well.
 	void (*draw)(struct window *window, struct wlr_scene_tree *tree);
+	enum window_sort (*sort)(const struct window *window); // or NULL for a window of Wayland
 };
 
 struct window {
@@ -141,6 +150,8 @@ bool window_is_minimized(const struct window *window);
 bool window_is_drawn(const struct window *window);
 // Whether it has a title of ours.
 bool window_is_titled(const struct window *window);
+// Whether it belongs to another one, or has only one size.
+bool window_is_dialog(const struct window *window);
 // Whether it can have more than one size.
 bool window_can_resize(const struct window *window);
 // Whether it has a title that would be left, and does not fill anything.
