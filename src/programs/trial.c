@@ -9,6 +9,7 @@
 #include <wlr/interfaces/wlr_pointer.h>
 #include <wlr/interfaces/wlr_tablet_tool.h>
 #include <wlr/interfaces/wlr_touch.h>
+#include <wlr/render/wlr_renderer.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/util/log.h>
@@ -234,6 +235,10 @@ static void pen_button(struct wl_client *client, struct wl_resource *resource, u
 	wl_signal_emit_mutable(&hands.tablet.events.button, &event);
 }
 
+static void lose_card(struct wl_client *client, struct wl_resource *resource) {
+	wl_signal_emit_mutable(&owner->renderer->events.lost, NULL);
+}
+
 static const struct luminus_trial_v1_interface trial_impl = {
 	.destroy = destroy,
 	.touch_down = touch_down,
@@ -253,6 +258,7 @@ static const struct luminus_trial_v1_interface trial_impl = {
 	.pen_move = pen_move,
 	.pen_tip = pen_tip,
 	.pen_button = pen_button,
+	.lose_card = lose_card,
 };
 
 static void plug_in_hands(void) {
@@ -289,7 +295,7 @@ void trial_start(struct server *server) {
 	wl_list_insert(&server->backend->events.new_output.listener_list, &new_output.link);
 	signals[0] = wl_event_loop_add_signal(server->loop, SIGUSR1, on_plug_in, NULL);
 	signals[1] = wl_event_loop_add_signal(server->loop, SIGUSR2, on_pull_out, NULL);
-	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 1, NULL, on_bind);
+	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 2, NULL, on_bind);
 	if (hands.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot make fingers for the tests");
 	}

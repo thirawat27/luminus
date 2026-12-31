@@ -24,6 +24,7 @@ static struct {
 	struct wlr_swapchain *pictures; // of that screen as it would be without the glass, or NULL
 	struct wl_listener gone;
 	struct wl_listener move;
+	struct wl_listener renewed;
 } parts = {.times = 1, .last = 2};
 
 static void let_go(void) {
@@ -196,13 +197,21 @@ bool zoom_draw(struct wlr_scene_output *scene_output) {
 	return done;
 }
 
+static void on_renewed(struct wl_listener *listener, void *data) {
+	wlr_swapchain_destroy(parts.pictures);
+	parts.pictures = NULL;
+}
+
 void zoom_start(struct server *server) {
 	parts.server = server;
+	parts.renewed.notify = on_renewed;
+	wl_signal_add(&server->events.renewed, &parts.renewed);
 	parts.move.notify = on_move;
 	wl_signal_add(&server->cursor->events.frame, &parts.move);
 }
 
 void zoom_finish(struct server *server) {
+	wl_list_remove(&parts.renewed.link);
 	wl_list_remove(&parts.move.link);
 	parts.times = 1;
 	let_go();

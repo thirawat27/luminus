@@ -91,11 +91,10 @@ may do that. Start it with `run trusted`, or write `trust = all`: see
 ## What nobody has tried yet
 
 The tests use a screen, a mouse and fingers that exist only in the test. Not tried yet are real graphics cards, real
-screens, what programs do together with the card (explicit sync, glasses for games, pictures that are torn, a screen that
-adapts), touchpads and touchscreens, the settings for mice and touchpads, and the session at the login screen. Lock
-screens and what happens when nobody is there were tried with programs of the tests, and not with `swaylock` and
-`swayidle`. If you try one of them, tell how it went, also
-when all is well.
+screens, what programs do together with the card (explicit sync, glasses for games, pictures that are torn, a screen
+that adapts, going on after it was reset), touchpads and touchscreens, the settings for mice and touchpads, and the
+session at the login screen. Lock screens and what happens when nobody is there were tried with programs of the tests,
+and not with `swaylock` and `swayidle`. If you try one of them, tell how it went, also when all is well.
 
 ## Tell of a problem
 

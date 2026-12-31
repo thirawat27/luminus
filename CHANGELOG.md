@@ -27,6 +27,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Pictures of the screen, sharing it with the desktop portal, input methods and keyboards on the screen, for programs that
   the settings name. The setting `trust` and `start trusted` say which ones.
 - Lines with `end` for what has to happen before Luminus ends. D-Bus and systemd hear when it begins and ends.
+- After the graphics card was reset, Luminus makes everything anew and goes on.
 - Light for the night.
 - A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.

@@ -21,6 +21,7 @@
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/effects.h"
+#include "draw/renew.h"
 #include "input/corner.h"
 #include "input/cursor.h"
 #include "input/device.h"
@@ -176,6 +177,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.spaces_change);
 	wl_signal_init(&server->events.screen_free);
 	wl_signal_init(&server->events.screen_draws);
+	wl_signal_init(&server->events.renewed);
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
 	wl_signal_init(&server->events.let_go);
@@ -229,6 +231,7 @@ static bool start(struct server *server, const char *config) {
 	layouts_start(server);
 	cards_start(server);
 	screens_start(server);
+	renew_start(server);
 	effects_start(server);
 	background_start(server);
 	programs_start(server);
@@ -354,6 +357,7 @@ static void finish(struct server *server) {
 	cursor_finish(server);
 	programs_finish(server);
 	layouts_finish(server);
+	renew_finish(server);
 	screens_finish(server);
 	cards_finish(server);
 	wl_list_remove(&parts.backend_destroy.link);
