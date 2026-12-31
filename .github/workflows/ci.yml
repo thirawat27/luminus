@@ -123,3 +123,28 @@ jobs:
           path: kept
           if-no-files-found: ignore
           retention-days: 7
+
+  # A session from a real login screen, on a card with DRM and with a mouse and a keyboard of the kernel, in a virtual
+  # machine. It starts from the same image that people can try on a USB stick.
+  machine:
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-debian
+          path: made
+      - run: sh package/run.sh debian image made
+      - run: sh package/run.sh debian machine made
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: machine
+          # The pictures of the screen, the journal and the report.
+          path: made/machine
+          if-no-files-found: ignore
+          retention-days: 7
