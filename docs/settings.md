@@ -86,6 +86,7 @@ This table is written by the program itself.
 | `zoom step` | 105 to 400 | `125` | How much larger all is after each "zoom in", in percent |
 | `zoom lens` | 0 to 4000 | `0` | How wide a lens around the pointer is, in points, and all beside it stays as it is. 0 makes the whole screen larger |
 | `zoom smooth` | yes or no | `yes` | Whether what is larger gets soft edges, and not dots with sharp ones |
+| `blur` | auto, yes or no | `auto` | Whether what is behind a bar or a menu of glass is blurred. With auto it stops while the graphics card is too slow for it |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |
 | `shadow size` | 0 to 100 | `28` | How far the shadow of the window that is used reaches. That of the others is smaller |
 | `shadow color` | a color | `#1e1c3c` | The color of the shadows |
@@ -218,6 +219,19 @@ titles = no
 ```
 
 `luminus-plain`, which needs no graphics card, has no shadows and no blur. Everything else is the same.
+
+## Blur
+
+A bar or a menu can ask for blur behind it, so that it looks like glass. That is much work for a weak graphics card:
+
+```conf
+blur = auto   # or yes, or no
+```
+
+With `auto` the blur goes while a screen gets most of its pictures too late, and is tried again after 10 seconds. When
+it was too much again, the next try is after 20 seconds, and so on up to 640. What a game needs does not count. Programs
+hear of it, and can draw something that is less clear then. `luminus get frames` says whether there is
+[blur now](scripts.md#get).
 
 ## Moving and resizing with the mouse
 

@@ -22,13 +22,14 @@ enum meter_needs {
 struct meter {
 	struct wlr_scene_timer timer;
 	bool waits; // the card may not be ready with the last picture yet
+	bool rested; // nothing was drawn for a while before it
 	int64_t began, took; // of the last picture, in nanoseconds, as far as the processor knows
 	float times[METER_KEEPS]; // in milliseconds
 	uint64_t count; // of all pictures. The next time goes to count % METER_KEEPS
 	float last; // that was read
 	bool direct; // the last picture was that of the window itself
 	uint32_t needs; // enum meter_needs, for the last picture
-	float slower; // for the tests: milliseconds that each picture takes longer
+	float slower; // for the tests: milliseconds that each picture seems to take longer
 };
 
 struct meter_sum {

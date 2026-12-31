@@ -106,6 +106,7 @@ sources = files(
 	'src/input/wheel.c',
 	'src/main.c',
 	'src/programs/desktop.c',
+	'src/programs/ease.c',
 	'src/programs/frames.c',
 	'src/programs/hints.c',
 	'src/programs/idle.c',
@@ -316,7 +317,7 @@ driver = shared_module(
 	override_options: ['b_sanitize=none'],
 )
 leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -336,7 +337,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 		'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
 	}
 	needs = name != 'devices' ? [] : [driver]
-	if name != 'effects'
+	if name not in ['ease', 'effects']
 		plain = {'WLR_RENDERER': 'pixman'} + leaks + before
 		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
 	endif

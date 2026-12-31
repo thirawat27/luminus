@@ -48,7 +48,7 @@ struct program {
 	struct zxdg_decoration_manager_v1 *frames;
 	struct xdg_activation_v1 *activation;
 	// Of luminus_frames_v1, which only one program may bind, luminus_desktop_v1 and luminus_trial_v1.
-	uint32_t titles_name, desktop_name, trial_name;
+	uint32_t titles_name, desktop_name, trial_name, effects_name;
 	bool wants_frames; // for the windows that it opens from now on
 
 	struct wl_surface *pointed; // the surface below the pointer

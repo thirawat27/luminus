@@ -212,11 +212,17 @@ static void shades_as_wanted(const char *manager) {
 
 int main(int count, char *words[]) {
 	CHECK(count == 2);
-	struct program *program = program_start(words[1]);
+	// Whatever draws here may be too slow for it, and that is not what these are about.
+	char path[] = "/tmp/luminus-effects-XXXXXX";
+	const int file = mkstemp(path);
+	const char text[] = "titles = no\nblur = yes\n";
+	CHECK(write(file, text, sizeof(text) - 1) == sizeof(text) - 1 && close(file) == 0);
+	struct program *program = program_start_with(words[1], path);
 	blurs(program);
 	blurs_again(program);
 	rounds_and_shades(program);
 	program_end(program);
+	unlink(path);
 	shades_as_wanted(words[1]);
 	return EXIT_SUCCESS;
 }

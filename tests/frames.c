@@ -67,7 +67,8 @@ int main(int count, char *words[]) {
 	CHECK(says(program, red, "\"direct\":false,\"why\":\"window\""));
 	CHECK(strstr(said, "\"name\":\"HEADLESS-1\"") != NULL);
 
-	// The numbers.
+	// The numbers. What cannot blur at all says so.
+	CHECK((strstr(said, "\"blur\":true") != NULL) == (program->effects != NULL));
 	const double drawn = number("drawn");
 	CHECK(number("room") > 16 && number("room") < 17 && number("last") > 0);
 	CHECK(number("longest") >= number("last") && number("longest") >= number("mean") && number("late") >= 0);

@@ -77,7 +77,9 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	if (screen->scene_output == NULL || screen->held == HELD || !screen->output->enabled) {
 		return;
 	}
-	meter_read(&screen->meter);
+	if (meter_read(&screen->meter)) {
+		wl_signal_emit_mutable(&screen->server->events.screen_drawn, screen);
+	}
 	wl_signal_emit_mutable(&screen->server->events.screen_draws, screen);
 	if (zoom_draw(screen->scene_output, &screen->meter)) {
 		screen->pace.torn = false;

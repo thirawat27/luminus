@@ -40,6 +40,7 @@
 #include "input/tablet.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
+#include "programs/ease.h"
 #include "programs/hints.h"
 #include "programs/idle.h"
 #include "programs/layer.h"
@@ -204,6 +205,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.choice_change);
 	wl_signal_init(&server->events.asked);
 	wl_signal_init(&server->events.let_go);
+	wl_signal_init(&server->events.screen_drawn);
 	wl_signal_init(&server->events.settings_change);
 	wl_signal_init(&server->events.reload);
 	wl_signal_init(&server->events.titles_change);
@@ -299,6 +301,7 @@ static bool start(struct server *server, const char *config) {
 	arrange_start(server);
 	stage_start(server);
 	lock_start(server);
+	ease_start(server);
 	absences_start(server);
 	idle_start(server);
 	watch_start(server);
@@ -364,6 +367,7 @@ static void finish(struct server *server) {
 	watch_finish(server);
 	idle_finish(server);
 	absences_finish(server);
+	ease_finish(server);
 	lock_finish(server);
 	stage_finish(server);
 	arrange_finish(server);

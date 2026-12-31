@@ -23,6 +23,12 @@ enum session {
 	SESSION_NO,
 };
 
+enum blur {
+	BLUR_AUTO, // not while pictures come too late because of it
+	BLUR_YES,
+	BLUR_NO,
+};
+
 enum tearing {
 	TEARING_NO,
 	TEARING_FULLSCREEN, // for a window that fills its screen and asks for it
@@ -169,6 +175,7 @@ struct settings {
 	int zoom_step; // percent
 	int zoom_lens; // how wide it is, or 0 for the whole screen
 	bool zoom_smooth;
+	enum blur blur; // behind what asks for it
 	bool shadows;
 	int shadow_size; // points that it reaches beyond the window that is used
 	unsigned shadow_color;

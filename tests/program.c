@@ -173,6 +173,9 @@ static void on_global(void *data, struct wl_registry *registry, uint32_t name, c
 	if (strcmp(interface, luminus_trial_v1_interface.name) == 0) {
 		program->trial_name = name;
 	}
+	if (strcmp(interface, ext_background_effect_manager_v1_interface.name) == 0) {
+		program->effects_name = name;
+	}
 	for (unsigned at = 0; at < sizeof(known) / sizeof(known[0]); at++) {
 		if (strcmp(interface, known[at].interface->name) == 0 && *known[at].place == NULL) {
 			*known[at].place = wl_registry_bind(registry, name, known[at].interface, known[at].version);

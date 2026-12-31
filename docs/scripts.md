@@ -117,7 +117,7 @@ to it directly. Ask as often as you like: it changes nothing, and `luminus watch
 
 ```json
 [{"name": "DP-1", "drawn": 5120, "room": 6.944, "last": 1.204, "mean": 1.187, "longest": 3.018, "late": 0,
-  "direct": false, "why": "front"}]
+  "blur": true, "direct": false, "why": "front"}]
 ```
 
 | | |
@@ -126,6 +126,7 @@ to it directly. Ask as often as you like: it changes nothing, and `luminus watch
 | `room` | The milliseconds from one picture to the next, as fast as the screen is |
 | `last`, `mean`, `longest` | The milliseconds that a picture took, for the last 120 of them. The work of the graphics card counts as well when its driver can tell it |
 | `late` | How many of these 120 took longer than `room` |
+| `blur` | Whether there is [blur](settings.md#blur) now |
 | `direct` | The last picture was that of the window itself. Nothing was drawn, which is the fastest way for a game |
 | `why` | What is in the way. It is missing when `direct` is `true` |
 

@@ -8,6 +8,7 @@
 
 #include "base/server.h"
 #include "base/text.h"
+#include "draw/background.h"
 #include "draw/scene.h"
 #include "screen/screen.h"
 #include "window/window.h"
@@ -108,7 +109,7 @@ static bool is_warmed(const struct server *server, struct wlr_output *output) {
 		wlr_gamma_control_manager_v1_get_control(manager, output) != NULL;
 }
 
-static const struct window *filling(const struct server *server, const struct screen *screen) {
+const struct window *frames_filling(const struct server *server, const struct screen *screen) {
 	const struct window *window;
 	wl_list_for_each(window, &server->windows, link) {
 		if (window->fullscreen && window->space == screen->space && window_is_drawn(window)) {
@@ -120,7 +121,7 @@ static const struct window *filling(const struct server *server, const struct sc
 
 // The first thing that is in the way. All of this is in the table of docs/scripts.md.
 static const char *find_why(struct server *server, struct screen *screen) {
-	const struct window *window = filling(server, screen);
+	const struct window *window = frames_filling(server, screen);
 	const uint32_t needs = screen->meter.needs;
 	if (window == NULL) {
 		return "window";
@@ -167,6 +168,7 @@ void frames_tell(struct text *text, struct server *server) {
 		text_add(text, ",\"drawn\":%llu,\"room\":%.3f,\"last\":%.3f,\"mean\":%.3f,\"longest\":%.3f,\"late\":%u",
 			(unsigned long long)meter->count, (double)sum.room, (double)meter->last, (double)sum.mean,
 			(double)sum.longest, sum.late);
+		text_add(text, ",\"blur\":%s", background_is_on() ? "true" : "false");
 		if (meter->direct) {
 			text_add(text, ",\"direct\":true}");
 		} else {

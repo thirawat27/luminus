@@ -66,6 +66,9 @@ static const struct row {
 		"How wide a lens around the pointer is, in points, and all beside it stays as it is. 0 makes the whole screen larger"},
 	{"zoom smooth", TYPE_YES, offsetof(struct settings, zoom_smooth), "yes", 0, 0, {0},
 		"Whether what is larger gets soft edges, and not dots with sharp ones"},
+	{"blur", TYPE_WORD, offsetof(struct settings, blur), "auto", 0, 0, {"auto", "yes", "no"},
+		"Whether what is behind a bar or a menu of glass is blurred. With auto it stops while the graphics card is too slow "
+			"for it"},
 	{"shadows", TYPE_YES, offsetof(struct settings, shadows), "yes", 0, 0, {0}, "Whether windows have shadows"},
 	{"shadow size", TYPE_NUMBER, offsetof(struct settings, shadow_size), "28", 0, 100, {0},
 		"How far the shadow of the window that is used reaches. That of the others is smaller"},

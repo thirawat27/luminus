@@ -39,6 +39,7 @@ struct screen {
 	enum held held;
 	struct pace pace;
 	struct meter meter;
+	int strain; // how many more pictures with blur came late than in time: see ease.c
 	double pointer_x, pointer_y; // where the pointer was last, as parts of the size
 	struct wl_list spaces; // struct space.link, never empty
 	struct space *space; // the one that it shows

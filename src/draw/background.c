@@ -28,11 +28,18 @@ struct follower {
 	// The blurred pieces, behind everything else in the tree. NULL when there are none.
 	struct wlr_scene_tree *blur;
 	pixman_region32_t blurred; // what they show, in the tree
+	struct wl_list link; // parts.followers
 
 	struct wl_listener commit;
 	struct wl_listener surface_destroy;
 	struct wl_listener tree_destroy;
 };
+
+static struct {
+	bool off;
+	struct wl_list managers; // links of struct wl_resource: all that want to know whether there is blur
+	struct wl_list followers; // struct follower.link
+} parts;
 
 static void init_state(void *state) {
 	pixman_region32_init(state);
@@ -135,6 +142,15 @@ static const struct ext_background_effect_manager_v1_interface manager_impl = {
 	.get_background_effect = get_background_effect,
 };
 
+static void tell(struct wl_resource *manager) {
+	ext_background_effect_manager_v1_send_capabilities(manager,
+		parts.off ? 0 : EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR);
+}
+
+static void on_manager_destroy(struct wl_resource *resource) {
+	wl_list_remove(wl_resource_get_link(resource));
+}
+
 static void on_bind(struct wl_client *client, void *data, uint32_t version, uint32_t id) {
 	struct wl_resource *resource =
 		wl_resource_create(client, &ext_background_effect_manager_v1_interface, (int)version, id);
@@ -142,11 +158,14 @@ static void on_bind(struct wl_client *client, void *data, uint32_t version, uint
 		wl_client_post_no_memory(client);
 		return;
 	}
-	wl_resource_set_implementation(resource, &manager_impl, NULL, NULL);
-	ext_background_effect_manager_v1_send_capabilities(resource, EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR);
+	wl_resource_set_implementation(resource, &manager_impl, NULL, on_manager_destroy);
+	wl_list_insert(&parts.managers, wl_resource_get_link(resource));
+	tell(resource);
 }
 
 void background_start(struct server *server) {
+	wl_list_init(&parts.managers);
+	wl_list_init(&parts.followers);
 	if (effects_exist()) {
 		wl_global_create(server->display, &ext_background_effect_manager_v1_interface, 1, NULL, on_bind);
 	}
@@ -192,14 +211,13 @@ static void show_blur(struct follower *follower, const pixman_region32_t *region
 	}
 }
 
-static void on_commit(struct wl_listener *listener, void *data) {
-	struct follower *follower = wl_container_of(listener, follower, commit);
+static void show(struct follower *follower) {
 	struct wlr_surface *surface = follower->surface;
 	struct wish *wish = wish_for(surface);
 	struct search search = {.surface = surface};
 	pixman_region32_t region;
 	pixman_region32_init(&region);
-	if (wish != NULL) {
+	if (wish != NULL && !parts.off) {
 		pixman_region32_intersect_rect(&region, &wish->current, 0, 0, (unsigned)surface->current.width,
 			(unsigned)surface->current.height);
 	}
@@ -215,7 +233,48 @@ static void on_commit(struct wl_listener *listener, void *data) {
 	pixman_region32_fini(&region);
 }
 
+static void on_commit(struct wl_listener *listener, void *data) {
+	struct follower *follower = wl_container_of(listener, follower, commit);
+	show(follower);
+}
+
+void background_set(bool on) {
+	if (parts.off == !on) {
+		return;
+	}
+	parts.off = !on;
+	struct wl_resource *manager;
+	wl_resource_for_each(manager, &parts.managers) {
+		tell(manager);
+	}
+	struct follower *follower;
+	wl_list_for_each(follower, &parts.followers, link) {
+		show(follower);
+	}
+}
+
+bool background_is_on(void) {
+	return effects_exist() && !parts.off;
+}
+
+bool background_is_seen(const struct wlr_box *screen) {
+	struct follower *follower;
+	wl_list_for_each(follower, &parts.followers, link) {
+		const pixman_box32_t *all = pixman_region32_extents(&follower->blurred);
+		struct wlr_box box = {.width = all->x2 - all->x1, .height = all->y2 - all->y1}, seen;
+		if (follower->blur != NULL && wlr_scene_node_coords(&follower->blur->node, &box.x, &box.y)) {
+			box.x += all->x1;
+			box.y += all->y1;
+			if (wlr_box_intersection(&seen, &box, screen)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 static void stop_following(struct follower *follower) {
+	wl_list_remove(&follower->link);
 	wl_list_remove(&follower->commit.link);
 	wl_list_remove(&follower->surface_destroy.link);
 	wl_list_remove(&follower->tree_destroy.link);
@@ -243,6 +302,7 @@ void background_follow(struct wlr_surface *surface, struct wlr_scene_tree *tree)
 	}
 	follower->surface = surface;
 	follower->tree = tree;
+	wl_list_insert(&parts.followers, &follower->link);
 	pixman_region32_init(&follower->blurred);
 	follower->commit.notify = on_commit;
 	wl_signal_add(&surface->events.commit, &follower->commit);

@@ -12,6 +12,8 @@ The numbers follow [Semantic Versioning](https://semver.org).
 - Programs hear how large a window can be beside the bars, without its title, and hear it again when that changes.
 - `luminus get frames` tells how long each picture of a screen takes, whether a window that fills the screen goes there
   directly, and what is in the way if not.
+- `blur = auto` gives blur up while the graphics card is too slow for it, and tries it again later. Programs hear of it
+  in `capabilities` of `ext-background-effect`. This is the usual now, and `blur = yes` is as it was before.
 
 ## 1.0.0
 

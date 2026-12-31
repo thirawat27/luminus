@@ -4,6 +4,8 @@
 #include <wlr/render/swapchain.h>
 #include <wlr/types/wlr_output.h>
 
+enum { REST = 100000000 }; // nanoseconds without a picture, after which a card may sleep
+
 static int64_t now(void) {
 	struct timespec time;
 	clock_gettime(CLOCK_MONOTONIC, &time);
@@ -18,7 +20,9 @@ void meter_begin(struct meter *meter, const struct wlr_output *output) {
 			meter->needs |= METER_POINTER;
 		}
 	}
-	meter->began = now();
+	const int64_t begins = now();
+	meter->rested = begins - meter->began - meter->took > REST;
+	meter->began = begins;
 }
 
 void meter_end(struct meter *meter, const struct wlr_output *output, const struct wlr_output_state *state, bool zoomed) {
