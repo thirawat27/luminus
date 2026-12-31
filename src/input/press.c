@@ -9,6 +9,7 @@
 
 #include "input/below.h"
 #include "input/grab.h"
+#include "input/hold.h"
 #include "programs/layer.h"
 #include "settings/trigger.h"
 #include "window/adjust.h"
@@ -93,7 +94,11 @@ static bool is_free(const struct server *server) {
 }
 
 bool press(struct server *server, uint32_t button, uint32_t time) {
-	const struct below below = below_at(server, server->cursor->x, server->cursor->y);
+	struct below below = below_at(server, server->cursor->x, server->cursor->y);
+	if (hold_is_still()) {
+		// Nobody sees where the pointer is, so what came over it was not meant.
+		below = (struct below){.surface = server->seat->pointer_state.focused_surface, .owner = &server->active->owner};
+	}
 	struct window *window = below_window(&below);
 	press_use(server, &below);
 	const struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server)};

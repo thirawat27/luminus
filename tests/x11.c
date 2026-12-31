@@ -77,6 +77,17 @@ static bool has_keyboard(xcb_window_t window) {
 	return has;
 }
 
+static bool is_pointed(xcb_window_t window, int left, int top) {
+	xcb_query_pointer_reply_t *reply = xcb_query_pointer_reply(x, xcb_query_pointer(x, window), NULL);
+	CHECK(reply != NULL);
+	const bool right = reply->win_x == left && reply->win_y == top;
+	if (!right) {
+		fprintf(stderr, "the pointer is at %d,%d\n", reply->win_x, reply->win_y);
+	}
+	free(reply);
+	return right;
+}
+
 static void ask_state(xcb_window_t window, uint32_t action, const char *one, const char *other) {
 	xcb_client_message_event_t event = {
 		.response_type = XCB_CLIENT_MESSAGE,
@@ -179,6 +190,21 @@ int main(int count, char *words[]) {
 	}
 	xcb_change_property(x, XCB_PROP_MODE_REPLACE, red, XCB_ATOM_WM_HINTS, XCB_ATOM_WM_HINTS, 32, 9, calm);
 	keys_alt(program, KEY_TAB);
+
+	// A game for X11 keeps the pointer in its window, and hides it to hold it.
+	UNTIL(blue->active && !has_keyboard(red));
+	keys_alt(program, KEY_TAB);
+	UNTIL(has_keyboard(red));
+	hand_move(program, 100, 100);
+	UNTIL(is_pointed(red, 100, 63));
+	xcb_grab_pointer(x, 1, red, XCB_EVENT_MASK_POINTER_MOTION, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC, red, XCB_NONE,
+		XCB_CURRENT_TIME);
+	UNTIL(is_pointed(red, 100, 63));
+	hand_move(program, 900, 500);
+	UNTIL(is_pointed(red, 499, 319));
+	xcb_ungrab_pointer(x, XCB_CURRENT_TIME);
+	xcb_flush(x);
+	UNTIL((hand_move(program, 100, 100), hand_move(program, 900, 500), !is_pointed(red, 499, 319)));
 
 	// All its windows go with a program that ends.
 	open_window(0, 0, 100, 100, GREEN, true);

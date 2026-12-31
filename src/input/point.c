@@ -1,6 +1,5 @@
 #include "input/point.h"
 
-#include <stdbool.h>
 #include <time.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_seat.h>
@@ -14,12 +13,20 @@
 #include "window/frame.h"
 
 static double origin_x, origin_y; // of the surface that has the pointer
+static bool is_nailed;
+
+void point_nail(bool nailed) {
+	is_nailed = nailed;
+}
 
 void point_carry(struct server *server) {
 	wlr_scene_node_set_position(&server->depths[DEPTH_DRAG]->node, (int)server->cursor->x, (int)server->cursor->y);
 }
 
 static void pass(struct server *server, uint32_t time, bool by_hand) {
+	if (is_nailed) {
+		return; // Whatever came over it.
+	}
 	struct wlr_seat *seat = server->seat;
 	const struct wlr_seat_pointer_state *state = &seat->pointer_state;
 	// While a button is held, all belongs to the surface where it went down. Menus and what is dragged have ways of
@@ -58,8 +65,10 @@ void point_moved(struct server *server, uint32_t time) {
 }
 
 void point_put(struct server *server, double x, double y, uint32_t time) {
-	wlr_cursor_warp_closest(server->cursor, NULL, x, y);
-	point_moved(server, time);
+	if (!is_nailed) {
+		wlr_cursor_warp_closest(server->cursor, NULL, x, y);
+		point_moved(server, time);
+	}
 }
 
 void point_go(struct server *server, double x, double y) {

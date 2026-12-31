@@ -26,6 +26,7 @@
 #include "input/device.h"
 #include "input/follow.h"
 #include "input/gesture.h"
+#include "input/hold.h"
 #include "input/keyboard.h"
 #include "input/pointer.h"
 #include "input/touch.h"
@@ -219,6 +220,7 @@ static bool start(struct server *server, const char *config) {
 	cursor_start(server);
 	devices_start(server);
 	pointer_start(server);
+	hold_start(server);
 	zoom_start(server);
 	follow_start(server);
 	touch_start(server);
@@ -324,6 +326,7 @@ static void finish(struct server *server) {
 	touch_finish(server);
 	follow_finish(server);
 	zoom_finish(server);
+	hold_finish(server);
 	pointer_finish(server);
 	devices_finish(server);
 	cursor_finish(server);
