@@ -81,11 +81,14 @@ static void on_keyboard_leave(void *data, struct wl_keyboard *keyboard, uint32_t
 }
 static void on_key(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t time, uint32_t key,
 		uint32_t state) {
-	((struct program *)data)->keys_heard++;
+	struct program *program = data;
+	program->keys_heard++;
+	program->key = state == WL_KEYBOARD_KEY_STATE_PRESSED ? key : program->key;
 }
 static void on_modifiers(void *data, struct wl_keyboard *keyboard, uint32_t serial, uint32_t down, uint32_t latched,
 		uint32_t locked, uint32_t group) {
 	((struct program *)data)->layout = group;
+	((struct program *)data)->modifiers = down | latched;
 }
 static const struct wl_keyboard_listener keyboard_listener = {
 	.keymap = on_keymap,

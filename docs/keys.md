@@ -97,6 +97,8 @@ programs take keys     = no
 
 What you said last counts for this window, whatever its program asks for later. The last line is for all programs.
 
+Hyper and Meta are no keys of their own here: on most keyboards they are the same as Super and Alt.
+
 ## Take keys away
 
 ```conf
@@ -380,6 +382,16 @@ They are there without being written down. This table is written by the program 
 | `pointer scroll [on\|off]` | Let the mouse scroll in place of moving the pointer, or not |
 | `pointer` | Put the pointer into the middle with "pointer window" or "pointer screen", or somewhere else in it, such as "pointer window 100% 0%" or "pointer screen 10 -10" |
 | `touchpad [on\|off]` | Let the touchpad rest, or use it again. It counts until the settings are read again |
+| `sticky-keys [on\|off]` | Let Shift, Ctrl, Alt and Super count for the next key when you tap them, or no longer |
+| `slow-keys [on\|off]` | Let keys count only when you hold them for a moment, or at once |
+| `bounce-keys [on\|off]` | Do not let the same key count again at once, or do |
+| `mouse-keys [on\|off]` | Let the numbers at the right side of the keyboard move the pointer, or type |
+| `rest-click [on\|off]` | Let the pointer click when it has moved and rests, or no longer |
+| `rest-click next left` | Let it click as usual the next time |
+| `rest-click next right` | With the right button, the next time only |
+| `rest-click next middle` | With the middle button |
+| `rest-click next double` | Twice |
+| `rest-click next hold` | Hold the left button, to drag something. It lets go when the pointer rests again |
 | `zoom in` | Show what is near the pointer larger |
 | `zoom out` | Less large, and in the end as usual |
 | `zoom [on\|off]` | As large as the last time, or as usual |

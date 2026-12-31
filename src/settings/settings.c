@@ -89,6 +89,18 @@ static const struct row {
 		{"usual", "middle", "right", "back", "forward"}, "Which button that is"},
 	{"mouse scroll lock", TYPE_YES, offsetof(struct settings, mouse.scroll_lock), "no", 0, 0, {0},
 		"Whether you press that button once, and once more at the end, and do not have to hold it"},
+	{"sticky keys", TYPE_WORD, offsetof(struct settings, sticky_keys), "no", 0, 0, {"no", "shift", "yes"},
+		"Whether Shift, Ctrl, Alt and Super count for the next key when you tap them. \"shift\": after five taps of it"},
+	{"slow keys", TYPE_NUMBER, offsetof(struct settings, slow_keys), "0", 0, 5000, {0},
+		"How many milliseconds a key has to be held until it counts"},
+	{"bounce keys", TYPE_NUMBER, offsetof(struct settings, bounce_keys), "0", 0, 5000, {0},
+		"For how many milliseconds the same key does not count again"},
+	{"rest click", TYPE_NUMBER, offsetof(struct settings, rest_click), "0", 0, 10000, {0},
+		"After how many milliseconds the pointer clicks when it has moved and rests. 0 is never"},
+	{"mouse keys", TYPE_YES, offsetof(struct settings, mouse_keys), "no", 0, 0, {0},
+		"Whether the numbers at the right side of the keyboard move the pointer and click"},
+	{"mouse keys speed", TYPE_NUMBER, offsetof(struct settings, mouse_keys_speed), "600", 10, 5000, {0},
+		"How many points in a second that is, once a key is held for a second"},
 	{"mouse middle", TYPE_YES, offsetof(struct settings, mouse.middle), "no", 0, 0, {0},
 		"Whether both buttons at once are the middle one"},
 	{"touchpad speed", TYPE_NUMBER, offsetof(struct settings, touchpad.speed), "0", -100, 100, {0}, "From -100 to 100"},
@@ -208,7 +220,7 @@ bool settings_set(const char *name, const char *value, char wrong[]) {
 // The name of a row without what it is about, and where it is in struct feel. NULL when it is about something else.
 static const char *feel_name(const struct row *row, size_t *at) {
 	const char *rest;
-	if (words_begin(row->name, "mouse", &rest)) {
+	if (words_begin(row->name, "mouse", &rest) && row->at < offsetof(struct settings, mouse) + sizeof(struct feel)) {
 		*at = row->at - offsetof(struct settings, mouse);
 		return rest;
 	}

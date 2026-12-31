@@ -50,6 +50,12 @@ enum drag_lock {
 	DRAG_LOCK_YES, // until the next tap
 };
 
+enum sticky {
+	STICKY_NO,
+	STICKY_SHIFT, // when somebody taps Shift five times
+	STICKY_YES,
+};
+
 enum drag_fingers { DRAG_NO, DRAG_THREE, DRAG_FOUR };
 
 enum rest {
@@ -106,6 +112,12 @@ struct settings {
 	// Mice and touchpads
 	struct feel mouse, touchpad; // see gear.h for only one of them
 	char *cursor_theme;
+	// For hands that find a keyboard or a mouse hard
+	enum sticky sticky_keys;
+	int slow_keys, bounce_keys, rest_click; // milliseconds, or 0
+	bool mouse_keys;
+	int mouse_keys_speed; // points in a second
+
 	int cursor_size;
 	int cursor_hide; // seconds without a move until it is hidden, or 0
 	bool cursor_hides_typing; // also as soon as somebody types

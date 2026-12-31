@@ -83,14 +83,13 @@ static bool make_keymap(void) {
 	return true;
 }
 
-// The keyboards of a test, and of programs that type, bring their own keymap.
-static bool is_real(const struct wlr_keyboard *keyboard) {
+bool layout_is_real(const struct wlr_keyboard *keyboard) {
 	return keyboard->impl == NULL || strcmp(keyboard->impl->name, "virtual-keyboard") != 0;
 }
 
 static void set_up(struct wlr_keyboard *keyboard) {
 	wlr_keyboard_set_repeat_info(keyboard, settings()->repeat_rate, settings()->repeat_delay);
-	if (parts.keymap == NULL || !is_real(keyboard) || keyboard->keymap == parts.keymap) {
+	if (parts.keymap == NULL || !layout_is_real(keyboard) || keyboard->keymap == parts.keymap) {
 		return;
 	}
 	wlr_keyboard_set_keymap(keyboard, parts.keymap);

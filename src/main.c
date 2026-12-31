@@ -25,13 +25,17 @@
 #include "input/corner.h"
 #include "input/cursor.h"
 #include "input/device.h"
+#include "input/dwell.h"
 #include "input/follow.h"
 #include "input/gesture.h"
+#include "input/ghost.h"
 #include "input/hold.h"
 #include "input/keyboard.h"
 #include "input/method.h"
+#include "input/number.h"
 #include "input/pen.h"
 #include "input/pointer.h"
+#include "input/steady.h"
 #include "input/tablet.h"
 #include "input/touch.h"
 #include "programs/desktop.h"
@@ -235,6 +239,10 @@ static bool start(struct server *server, const char *config) {
 	cursor_start(server);
 	devices_start(server);
 	pointer_start(server);
+	steady_start(server);
+	ghost_start(server);
+	numbers_start(server);
+	dwell_start(server);
 	hold_start(server);
 	claims_start(server);
 	tablets_start(server);
@@ -349,6 +357,10 @@ static void finish(struct server *server) {
 	tablets_finish(server);
 	claims_finish(server);
 	hold_finish(server);
+	dwell_finish(server);
+	numbers_finish(server);
+	ghost_finish(server);
+	steady_finish(server);
 	pointer_finish(server);
 	devices_finish(server);
 	cursor_finish(server);

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <wlr/backend/headless.h>
 #include <wlr/backend/multi.h>
+#include <wlr/interfaces/wlr_keyboard.h>
 #include <wlr/interfaces/wlr_pointer.h>
 #include <wlr/interfaces/wlr_tablet_pad.h>
 #include <wlr/interfaces/wlr_tablet_tool.h>
@@ -78,7 +79,8 @@ static int on_pull_out(int number, void *data) {
 
 static struct {
 	struct wl_global *global;
-	bool there, tablet_there;
+	bool there, tablet_there, keyboard_there;
+	struct wlr_keyboard keyboard;
 	struct wlr_touch touch;
 	struct wlr_pointer pad;
 	struct wlr_tablet tablet;
@@ -297,6 +299,22 @@ static void tablet_out(struct wl_client *client, struct wl_resource *resource) {
 	take_tablet_out();
 }
 
+static void key(struct wl_client *client, struct wl_resource *resource, uint32_t key, uint32_t down) {
+	static const struct wlr_keyboard_impl keyboard_impl = {.name = "trial"};
+	if (!hands.keyboard_there) {
+		hands.keyboard_there = true;
+		wlr_keyboard_init(&hands.keyboard, &keyboard_impl, "Trial keyboard");
+		wl_signal_emit_mutable(&owner->backend->events.new_input, &hands.keyboard.base);
+	}
+	struct wlr_keyboard_key_event event = {
+		.time_msec = now(),
+		.keycode = key,
+		.update_state = true,
+		.state = down != 0 ? WL_KEYBOARD_KEY_STATE_PRESSED : WL_KEYBOARD_KEY_STATE_RELEASED,
+	};
+	wlr_keyboard_notify_key(&hands.keyboard, &event);
+}
+
 static const struct luminus_trial_v1_interface trial_impl = {
 	.destroy = destroy,
 	.touch_down = touch_down,
@@ -320,6 +338,7 @@ static const struct luminus_trial_v1_interface trial_impl = {
 	.tablet_button = tablet_button,
 	.tablet_ring = tablet_ring,
 	.tablet_out = tablet_out,
+	.key = key,
 };
 
 static void plug_in_hands(void) {
@@ -365,7 +384,7 @@ void trial_start(struct server *server) {
 	wl_list_insert(&server->backend->events.new_output.listener_list, &new_output.link);
 	signals[0] = wl_event_loop_add_signal(server->loop, SIGUSR1, on_plug_in, NULL);
 	signals[1] = wl_event_loop_add_signal(server->loop, SIGUSR2, on_pull_out, NULL);
-	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 2, NULL, on_bind);
+	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 3, NULL, on_bind);
 	if (hands.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot make fingers for the tests");
 	}
@@ -377,6 +396,9 @@ void trial_finish(struct server *server) {
 		take_tablet_out();
 		wlr_pointer_finish(&hands.pad);
 		wlr_touch_finish(&hands.touch);
+	}
+	if (hands.keyboard_there) {
+		wlr_keyboard_finish(&hands.keyboard);
 	}
 	for (int at = 0; at < 2; at++) {
 		if (signals[at] != NULL) {

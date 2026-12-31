@@ -21,6 +21,7 @@
 #include "input/hold.h"
 #include "input/point.h"
 #include "input/press.h"
+#include "input/steady.h"
 #include "input/wheel.h"
 #include "window/frame.h"
 
@@ -120,6 +121,7 @@ static void on_button(struct wl_listener *listener, void *data) {
 	tap_spoil();
 	corners_button();
 	pointer_button(pointer->server, event->button, event->state == WL_POINTER_BUTTON_STATE_PRESSED, event->time_msec);
+	steady_click(event->state == WL_POINTER_BUTTON_STATE_PRESSED);
 }
 
 static void on_axis(struct wl_listener *listener, void *data) {
