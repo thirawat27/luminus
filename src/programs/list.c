@@ -9,6 +9,7 @@
 
 #include "base/hear.h"
 #include "base/server.h"
+#include "base/text.h"
 #include "draw/picture.h"
 #include "window/aside.h"
 #include "window/choice.h"
@@ -40,12 +41,17 @@ static struct {
 	struct wl_listener picture_request;
 } parts;
 
+// Programs for X11 can have a title that is longer than a message to a bar may be.
+static void shorten(char *result, const char *value) {
+	value = value != NULL ? value : "";
+	snprintf(result, TEXT_SHORT + 1, "%.*s", text_short(value), value);
+}
+
 static void show(struct entry *entry) {
 	const struct window *window = entry->window;
-	const char *title = window->kind->title(window);
-	const char *program = window->kind->program(window);
-	title = title != NULL ? title : "";
-	program = program != NULL ? program : "";
+	char title[TEXT_SHORT + 1], program[TEXT_SHORT + 1];
+	shorten(title, window->kind->title(window));
+	shorten(program, window->kind->program(window));
 	wlr_foreign_toplevel_handle_v1_set_title(entry->handle, title);
 	wlr_foreign_toplevel_handle_v1_set_app_id(entry->handle, program);
 	wlr_foreign_toplevel_handle_v1_set_activated(entry->handle, window->active);

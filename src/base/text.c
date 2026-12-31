@@ -90,3 +90,12 @@ void text_add_plain(struct text *text, const char *value) {
 		at += length > 0 ? length : 1;
 	}
 }
+
+int text_short(const char *value) {
+	const int most = TEXT_SHORT;
+	int length = (int)strnlen(value, most);
+	while (length > most - 4 && ((unsigned char)value[length] & 0xc0) == 0x80) {
+		length--;
+	}
+	return length;
+}

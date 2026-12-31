@@ -74,6 +74,21 @@ static void becomes_menu(struct program *program) {
 	until(program, RED, false);
 }
 
+// Bars and docks hear of the title, and one message has only so much room.
+static void long_title(struct program *program) {
+	static char title[8192];
+	memset(title, 'a', sizeof(title));
+	xcb_window_t red = open_window(300, 200, RED);
+	until(program, RED, true);
+	xcb_change_property(x, XCB_PROP_MODE_REPLACE, red, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, 8, sizeof(title), title);
+	xcb_change_property(x, XCB_PROP_MODE_REPLACE, red, XCB_ATOM_WM_CLASS, XCB_ATOM_STRING, 8, sizeof(title), title);
+	xcb_flush(x);
+	sync_x(program);
+	xcb_destroy_window(x, red);
+	xcb_flush(x);
+	until(program, RED, false);
+}
+
 static void odd_limits(struct program *program) {
 	const int32_t numbers[] = {INT32_MAX, INT32_MIN, -1, 0, 1, 70000};
 	xcb_window_t red = open_window(300, 200, RED);
@@ -107,6 +122,7 @@ int main(int count, char *words[]) {
 	root = xcb_setup_roots_iterator(xcb_get_setup(x)).data->root;
 	becomes_menu(program);
 	odd_limits(program);
+	long_title(program);
 	struct sheet *green = window_open(program, 200, 100, GREEN, "Green");
 	CHECK(is_seen(program, GREEN));
 	sheet_close(green);
