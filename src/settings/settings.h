@@ -25,6 +25,10 @@ struct settings {
 	int workspaces; // of each screen at the beginning
 	int gap; // around windows that share a screen
 	int corners; // how round they are
+	int edge_pull, edge_snap; // points
+	int pull_off; // points that a window which fills something is pulled until it comes along
+	int border_grip, border_corner; // points
+	int double_click; // milliseconds
 	bool shadows;
 	bool titles; // as long as no program of a desktop draws them
 	int title_height;

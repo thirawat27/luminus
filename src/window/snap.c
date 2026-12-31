@@ -18,7 +18,6 @@
 #include "window/windows.h"
 
 enum {
-	EDGE = 4, // this near to an edge of the screens the pointer means it
 	CORNER = 80, // this near to a corner it means a quarter
 	REST = 400, // milliseconds that it rests on the title of a window to join it
 
@@ -133,13 +132,14 @@ static bool find(struct server *server, double x, double y) {
 		return false;
 	}
 	const struct wlr_box box = screens_box(server, screen);
+	const int edge = settings()->edge_snap;
 	const double right = box.x + box.width - 1 - x, below = box.y + box.height - 1 - y;
 	x -= box.x;
 	y -= box.y;
-	const bool at_left = x < EDGE && is_end(server, box.x - 1, box.y + y);
-	const bool at_right = right < EDGE && is_end(server, box.x + box.width, box.y + y);
-	const bool at_top = y < EDGE && is_end(server, box.x + x, box.y - 1);
-	const bool at_bottom = below < EDGE && is_end(server, box.x + x, box.y + box.height);
+	const bool at_left = x < edge && is_end(server, box.x - 1, box.y + y);
+	const bool at_right = right < edge && is_end(server, box.x + box.width, box.y + y);
+	const bool at_top = y < edge && is_end(server, box.x + x, box.y - 1);
+	const bool at_bottom = below < edge && is_end(server, box.x + x, box.y + box.height);
 	if (!at_left && !at_right && !at_top && !at_bottom) {
 		return false;
 	}

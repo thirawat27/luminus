@@ -20,9 +20,6 @@
 enum {
 	SHADOW_ACTIVE = 28,
 	SHADOW_OTHER = 18,
-	GRIP = 8, // this far outside a window it can still be held to resize it
-	CORNER = 20, // this far from a corner both edges are held
-	DOUBLE_CLICK = 400, // milliseconds
 	DOUBLE_CLICK_ROOM = 4, // between both clicks
 };
 static const float shadow_active[4] = {0x1e / 255.0f, 0x1c / 255.0f, 0x3c / 255.0f, 0x60 / 255.0f};
@@ -140,14 +137,21 @@ static void update(struct frame *frame) {
 		}
 	}
 	wlr_scene_node_set_enabled(&frame->grip->node, titled && loose);
-	wlr_scene_node_set_position(&frame->grip->node, all.x - GRIP, all.y - GRIP);
-	wlr_scene_rect_set_size(frame->grip, all.width + 2 * GRIP, all.height + 2 * GRIP);
+	const int grip = settings()->border_grip;
+	wlr_scene_node_set_position(&frame->grip->node, all.x - grip, all.y - grip);
+	wlr_scene_rect_set_size(frame->grip, all.width + 2 * grip, all.height + 2 * grip);
 }
 
 // The pointer
 
 static bool is_on_title(const struct window *window, double y) {
 	return y >= window->box.y - window->server->title_height && y < window->box.y;
+}
+
+// At least as far as the line is wide, and never more than half of a small window.
+static int corner_of(struct wlr_box box, int line) {
+	const int half = (box.width < box.height ? box.width : box.height) / 2, wanted = settings()->border_corner;
+	return wanted < line ? line : wanted > half ? half : wanted;
 }
 
 static uint32_t edges_at(const struct window *window, double x, double y) {
@@ -157,15 +161,16 @@ static uint32_t edges_at(const struct window *window, double x, double y) {
 			box.width - 2 * margins.left, box.height - 2 * margins.left}, x, y)) {
 		return 0;
 	}
+	const int corner = corner_of(box, margins.left);
 	uint32_t edges = 0;
-	if (x < box.x + CORNER) {
+	if (x < box.x + corner) {
 		edges |= WLR_EDGE_LEFT;
-	} else if (x >= box.x + box.width - CORNER) {
+	} else if (x >= box.x + box.width - corner) {
 		edges |= WLR_EDGE_RIGHT;
 	}
-	if (y < box.y + CORNER) {
+	if (y < box.y + corner) {
 		edges |= WLR_EDGE_TOP;
-	} else if (y >= box.y + box.height - CORNER) {
+	} else if (y >= box.y + box.height - corner) {
 		edges |= WLR_EDGE_BOTTOM;
 	}
 	// Some windows have only one size.
@@ -210,7 +215,7 @@ const char *frame_point(struct window *window, double x, double y) {
 
 struct grip frame_press(uint32_t time) {
 	const struct spot spot = hand.pointed, last = hand.clicked;
-	uint32_t since = time - hand.clicked_at;
+	const uint32_t since = time - hand.clicked_at, limit = (uint32_t)settings()->double_click;
 	hand.clicked = (struct spot){0};
 	if (spot.frame == NULL) {
 		return (struct grip){0};
@@ -228,11 +233,11 @@ struct grip frame_press(uint32_t time) {
 		return (struct grip){.kind = GRIP_TAB, .window = tabs_window(window, spot.tab - 1)};
 	}
 	bool same_place = fabs(spot.x - last.x) <= DOUBLE_CLICK_ROOM && fabs(spot.y - last.y) <= DOUBLE_CLICK_ROOM;
-	if (last.frame == spot.frame && same_place && since < DOUBLE_CLICK && window_is_rolled(window)) {
+	if (last.frame == spot.frame && same_place && since < limit && window_is_rolled(window)) {
 		desk_roll(window, false);
 		return (struct grip){0};
 	}
-	if (last.frame == spot.frame && same_place && since < DOUBLE_CLICK) {
+	if (last.frame == spot.frame && same_place && since < limit) {
 		windows_maximize(window, !window->maximized);
 		return (struct grip){0};
 	}

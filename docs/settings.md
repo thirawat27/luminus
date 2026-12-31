@@ -50,6 +50,12 @@ This table is written by the program itself.
 | `workspaces` | 1 to 32 | `4` | How many workspaces each screen has from the beginning |
 | `gap` | 0 to 200 | `8` | The room around windows that share a screen, in points |
 | `corners` | 0 to 40 | `12` | How round the corners of windows are |
+| `edge pull` | 0 to 100 | `8` | How strongly the edges of the screen and of other windows hold a window that the mouse moves or resizes, in points. 0 is not at all |
+| `edge snap` | 0 to 200 | `4` | How near to an edge of the screen the pointer has to come for a window to fill a half, a quarter or all of it. 0 is never |
+| `pull off` | 0 to 1000 | `16` | How far a window that fills something has to be pulled until it comes off |
+| `border grip` | 0 to 50 | `8` | How far outside of a window with a title its border can still be held to resize it |
+| `border corner` | 0 to 200 | `20` | How far from a corner of a window both of its edges are held at once |
+| `double click` | 50 to 2000 | `400` | How many milliseconds may lie between both clicks on a title |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |
 | `titles` | yes or no | `yes` | Whether windows that do not draw a title themselves get one, with buttons to hide, fill and close |
 | `title height` | 20 to 80 | `36` | How high they are |
@@ -108,6 +114,22 @@ titles = no
 ```
 
 `luminus-plain`, which needs no graphics card, has no shadows and no blur. Everything else is the same.
+
+## Moving and resizing with the mouse
+
+```conf
+edge pull     = 20
+edge snap     = 10
+pull off      = 40
+border grip   = 12
+border corner = 40
+double click  = 600
+```
+
+A window that you move or resize stops for a moment at the edges of the screen and of other windows, with the `gap`
+between them. The larger `edge pull` is, the harder it holds, and with `0` nothing does. `edge snap` says how near to the
+edge of the screen the pointer has to come for a window to fill a half, and `pull off` how far you pull until such a
+window comes off again.
 
 ## Which window has the keyboard
 
