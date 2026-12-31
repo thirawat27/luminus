@@ -69,6 +69,7 @@ These have changed since the first code. Only names of files are others, and not
 - Whether a program is trusted is decided once, when it connects.
 - `package/patches` has new patches for wlroots. Without them any program with a window can end Luminus or hold it up. A
   program that puts more than 64 menus or parts of a window into each other is thrown out.
+- `wlr-output-management` refuses a size of less than 64x64 for a screen that is not one of its own.
 - `package/libraries.sh` and `meson.build` build everything with guards against mistakes in memory, and
   `package/hard.sh` refuses a package without them. All libraries are built anew once.
 - Titles and names of programs in the lists of windows have at most 512 bytes. A bar that would leave less than 100

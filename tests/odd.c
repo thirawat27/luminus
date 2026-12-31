@@ -317,6 +317,37 @@ static void far_screens(void) {
 	settle();
 }
 
+static bool applied, refused;
+
+static void on_succeeded(void *data, struct zwlr_output_configuration_v1 *all) {
+	applied = true;
+}
+static void on_failed(void *data, struct zwlr_output_configuration_v1 *all) {
+	refused = true;
+}
+static void on_cancelled(void *data, struct zwlr_output_configuration_v1 *all) {
+}
+static const struct zwlr_output_configuration_v1_listener configuration_listener = {
+	.succeeded = on_succeeded,
+	.failed = on_failed,
+	.cancelled = on_cancelled,
+};
+
+// It would have no room for a single point.
+static void small_screen(void) {
+	CHECK(odd.count > 0);
+	struct odd_window window = open();
+	struct zwlr_output_configuration_v1 *all = zwlr_output_manager_v1_create_configuration(odd.screens, odd.serial);
+	zwlr_output_configuration_v1_add_listener(all, &configuration_listener, NULL);
+	struct zwlr_output_configuration_head_v1 *head = zwlr_output_configuration_v1_enable_head(all, odd.heads[0]);
+	zwlr_output_configuration_head_v1_set_custom_mode(head, 1, 1, 0);
+	zwlr_output_configuration_head_v1_set_scale(head, wl_fixed_from_int(8));
+	zwlr_output_configuration_v1_apply(all);
+	settle();
+	CHECK(refused && !applied);
+	xdg_toplevel_set_maximized(window.toplevel);
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -329,6 +360,7 @@ static const struct {
 	{"menu far away", menu_far_away},
 	{"greedy layer", greedy_layer},
 	{"far screens", far_screens},
+	{"small screen", small_screen},
 	{"deep menus", deep_menus},
 	{"early menu", early_menu},
 	{"deep parts", deep_parts},
