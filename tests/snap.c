@@ -1,6 +1,7 @@
 // Halves and quarters of the screen, with the keys and with the pointer: snap <luminus>
 #include <linux/input-event-codes.h>
 #include <signal.h>
+#include <unistd.h>
 
 #include "program.h"
 #include "xdg-shell-client.h"
@@ -185,6 +186,26 @@ static void on_top(struct program *program, struct sheet *red) {
 	CHECK(red->active);
 }
 
+// The gaps, the free edges and a title need more than there is. A window stays large enough to be seen, and all goes on.
+static void no_room(const char *manager) {
+	char path[] = "/tmp/luminus-snap-XXXXXX";
+	const int file = mkstemp(path);
+	static const char settings[] = "gap = 200\nscreen * = margin 0 0 400 0\nkey super+x = fill region low\n"
+		"region low = 0% 0% 50% 5%\ntitles = yes\ntitle height = 60\nkey super+m = maximize\n";
+	CHECK(file >= 0 && write(file, settings, sizeof(settings) - 1) == (ssize_t)sizeof(settings) - 1);
+	close(file);
+	struct program *program = program_start_with(manager, path);
+	struct sheet *red = window_open(program, 400, 300, RED, "Red");
+	static const uint32_t keys[] = {KEY_LEFT, KEY_UP, KEY_DOWN, KEY_RIGHT, KEY_X, KEY_M};
+	for (size_t at = 0; at < sizeof(keys) / sizeof(keys[0]); at++) {
+		super(program, keys[at]);
+		program_settle(program);
+		CHECK(red->width > 0 && red->height > 0 && !is_away(program, RED));
+	}
+	program_end(program);
+	unlink(path);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
@@ -196,5 +217,6 @@ int main(int count, char *words[]) {
 	desktop(program, red);
 	on_top(program, red);
 	program_end(program);
+	no_room(words[1]);
 	return EXIT_SUCCESS;
 }

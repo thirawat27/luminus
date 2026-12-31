@@ -176,10 +176,14 @@ struct wlr_box window_outside(const struct window *window, struct wlr_box box) {
 		box.height + margins.top + margins.bottom};
 }
 
+enum { SMALLEST = 32 }; // so that it can always be seen and grabbed
+
+// On a small screen the gaps and the title can need more than there is. No program takes a size below nothing.
 struct wlr_box window_inside(const struct window *window, struct wlr_box box) {
 	const struct margins margins = window_margins(window);
-	return (struct wlr_box){box.x + margins.left, box.y + margins.top, box.width - margins.left - margins.right,
-		box.height - margins.top - margins.bottom};
+	const int width = box.width - margins.left - margins.right, height = box.height - margins.top - margins.bottom;
+	return (struct wlr_box){box.x + margins.left, box.y + margins.top, width > 0 ? width : SMALLEST,
+		height > 0 ? height : SMALLEST};
 }
 
 static int between(int value, int least, int most) {
@@ -190,10 +194,9 @@ static int between(int value, int least, int most) {
 }
 
 struct wlr_box window_within_limits(const struct window *window, struct wlr_box box, uint32_t edges) {
-	const int smallest = 32; // so that it can always be seen and grabbed
 	struct limits limits = window->kind->limits(window);
-	int width = between(box.width, limits.least_width > smallest ? limits.least_width : smallest, limits.most_width);
-	int height = between(box.height, limits.least_height > smallest ? limits.least_height : smallest, limits.most_height);
+	int width = between(box.width, limits.least_width > SMALLEST ? limits.least_width : SMALLEST, limits.most_width);
+	int height = between(box.height, limits.least_height > SMALLEST ? limits.least_height : SMALLEST, limits.most_height);
 	if ((edges & WLR_EDGE_LEFT) != 0) {
 		box.x += box.width - width;
 	}
