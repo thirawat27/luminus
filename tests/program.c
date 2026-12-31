@@ -190,10 +190,9 @@ static const struct wl_registry_listener registry_listener = {
 
 // Starting and ending
 
-static void bring_keyboard(struct program *program) {
-	program->keys = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(program->keyboards, program->seat);
+void keys_layout(struct program *program, const char *layouts) {
 	struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-	const struct xkb_rule_names names = {.layout = "us,th"};
+	const struct xkb_rule_names names = {.layout = layouts};
 	struct xkb_keymap *keymap = xkb_keymap_new_from_names(context, &names, XKB_KEYMAP_COMPILE_NO_FLAGS);
 	CHECK(keymap != NULL);
 	char *text = xkb_keymap_get_as_string(keymap, XKB_KEYMAP_FORMAT_TEXT_V1);
@@ -221,7 +220,8 @@ static void connect_to(struct program *program, const char *socket) {
 	ext_foreign_toplevel_list_v1_add_listener(program->names, &names_listener, program);
 	zwlr_foreign_toplevel_manager_v1_add_listener(program->handles, &handles_listener, program);
 	program->hand = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(program->pointers, program->seat);
-	bring_keyboard(program);
+	program->keys = zwp_virtual_keyboard_manager_v1_create_virtual_keyboard(program->keyboards, program->seat);
+	keys_layout(program, "us,th");
 	program_settle(program);
 	CHECK(program->pointer != NULL && program->keyboard != NULL);
 }

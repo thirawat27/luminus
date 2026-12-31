@@ -37,6 +37,7 @@ struct settings {
 	char *layouts, *variants, *layout_options; // as XKB names them, or empty for those of the system
 	int repeat_rate, repeat_delay;
 	bool num_lock;
+	bool keys_by_place; // on an English keyboard, and not by their letters
 	bool programs_take_keys; // see claim.h
 
 	// Mice and touchpads

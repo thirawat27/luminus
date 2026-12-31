@@ -32,7 +32,11 @@ it also works while the screens are locked, as the keys for the volume, the ligh
 .B release
 it happens when the key goes up, and with
 .B always
-also while a window has all keys. Several actions have commas between them, and
+also while a window has all keys.
+.B place
+and
+.B letter
+say whether it is the key at this place of an English keyboard, or the one with this letter. Several actions have commas between them, and
 .B none
 takes a key away.
 .TP
@@ -163,6 +167,10 @@ Without it: 600.
 .TP
 \fBkeyboard numbers\fR = \fIyes or no\fR
 Whether the keys on the right of a keyboard write numbers from the beginning.
+Without it: no.
+.TP
+\fBkeys by place\fR = \fIyes or no\fR
+Whether super+q and all others are the keys at that place of an English keyboard, whatever is written on them.
 Without it: no.
 .TP
 \fBprograms take keys\fR = \fIyes or no\fR

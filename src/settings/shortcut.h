@@ -17,7 +17,8 @@ void shortcuts_reset(void);
 // Such as "super+shift+q" with "close". It takes the place of what they did before. Behind them may stand "repeat", so
 // that they go on as long as they are held, "release", so that it happens when the key goes up, "locked", so that they
 // also count while the screens are locked, as those for the volume do anyway, and "always", so that they also do when a
-// program has all keys. What is wrong is in `wrong`, or it is empty.
+// program has all keys. "place" and "letter" say whether the key is the one at this place of an English keyboard, or the one
+// with this letter. What is wrong is in `wrong`, or it is empty.
 void shortcut_set(const char *keys, const char *orders, char wrong[]);
 // Those that nobody has written down go.
 void shortcuts_drop_usual(void);

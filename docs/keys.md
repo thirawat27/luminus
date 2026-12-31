@@ -52,8 +52,19 @@ key super+f12 always    = all-keys off, workspace last
 | `release` | It happens when the key goes up. The same key may do something else when it goes down |
 | `locked` | It also works [while the screens are locked](#while-the-screens-are-locked) |
 | `always` | It also works while [a window has all keys](#all-keys-for-one-window), or while a launcher keeps the keyboard |
+| `place` | It is the key at this place of an English keyboard, whatever is written on it |
+| `letter` | It is the key with this letter, also with `keys by place` |
 
 Several of them may stand there, such as `key f9 repeat always`.
+
+### By letter or by place
+
+```conf
+keys by place = yes
+```
+
+Usually `super+z` is the key that writes a z. On a French or a German keyboard that is somewhere else than on an English
+one. With this line all keys go by their place, so that your hand always does the same thing.
 
 ## While the screens are locked
 

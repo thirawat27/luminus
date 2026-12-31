@@ -1,4 +1,5 @@
 // What stands behind a key, such as "locked": keys <luminus>
+#define _GNU_SOURCE
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <string.h>
@@ -12,6 +13,7 @@
 
 enum {
 	RED = 0xffff0000,
+	SHIFT = 1,
 	SUPER = 64,
 };
 
@@ -162,6 +164,31 @@ static void always(struct program *program) {
 	program_settle(program);
 }
 
+// A German keyboard has its Z where an English one has the Y, and the other way around.
+static void places(struct program *program) {
+	keys_layout(program, "de");
+	keys_press(program, SUPER, KEY_Y, 0);
+	CHECK(hears(program, "say z\n"));
+	keys_press(program, SUPER, KEY_Z, 0);
+	CHECK(hears(program, ""));
+	keys_press(program, SUPER | SHIFT, KEY_Y, 0);
+	CHECK(hears(program, "say place\n"));
+	keys_press(program, SUPER | SHIFT, KEY_Z, 0);
+	CHECK(hears(program, ""));
+
+	// All of them, except for one.
+	save("keys by place = yes\nkey super+z = run say z\nkey super+shift+z letter = run say letter\n");
+	usleep(150000);
+	keys_press(program, SUPER, KEY_Y, 0);
+	CHECK(hears(program, ""));
+	keys_press(program, SUPER, KEY_Z, 0);
+	CHECK(hears(program, "say z\n"));
+	keys_press(program, SUPER | SHIFT, KEY_Y, 0);
+	CHECK(hears(program, "say letter\n"));
+	keys_press(program, SUPER | SHIFT, KEY_Z, 0);
+	CHECK(hears(program, ""));
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	CHECK(mkdtemp(folder) != NULL);
@@ -185,6 +212,8 @@ int main(int count, char *words[]) {
 		"key super+v release = run say up\n"
 		"key super+x release = run say end\n"
 		"key super+a always = run say a\n"
+		"key super+z = run say z\n"
+		"key super+shift+y place = run say place\n"
 		"key super+k = all-keys\n"
 		"key brightness-up = run say light\n");
 
@@ -197,6 +226,7 @@ int main(int count, char *words[]) {
 	given_back(program);
 	when_it_goes_up(program);
 	always(program);
+	places(program);
 	program_end(program);
 	const char *const names[] = {"settings", "wpctl", "say", "xterm"};
 	for (size_t at = 0; at < sizeof(names) / sizeof(names[0]); at++) {

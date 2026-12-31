@@ -12,6 +12,7 @@
 #include "settings/action.h"
 #include "settings/deed.h"
 #include "settings/keys.h"
+#include "settings/settings.h"
 #include "window/adjust.h"
 #include "window/choice.h"
 #include "window/window.h"
@@ -29,9 +30,11 @@ enum {
 	WORD_LOCKED = 1 << 1, // it also counts while the screens are locked
 	WORD_RELEASE = 1 << 2, // it acts when the key goes up
 	WORD_ALWAYS = 1 << 3, // also while a window has all keys, or a layer keeps the keyboard for itself
+	WORD_PLACE = 1 << 4, // it is the one at this place of an English keyboard, whatever is written on it
+	WORD_LETTER = 1 << 5, // or not, whatever the settings say about all keys
 };
 
-static const char *const words[] = {"repeat", "locked", "release", "always"}; // in the order of these
+static const char *const words[] = {"repeat", "locked", "release", "always", "place", "letter"}; // in the order of these
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
 
@@ -176,6 +179,10 @@ void shortcuts_finish(void) {
 	english = NULL;
 }
 
+static bool goes_by_place(const struct shortcut *shortcut) {
+	return (shortcut->words & WORD_PLACE) != 0 || (settings()->keys_by_place && (shortcut->words & WORD_LETTER) == 0);
+}
+
 // One key may do one thing when it goes down, and another one when it goes up.
 static struct shortcut *find(uint32_t modifiers, xkb_keysym_t sign, bool goes_up) {
 	struct shortcut *shortcut;
@@ -219,6 +226,8 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 		behind &= ~(unsigned)WORD_RELEASE; // It never does anything before it goes up.
 	} else if (wrong[0] == '\0' && (behind & WORD_RELEASE) != 0 && (behind & WORD_REPEAT) != 0) {
 		snprintf(wrong, WORDS_MESSAGE, "A key goes up only once, so it cannot be \"repeat\" and \"release\"");
+	} else if (wrong[0] == '\0' && (behind & WORD_PLACE) != 0 && (behind & WORD_LETTER) != 0) {
+		snprintf(wrong, WORDS_MESSAGE, "A key counts either by its \"place\" or by its \"letter\"");
 	}
 	struct orders *read = wrong[0] == '\0' ? orders_read(orders, wrong) : NULL;
 	const char *unfit = read != NULL && (behind & WORD_LOCKED) != 0 ? orders_wrong_while_locked(read, true) : NULL;
@@ -296,14 +305,18 @@ static bool counts(const struct server *server, const struct shortcut *shortcut)
 	return server->active == NULL || !window_has_all_keys(server->active) || orders_give_keys_back(shortcut->orders);
 }
 
-// The one for this sign, or at this place of an English keyboard, if it counts now.
+// The one for this sign, or at this place of an English keyboard, if it counts now. A key can mean both, and then the sign
+// comes first.
 static const struct shortcut *find_now(const struct server *server, uint32_t modifiers, xkb_keysym_t sign,
 		xkb_keysym_t plain, bool goes_up) {
-	const struct shortcut *shortcut = find(modifiers, sign, goes_up);
+	const struct shortcut *shortcut = find(modifiers, sign, goes_up), *here = find(modifiers, plain, goes_up);
+	if (shortcut == NULL || (goes_by_place(shortcut) && sign != plain)) {
+		shortcut = here != NULL && goes_by_place(here) ? here : NULL;
+	}
 	// Where the key has no Latin letter, as in Thai, it counts as the one at this place of an English keyboard. The same
 	// goes for the digits in France, which need Shift there.
 	if (shortcut == NULL && (sign < XKB_KEY_a || sign > XKB_KEY_z)) {
-		shortcut = find(modifiers, plain, goes_up);
+		shortcut = here;
 	}
 	return shortcut != NULL && counts(server, shortcut) ? shortcut : NULL;
 }
