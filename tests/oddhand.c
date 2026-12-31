@@ -119,6 +119,12 @@ static void drag_with_finger(struct wl_data_source *source) {
 	finger_move(odd.program, odd.fingers, 1, 650, 370);
 }
 
+// Without anything to drag only its own windows hear of it.
+static void finger_with_nothing(void) {
+	drag_with_finger(NULL);
+	finger_up(odd.program, odd.fingers, 1);
+}
+
 // The screen takes the finger back.
 static void lost_finger(void) {
 	drag_with_finger(NULL);
@@ -144,6 +150,7 @@ static const struct {
 	const char *name;
 	void (*does)(void);
 } all[] = {
+	{"finger with nothing", finger_with_nothing},
 	{"lost finger", lost_finger},
 	{"finger left behind", finger_left_behind},
 };
