@@ -11,7 +11,7 @@ import zlib
 
 FIRMWARE = "/usr/share/OVMF/OVMF_%s_4M.ms.fd"
 FAST = os.path.exists("/dev/kvm")
-SLOWER = 1 if FAST else 10
+SLOWER = 1 if FAST else 5
 # What a key of an American keyboard is called in QEMU.
 SIGNS = {" ": "spc", "-": "minus", "=": "equal", "[": "bracket_left", "]": "bracket_right", ";": "semicolon",
          "'": "apostrophe", "\\": "backslash", ",": "comma", ".": "dot", "/": "slash", "\n": "ret"}

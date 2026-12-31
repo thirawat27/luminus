@@ -113,9 +113,9 @@ class Session:
         self.machine.keys("meta_l", "ret")
         until("Super+Return has to open a terminal",
               lambda: len(self.windows()) > before and self.windows()[0]["active"], 60)
-        # Bash writes the title again whenever it asks for a command. `cat` does not, and hides what is typed no more.
-        self.machine.write("PS1= ; clear; printf '\\033]0;%s\\007\\033[48;2;%d;%d;%dm\\033[2J\\033[?25l'; cat\n"
-                           % ((name,) + color))
+        # Bash writes the title again whenever it asks for a command, so `cat` goes on after it.
+        line = "PS1= ; clear; printf '\\033]0;%s\\007\\033]11;#%02x%02x%02x\\007\\033[?25l'; cat\n" % ((name,) + color)
+        self.machine.write(line)
         until("typing has to reach the terminal", lambda: self.window(name), 60)
         return self.seen(color)
 
@@ -205,9 +205,9 @@ def mouse(s):
     # This is another mouse, so wait until the button is known.
     until("the button has to reach the blue window", lambda: s.window("blue")["active"])
     for _ in range(20):
-        s.machine.push(-3, 2)
-    until("the window has to go to the lower left", lambda: s.window("blue")["x"] < before["x"]
-          and s.window("blue")["y"] > before["y"])
+        s.machine.push(-3, -1)
+    until("the window has to go to the upper left", lambda: s.window("blue")["x"] < before["x"]
+          and s.window("blue")["y"] < before["y"])
     s.machine.button(False)
     s.machine.send({"type": "key", "data": {"down": False, "key": super_key}})
     s.fits("blue", BLUE)
