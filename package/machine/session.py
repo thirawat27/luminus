@@ -11,7 +11,7 @@ import tempfile
 import time
 import traceback
 
-from machine import FAST, Failure, Machine, until
+from machine import FAST, SLOWER, Failure, Machine, until
 
 PERSON = PASSWORD = "live"
 RED, BLUE = (200, 30, 40), (30, 60, 200)
@@ -113,9 +113,10 @@ class Session:
         self.machine.keys("meta_l", "ret")
         until("Super+Return has to open a terminal",
               lambda: len(self.windows()) > before and self.windows()[0]["active"], 60)
-        # Bash writes the title again whenever it asks for a command, so `cat` goes on after it.
-        line = "PS1= ; clear; printf '\\033]0;%s\\007\\033]11;#%02x%02x%02x\\007\\033[?25l'; cat\n" % ((name,) + color)
-        self.machine.write(line)
+        # It writes the title, and goes on so that nobody writes another one.
+        self.root("printf %%s 'printf \"\\033]0;%s\\007\\033]11;#%02x%02x%02x\\007\\033[?25l\\033[2J\"; exec cat' > /tmp/%s"
+                  % ((name,) + color + (name,)))
+        self.machine.write("sh /tmp/%s\n" % name)
         until("typing has to reach the terminal", lambda: self.window(name), 60)
         return self.seen(color)
 
@@ -207,6 +208,8 @@ def mouse(s):
     super_key = {"type": "qcode", "data": "meta_l"}
     s.machine.point(before["x"] + before["width"] - 40, before["y"] + 40)
     s.machine.send({"type": "key", "data": {"down": True, "key": super_key}})
+    # Nothing says when the key is known, and the button comes from another device, so it could be faster.
+    time.sleep(0.3 * SLOWER)
     s.machine.button(True)
     # This is another mouse, so wait until the button is known.
     until("the button has to reach the blue window", lambda: s.window("blue")["active"])
@@ -224,6 +227,27 @@ def finger(s):
     red = s.window("red")
     s.machine.tap(red["x"] + 20, red["y"] + 20)
     until("the finger has to reach the red window", lambda: s.window("red")["active"])
+
+
+@step("Super+Left takes the left half")
+def snap(s):
+    s.machine.click(s.window("blue")["x"] + s.window("blue")["width"] - 20, s.window("blue")["y"] + 200)
+    until("the click has to reach the blue window", lambda: s.window("blue")["active"])
+    s.machine.keys("meta_l", "left")
+    until("it has to be at the left", lambda: s.window("blue")["x"] < 20 and 560 < s.window("blue")["width"] <= 640)
+    s.fits("blue", BLUE)
+    s.keep("half")
+
+
+@step("Print keeps a picture of what is seen")
+def picture(s):
+    s.machine.keys("print")
+    find = "ls ~/Pictures/*.png"
+    until("there has to be a file", lambda: s.machine.ask(find, PERSON)[0], 60)
+    # Behind 16 bytes stands how large it is.
+    size = until("it has to have a picture in it",
+                 lambda: s.person("tail -c +17 ~/Pictures/*.png | head -c 8 | od -An -tx1"))
+    check(size.split() == ["00", "00", "05", "00", "00", "00", "03", "20"], "it is not 1280x800: " + size)
 
 
 @step("Super+Left takes the left half")
@@ -281,17 +305,17 @@ def consoles(s):
 
 @step("A second screen comes and goes")
 def second(s):
+    first = s.screens()[0]["name"]
     s.machine.second_screen(1024, 768)
     until("Luminus has to see it", lambda: len(s.screens()) == 2)
-    name = s.screens()[1]["name"]
     until("it has to show something", lambda: s.machine.look(1).colors() > 1)
     s.person(DO + "do use blue, screen next")
-    until("the window has to go there", lambda: s.window("blue")["screen"] == name)
+    until("the window has to go there", lambda: s.window("blue")["screen"] not in (None, first))
     until("it has to be seen there", lambda: s.machine.look(1).box(BLUE))
     s.keep("second-screen", 1)
     s.machine.second_screen(0, 0)
     until("Luminus has to see that it is gone", lambda: len(s.screens()) == 1)
-    until("the window has to come back", lambda: s.window("blue")["screen"] != name)
+    until("the window has to come back", lambda: s.window("blue")["screen"] == first)
     s.seen(BLUE)
     s.keep("first-screen-again")
 

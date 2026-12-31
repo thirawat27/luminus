@@ -248,6 +248,8 @@ class Machine:
             sign = SHIFTED.get(sign, sign.lower())
             name = "grave_accent" if sign == "`" else SIGNS.get(sign, sign)
             self.keys(*(["shift", name] if shift else [name]))
+            # Nobody says when the system has taken a key, and a keyboard keeps only some of them.
+            time.sleep(0.03 * SLOWER)
 
     def send(self, *events, **where):
         self.order("input-send-event", events=list(events), **where)

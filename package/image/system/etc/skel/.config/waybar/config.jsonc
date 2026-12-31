@@ -1,7 +1,6 @@
 {
 	"position": "top",
-	"modules-left": ["ext/workspaces"],
-	"modules-center": ["wlr/taskbar"],
+	"modules-left": ["wlr/taskbar"],
 	"modules-right": ["network", "pulseaudio", "battery", "clock"],
 	"wlr/taskbar": {"format": "{title:.30}", "on-click": "activate"},
 	"network": {"format-wifi": "{essid} {signalStrength}%", "format-ethernet": "cable", "format-disconnected": "no network"},
