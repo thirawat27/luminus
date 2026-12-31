@@ -90,6 +90,8 @@ static void stands(struct program *program, struct sheet *red) {
 
 	// Something small comes over it that nobody has asked for. The clicks still belong to the game.
 	struct sheet *note = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, 0, 400, 400, 0, BLUE);
+	zwlr_layer_surface_v1_set_keyboard_interactivity(note->layer, 2); // It would take the keyboard with a click.
+	wl_surface_commit(note->surface);
 	push(program, 1, 0);
 	hand_press(program, true);
 	hand_press(program, false);
