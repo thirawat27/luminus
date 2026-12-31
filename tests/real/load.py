@@ -135,6 +135,16 @@ class Work:
             self.done += 1
 
 
+def kind_of(words):
+    """Which part of the memory a line of smaps begins. The C library has one heap of its own for each thread, which
+    begins at a multiple of 64 MB, and what draws without a card makes code there while it runs."""
+    if len(words) > 5:
+        return words[5]
+    if "x" in words[1]:
+        return "code made here"
+    return "heap of a thread" if int(words[0].split("-")[0], 16) % (64 << 20) == 0 else "without a name"
+
+
 def own_memory(number):
     """All that it has written itself, and in the log what needs the most of it. What it has only read from a library
     is not its own: the same pages count or not, only because Xwayland has that library open at this moment, too."""
@@ -143,16 +153,16 @@ def own_memory(number):
         for line in file:
             words = line.split()
             if not words[0].endswith(":"):
-                name = words[5] if len(words) > 5 else "without a name"
+                name = kind_of(words)
             elif words[0] == "Private_Dirty:":
                 size = int(words[1]) << 10
                 parts[name] = parts.get(name, 0) + size
-                if name == "without a name" and size > 1 << 20:
-                    pieces.append(size)
-    most = sorted(parts.items(), key=lambda part: -part[1])[:6]
+                if size > 1 << 20 and not name.startswith("/"):
+                    pieces.append((size, name))
+    most = sorted(parts.items(), key=lambda part: -part[1])[:8]
     print("   " + ", ".join(f"{name.rsplit('/', 1)[-1]} {size / (1 << 20):.1f}" for name, size in most), flush=True)
     # A picture of the whole screen is one large piece, and so it is seen how many of them there are.
-    sizes = [f"{size / (1 << 20):.1f}" for size in sorted(pieces, reverse=True)]
+    sizes = [f"{size / (1 << 20):.1f} {name}" for size, name in sorted(pieces, reverse=True)]
     print("   large pieces: " + ", ".join(sizes), flush=True)
     return sum(parts.values())
 
