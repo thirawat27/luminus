@@ -14,6 +14,7 @@
 #include "settings/action.h"
 #include "settings/config.h"
 #include "settings/shortcut.h"
+#include "settings/start.h"
 #include "settings/trigger.h"
 
 static int wrongs;
@@ -41,6 +42,7 @@ static int check(const char *path) {
 		printf("Everything is right.\n");
 	}
 	absences_reset();
+	starts_reset();
 	triggers_finish();
 	shortcuts_finish();
 	return wrongs > 0;

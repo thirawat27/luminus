@@ -19,8 +19,6 @@ bool config_read(const char *path, config_say say);
 // Without a path there is no file, and everything is as usual.
 bool config_start(struct server *server, const char *path);
 void config_finish(struct server *server);
-// Programs may come now: those of the lines "start" are started.
-void config_begin(void);
 
 // A file that has every setting and every key as a remark. Without one, this is written to the usual place.
 void config_print_example(FILE *file);

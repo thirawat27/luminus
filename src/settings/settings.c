@@ -51,6 +51,9 @@ static const struct row {
 	{"sharing", TYPE_YES, offsetof(struct settings, sharing), "yes", 0, 0, {0},
 		"Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts "
 			"when Luminus starts"},
+	{"session", TYPE_WORD, offsetof(struct settings, session), "console", 0, 0, {"console", "yes", "no"},
+		"Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a "
+			"console or a login screen and not in a window, always, or never. It counts when Luminus starts"},
 	{"usual keys", TYPE_YES, offsetof(struct settings, usual_keys), "yes", 0, 0, {0},
 		"Whether the keys, buttons and swipes at the end of this file are there without being written down"},
 	{"keyboard layout", TYPE_TEXT, offsetof(struct settings, layouts), "", 0, 0, {0},
@@ -132,7 +135,12 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 				return;
 			}
 		}
-		snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
+		if (row->words[2] != NULL) {
+			snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s, %s or %s", row->name, row->words[0], row->words[1],
+				row->words[2]);
+		} else {
+			snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
+		}
 		break;
 	case TYPE_COLOR:
 		if (!words_color(value, place)) {

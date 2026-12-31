@@ -70,6 +70,9 @@ A program that begins together with Luminus.
 .B start trusted \fR= \fIcommand\fR
 The same for a program that may see the screen, type for you and hear every key, such as an input method.
 .TP
+.B end \fR= \fIcommand\fR
+A command that is done before Luminus ends. It waits for all of them, but not for more than 3 seconds.
+.TP
 .B away \fItime\fR = \fIactions\fR
 What happens when nobody has done anything for so long, such as
 .BR "away 5 minutes = lock" .
@@ -130,6 +133,10 @@ Without it: chosen.
 \fBsharing\fR = \fIyes or no\fR
 Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts.
 Without it: yes.
+.TP
+\fBsession\fR = \fIconsole, yes or no\fR
+Whether D\-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts.
+Without it: console.
 .TP
 \fBusual keys\fR = \fIyes or no\fR
 Whether the keys, buttons and swipes at the end of this file are there without being written down.

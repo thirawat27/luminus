@@ -7,37 +7,29 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 #include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <wlr/util/log.h>
 
 #include "base/near.h"
-#include "base/run.h"
 #include "base/server.h"
 #include "base/words.h"
-#include "programs/trust.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
+#include "settings/start.h"
 #include "settings/trigger.h"
 
 enum {
-	PROGRAMS = 64, // that are started at the beginning
 	SOON = 50, // milliseconds: some editors write a file in several steps
 };
 
 static struct {
 	struct server *server;
 	char *path; // or NULL
-	struct {
-		char *line;
-		bool trusted;
-	} programs[PROGRAMS];
-	int count;
 
 	int watch; // inotify, or -1
 	char *names[2]; // of the file, and of what it is a link to, or NULL
@@ -48,21 +40,6 @@ static struct {
 
 // Reading
 
-static void forget_programs(void) {
-	while (parts.count > 0) {
-		free(parts.programs[--parts.count].line);
-	}
-}
-
-static void start(const char *line, bool trusted, char wrong[]) {
-	if (parts.count == PROGRAMS) {
-		snprintf(wrong, WORDS_MESSAGE, "These are more than %d programs", PROGRAMS);
-	} else {
-		parts.programs[parts.count].trusted = trusted;
-		parts.programs[parts.count++].line = strdup(line);
-	}
-}
-
 static void set_variable(const char *name, const char *value, char wrong[]) {
 	if (name[0] == '\0' || strchr(name, ' ') != NULL || setenv(name, value, 1) != 0) {
 		snprintf(wrong, WORDS_MESSAGE, "\"%.60s\" cannot be the name of a variable", name);
@@ -70,13 +47,13 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 }
 
 static void complain(const char *what, char wrong[]) {
-	static const char *const words[] = {"key", "window", "screen", "start", "environment", "away", "mouse", "swipe", "pinch", "corner",
-		"touch"};
+	static const char *const words[] = {"key", "window", "screen", "environment", "away", "mouse", "swipe", "pinch", "corner", "touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
 	struct near near = near_to(what), word = near_to(first);
 	settings_suggest(&near);
+	starts_suggest(&word);
 	for (size_t at = 0; at < sizeof(words) / sizeof(words[0]); at++) {
 		near_try(&word, words[at]);
 	}
@@ -111,9 +88,7 @@ static void read_line(char *line, char wrong[]) {
 		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
 		set_variable(rest, value, wrong);
-	} else if (strcasecmp(what, "start") == 0 || strcasecmp(what, "start trusted") == 0) {
-		start(value, strcasecmp(what, "start") != 0, wrong);
-	} else if (!settings_set(what, value, wrong) && !trigger_set(what, value, wrong)) {
+	} else if (!starts_add(what, value, wrong) && !settings_set(what, value, wrong) && !trigger_set(what, value, wrong)) {
 		complain(what, wrong);
 	}
 }
@@ -125,7 +100,7 @@ bool config_read(const char *path, config_say say) {
 	rules_reset();
 	wanted_reset();
 	absences_reset();
-	forget_programs();
+	starts_reset();
 	FILE *file = path != NULL ? fopen(path, "re") : NULL;
 	if (file == NULL) {
 		if (path != NULL) {
@@ -273,7 +248,7 @@ bool config_start(struct server *server, const char *path) {
 }
 
 void config_finish(struct server *server) {
-	forget_programs();
+	starts_reset();
 	wl_list_remove(&parts.reload.link);
 	wl_event_source_remove(parts.soon);
 	if (parts.changed != NULL) {
@@ -286,12 +261,6 @@ void config_finish(struct server *server) {
 	free(parts.names[1]);
 	free(parts.path);
 	parts.path = NULL;
-}
-
-void config_begin(void) {
-	for (int at = 0; at < parts.count; at++) {
-		(parts.programs[at].trusted ? trust_run : run)(parts.programs[at].line);
-	}
 }
 
 void config_print_example(FILE *file) {
@@ -326,6 +295,8 @@ void config_print_example(FILE *file) {
 		"#start = waybar\n"
 		"# The same for one that may see the screen, type for you and hear every key, such as an input method\n"
 		"#start trusted = fcitx5\n"
+		"# A command that is done before Luminus ends. It waits for it, but not for more than 3 seconds\n"
+		"#end = playerctl pause\n"
 		"\n"
 		"# What happens when nobody has typed or moved anything for so long, and no film is seen\n"
 		"#away 5 minutes = lock\n"

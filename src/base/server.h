@@ -32,10 +32,12 @@ struct server {
 	struct wl_display *display;
 	struct wl_event_loop *loop;
 	struct wl_event_source *asked_to_end[2]; // SIGTERM and SIGINT
+	struct wl_event_source *asked_to_read; // SIGHUP
 
 	bool ends; // it cleans up, and nothing new is begun
 	bool has_desktop; // which was started before, and has settings and commands of its own
 	bool draws_titles; // those of its own, as long as no program does and the settings want them
+	bool is_session; // what D-Bus and systemd start comes to this display: see session.h
 	bool trusts_all; // every program may type, click and look at the screen: only for tests
 
 	struct wlr_backend *backend;

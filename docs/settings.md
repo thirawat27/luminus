@@ -20,6 +20,7 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 - If the same setting or key is there twice, the last one counts.
 - Yes and no can also be `on` and `off`, or `true` and `false`.
 - Sizes are in points. On a screen with the scale 2 a point has two dots.
+- `luminus do reload` reads it again, and so does the signal `SIGHUP`.
 - The file may be a link to one in another folder.
 
 ## The lines
@@ -37,7 +38,9 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
+| `end = playerctl pause` | A command that is done [before Luminus ends](start.md#leave) |
 | `away 5 minutes = lock` | [What happens when nobody is there](start.md#when-nobody-is-there) |
+| `start = none`, `end = none` | Forgets all such lines above this one |
 | `environment MOZ_ENABLE_WAYLAND = 1` | A variable for all programs that start from then on |
 
 ## All settings
@@ -60,6 +63,7 @@ This table is written by the program itself.
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
+| `session` | console, yes or no | `console` | Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts |
 | `usual keys` | yes or no | `yes` | Whether the keys, buttons and swipes at the end of this file are there without being written down |
 | `keyboard layout` | text | empty | One or more layouts, such as "us, th". Super+Space goes to the next one. Empty is that of the system |
 | `keyboard variant` | text | empty | A variant for each of the layouts, such as "dvorak," |

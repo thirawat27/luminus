@@ -1,0 +1,6 @@
+[Unit]
+Description=Luminus
+Documentation=man:luminus(1)
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

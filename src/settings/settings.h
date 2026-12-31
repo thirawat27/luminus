@@ -17,8 +17,15 @@ enum trust {
 	TRUST_ALL, // that are not in a sandbox
 };
 
+enum session {
+	SESSION_CONSOLE, // only when it was started from a console, and not in a window
+	SESSION_YES,
+	SESSION_NO,
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
+	enum session session; // whether D-Bus and systemd hear of this display
 	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
 
 	// Windows

@@ -79,6 +79,10 @@ start = swaybg -i ~/Pictures/wallpaper.jpg
 start = mako
 ```
 
+After a login, D-Bus and systemd hear of Luminus as well. What they start comes to its screens, and services that belong
+to `graphical-session.target` begin and end with it. Do not start such a service here a second time. The setting
+`session` changes this, for example for a Luminus without a screen of its own that you look at from somewhere else.
+
 [Screenshots and sharing](share.md) tells of pictures of the screen, input methods, a keyboard on the screen and light
 for the night.
 
@@ -113,6 +117,16 @@ This ends all programs too, so save your work first. If you want a key for it:
 ```conf
 key ctrl+alt+delete = end
 ```
+
+What has to happen before stands behind `end`, one command in each line:
+
+```conf
+end = playerctl pause
+end = rsync -a ~/Documents /mnt/copy
+```
+
+Programs are still there while these run. Luminus waits for all of them, but not for more than 3 seconds. If you ask
+again, it does not wait at all.
 
 Ctrl+Alt+F1 to Ctrl+Alt+F12 always lead to another console, whatever your settings are.
 

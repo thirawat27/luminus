@@ -120,6 +120,7 @@ sources = files(
 	'src/settings/rule.c',
 	'src/settings/settings.c',
 	'src/settings/shortcut.c',
+	'src/settings/start.c',
 	'src/settings/table.c',
 	'src/settings/which.c',
 	'src/settings/trigger.c',
@@ -150,6 +151,8 @@ place = get_option('session') ? get_option('bindir') : get_option('libexecdir') 
 if get_option('session')
 	install_data('data/luminus.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
 	install_data('data/luminus-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+	# Where systemd is, it finds this. Where it is not, it is only a file.
+	install_data('data/luminus-session.target', install_dir: get_option('prefix') / 'lib/systemd/user')
 	install_data('data/share.sh', 'data/choose.sh', install_dir: share)
 	configure_file(input: 'data/share.conf', output: 'share.conf', configuration: {'folder': share}, format: 'cmake@',
 		install_dir: share)
@@ -224,7 +227,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

@@ -19,6 +19,7 @@
 #include "settings/bounds.h"
 #include "settings/deed.h"
 #include "settings/layout.h"
+#include "settings/start.h"
 #include "window/adjust.h"
 #include "window/aside.h"
 #include "window/choice.h"
@@ -36,7 +37,7 @@ static void reload(struct server *server, uint32_t value) {
 }
 
 static void end(struct server *server, uint32_t value) {
-	wl_display_terminate(server->display);
+	starts_end(server);
 }
 
 static void do_run(struct server *server, const char *text) {

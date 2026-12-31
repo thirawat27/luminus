@@ -55,6 +55,7 @@
 #include "settings/layout.h"
 #include "settings/rule.h"
 #include "settings/shortcut.h"
+#include "settings/start.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
 #include "window/slide.h"
@@ -95,8 +96,13 @@ static struct {
 } parts;
 
 static int on_signal(int number, void *data) {
+	starts_end(data);
+	return 0;
+}
+
+static int on_hang_up(int number, void *data) {
 	struct server *server = data;
-	wl_display_terminate(server->display);
+	wl_signal_emit_mutable(&server->events.reload, NULL);
 	return 0;
 }
 
@@ -179,7 +185,8 @@ static bool start(struct server *server, const char *config) {
 	server->loop = wl_display_get_event_loop(server->display);
 	server->asked_to_end[0] = wl_event_loop_add_signal(server->loop, SIGTERM, on_signal, server);
 	server->asked_to_end[1] = wl_event_loop_add_signal(server->loop, SIGINT, on_signal, server);
-	if (server->asked_to_end[0] == NULL || server->asked_to_end[1] == NULL) {
+	server->asked_to_read = wl_event_loop_add_signal(server->loop, SIGHUP, on_hang_up, server);
+	if (server->asked_to_end[0] == NULL || server->asked_to_end[1] == NULL || server->asked_to_read == NULL) {
 		return false;
 	}
 
@@ -288,12 +295,14 @@ static bool run(struct server *server, int ready) {
 		talk_start(server);
 		session_tell(server);
 	}
-	config_begin();
+	starts_begin();
 	wl_display_run(server->display);
 	return true;
 }
 
 static void finish(struct server *server) {
+	starts_finish(server);
+	session_untell(server);
 	server->ends = true;
 	trust_finish(server);
 	x11_finish(server);
@@ -344,6 +353,7 @@ static void finish(struct server *server) {
 	wlr_renderer_destroy(server->renderer);
 	wl_event_source_remove(server->asked_to_end[0]);
 	wl_event_source_remove(server->asked_to_end[1]);
+	wl_event_source_remove(server->asked_to_read);
 	wl_display_destroy(server->display);
 }
 
