@@ -6,9 +6,9 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.0.0-alpha.0
+## 1.0.0 (not released yet)
 
-Not released yet. This is the first one, for people who want to try it and tell how it went.
+The first one.
 
 - A file of settings with one line for each thing. It counts when it is saved, and `luminus check` says what is wrong.
 - `include` for settings in several files, and `/etc/xdg/luminus/luminus.conf` for everybody at a computer.
@@ -33,7 +33,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Lines with `end` for what has to happen before Luminus ends. D-Bus and systemd hear when it begins and ends.
 - After the graphics card was reset, Luminus makes everything anew and goes on.
 - Light for the night.
-- A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
+- A magnifier, for the whole screen or as a lens, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
 - Games can hold the pointer.

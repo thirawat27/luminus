@@ -14,11 +14,11 @@ Without `curl`, as on a new Debian, the same with `wget`:
 wget -qO- https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh
 ```
 
-A version before the first one, such as 1.0.0-alpha.0, is one to try, and GitHub does not call it the latest. As long as
-there is no other, the address has to name it:
+A version such as 1.1.0-beta.1 is one to try before 1.1.0 comes, and GitHub does not call it the latest. So the address
+has to name it:
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/download/v1.0.0-alpha.0/install.sh | sh
+curl -fsSL https://github.com/thirawat27/luminus/releases/download/v1.1.0-beta.1/install.sh | sh
 ```
 
 ## What it does

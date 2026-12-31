@@ -15,7 +15,7 @@ Save the file, and it counts. If a line is wrong, Luminus says which one and wha
 lines still work.
 
 > [!WARNING]
-> This is 1.0.0-alpha.0. It is **not released yet**, and there are no packages. The tests run without a real screen.
+> 1.0.0 is **not released yet**, and there are no packages. The tests run without a real screen.
 > Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse.
 
 ## Install
@@ -44,8 +44,8 @@ less install.sh
 sh install.sh
 ```
 
-[Installing](docs/install.md) has the way by hand, without `curl`, for a version before the first one such as
-1.0.0-alpha.0, and back to an older one.
+[Installing](docs/install.md) has the way by hand, without `curl`, a version that is only there to try, and back to an older
+one.
 
 ## The first five minutes
 
