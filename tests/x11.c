@@ -199,9 +199,9 @@ int main(int count, char *words[]) {
 	UNTIL(is_pointed(red, 100, 63));
 	xcb_grab_pointer(x, 1, red, XCB_EVENT_MASK_POINTER_MOTION, XCB_GRAB_MODE_ASYNC, XCB_GRAB_MODE_ASYNC, red, XCB_NONE,
 		XCB_CURRENT_TIME);
-	UNTIL(is_pointed(red, 100, 63));
-	hand_move(program, 900, 500);
-	UNTIL(is_pointed(red, 499, 319));
+	// The wish is still on its way through Xwayland, and only counts once the pointer is there. Without it the pointer
+	// leaves the window each time, and the program never hears of its edge.
+	UNTIL((hand_move(program, 100, 100), hand_move(program, 900, 500), is_pointed(red, 499, 319)));
 	xcb_ungrab_pointer(x, XCB_CURRENT_TIME);
 	xcb_flush(x);
 	UNTIL((hand_move(program, 100, 100), hand_move(program, 900, 500), !is_pointed(red, 499, 319)));
