@@ -311,7 +311,7 @@ def second(s):
     s.machine.second_screen(1024, 768)
     until("Luminus has to see it", lambda: len(s.screens()) == 2)
     until("it has to show something", lambda: s.machine.look(1).colors() > 1)
-    s.person(DO + "do use blue, screen next")
+    s.person(DO + "do use blue, screen take next")
     until("the window has to go there", lambda: s.window("blue")["screen"] not in (None, first))
     until("it has to be seen there", lambda: s.machine.look(1).box(BLUE))
     s.keep("second-screen", 1)
