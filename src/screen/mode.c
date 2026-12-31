@@ -39,7 +39,8 @@ float mode_scale(const struct wlr_output *output, int width, int height) {
 bool mode_same(const struct setup *one, const struct setup *other) {
 	return one->on == other->on && one->width == other->width && one->height == other->height &&
 		one->refresh == other->refresh && one->scale == other->scale && one->transform == other->transform &&
-		one->adaptive == other->adaptive && one->placed == other->placed && one->x == other->x && one->y == other->y;
+		one->adaptive == other->adaptive && one->adaptive_fullscreen == other->adaptive_fullscreen &&
+		one->placed == other->placed && one->x == other->x && one->y == other->y;
 }
 
 struct setup mode_now(const struct wlr_output *output) {

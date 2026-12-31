@@ -79,6 +79,7 @@ struct server {
 		struct wl_signal space_gone; // struct space, which has no windows any more
 		struct wl_signal spaces_change; // there are others, or a screen shows another one
 		struct wl_signal screen_free; // the free part of the screens has changed
+		struct wl_signal screen_draws; // struct screen, which shows its next picture now
 		struct wl_signal lock_change; // the screens were locked or unlocked
 		struct wl_signal choice_change; // somebody chooses another window, or no longer
 		struct wl_signal let_go; // the pointer holds nothing any more, without a button that went up

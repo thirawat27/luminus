@@ -45,6 +45,9 @@ static const struct row {
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never"},
+	{"tearing", TYPE_WORD, offsetof(struct settings, tearing), "no", 0, 0, {"no", "fullscreen"},
+		"Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little "
+			"sooner then, and can be torn in two"},
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox"},

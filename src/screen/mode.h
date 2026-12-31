@@ -13,6 +13,7 @@ struct setup {
 	float scale;
 	enum wl_output_transform transform;
 	bool adaptive; // it waits for the pictures of a game, and not the other way around
+	bool adaptive_fullscreen; // only as long as a window fills it: see pace.h
 	bool placed; // otherwise it goes to the right of the others
 	int x, y;
 };

@@ -91,6 +91,8 @@ The window that was used last comes first.
     "scale": 1,
     "active": true,
     "stage": false,
+    "adaptive": false,
+    "tearing": false,
     "workspaces": [
       {"number": 1, "shown": true, "windows": 2, "arranged": "free"},
       {"number": 2, "shown": false, "windows": 0, "arranged": "free"}
@@ -99,7 +101,7 @@ The window that was used last comes first.
 ]
 ```
 
-`active` is the screen that was used last. `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+`active` is the screen that was used last. `adaptive` and `tearing` are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
 
 With `jq` you take out what you need:
 

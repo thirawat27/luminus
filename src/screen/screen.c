@@ -75,8 +75,11 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	if (screen->scene_output == NULL || screen->held == HELD || !screen->output->enabled) {
 		return;
 	}
-	if (!zoom_draw(screen->scene_output)) {
-		wlr_scene_output_commit(screen->scene_output, NULL);
+	wl_signal_emit_mutable(&screen->server->events.screen_draws, screen);
+	if (zoom_draw(screen->scene_output)) {
+		screen->pace.torn = false;
+	} else {
+		pace_draw(screen->scene_output, &screen->pace);
 	}
 	screen->held = screen->held == HELD_SOON ? HELD : screen->held;
 
@@ -99,6 +102,11 @@ static void find_setup(struct screen *screen) {
 	const struct wlr_output_layout_output *place = wlr_output_layout_get(screen->server->layout, screen->output);
 	screen->setup = mode_now(screen->output);
 	screen->setup.on = screen->scene_output != NULL; // One that only sleeps is on.
+	if (last.adaptive_fullscreen) {
+		// What it does just now is because of what it shows.
+		screen->setup.adaptive_fullscreen = true;
+		screen->setup.adaptive = false;
+	}
 	screen->setup.placed = place != NULL ? !place->auto_configured : last.placed;
 	screen->setup.x = place != NULL ? place->x : last.x;
 	screen->setup.y = place != NULL ? place->y : last.y;
@@ -154,6 +162,7 @@ bool screens_set(struct screen *screen, const struct setup *setup) {
 		leave(screen);
 		wlr_output_layout_remove(server->layout, screen->output);
 	}
+	screen->setup.adaptive_fullscreen = setup->adaptive_fullscreen;
 	find_setup(screen);
 	wl_signal_emit_mutable(&server->events.screens_change, NULL);
 	return true;

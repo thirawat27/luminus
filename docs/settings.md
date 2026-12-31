@@ -62,6 +62,7 @@ This table is written by the program itself.
 | `line color` | a color | `#565866` | The color of the thin line around windows with a title |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
+| `tearing` | no or fullscreen | `no` | Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little sooner then, and can be torn in two |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
 | `session` | console, yes or no | `console` | Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts |

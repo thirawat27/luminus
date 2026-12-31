@@ -6,6 +6,7 @@
 #include <wlr/util/box.h>
 
 #include "screen/mode.h"
+#include "screen/pace.h"
 #include "screen/workspace.h"
 
 struct server;
@@ -31,6 +32,7 @@ struct screen {
 	struct setup wanted; // the same with what the settings said last
 	bool stage; // others look at it: see stage.h
 	enum held held;
+	struct pace pace;
 	double pointer_x, pointer_y; // where the pointer was last, as parts of the size
 	struct wl_list spaces; // struct space.link, never empty
 	struct space *space; // the one that it shows

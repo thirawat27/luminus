@@ -17,6 +17,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Buttons of a mouse, swipes, pinches, corners and the edges of a touchscreen do the same things as keys.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
 - Lines for each screen, with its size, rate, scale and place.
+- Games that fill the screen can show each picture at once (`tearing`), and the screen adapts to them only.
 - Workspaces for each screen, and a stage for a screen that others look at.
 - Blur, shadows and round corners. `luminus-plain` for computers without 3D has the round corners only.
 - Programs can lock the screens, hear when nobody is there, and switch the screens off. Lines with `away` do it without
@@ -39,6 +40,8 @@ These have changed since the first code. Nothing that was there has gone:
   `virtual-keyboard`, `wlr-virtual-pointer`, `input-method` and `wlr-gamma-control`. No other program sees these.
 - Programs that come through `security-context` get only what a usual window needs.
 - `SIGHUP` reads the settings again. Before, it ended Luminus. Without a file of settings nothing happens.
+- `wp_tearing_control_manager_v1` is new for all programs, once the setting `tearing` is `fullscreen`. Each screen in
+  `luminus get screens` has `adaptive` and `tearing`.
 - `-Dsession=false` also leaves out the files for the desktop portal.
 
 What it cannot do yet, and what nobody has tried, is in [Problems](docs/problems.md#what-does-not-work-yet).

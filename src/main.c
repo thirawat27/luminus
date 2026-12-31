@@ -35,6 +35,7 @@
 #include "programs/layer.h"
 #include "programs/list.h"
 #include "programs/lock.h"
+#include "programs/play.h"
 #include "programs/programs.h"
 #include "programs/talk.h"
 #include "programs/trial.h"
@@ -172,6 +173,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.space_gone);
 	wl_signal_init(&server->events.spaces_change);
 	wl_signal_init(&server->events.screen_free);
+	wl_signal_init(&server->events.screen_draws);
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
 	wl_signal_init(&server->events.let_go);
@@ -245,6 +247,7 @@ static bool start(struct server *server, const char *config) {
 	xdg_start(server);
 	wishes_start(server);
 	x11_start(server);
+	plays_start(server);
 	attention_start(server);
 	list_start(server);
 	desktop_start(server);
@@ -325,6 +328,7 @@ static void finish(struct server *server) {
 	desktop_finish(server);
 	list_finish(server);
 	attention_finish(server);
+	plays_finish(server);
 	wishes_finish(server);
 	xdg_finish(server);
 	layers_finish(server);

@@ -23,6 +23,11 @@ enum session {
 	SESSION_NO,
 };
 
+enum tearing {
+	TEARING_NO,
+	TEARING_FULLSCREEN, // for a window that fills its screen and asks for it
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
 	bool notices; // of lines that are wrong, on the screen
@@ -39,6 +44,8 @@ struct settings {
 	unsigned title_color, title_signs, line_color; // 0xrrggbb
 	enum focus focus;
 	int raise; // milliseconds until a window that has the keyboard by the pointer alone comes to the front, or 0
+
+	enum tearing tearing;
 
 	// Keyboards
 	bool usual_keys; // those of the lists in shortcut.c and trigger.c

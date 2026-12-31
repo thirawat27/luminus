@@ -89,6 +89,7 @@ sources = files(
 	'src/programs/list.c',
 	'src/programs/lock.c',
 	'src/programs/popup.c',
+	'src/programs/play.c',
 	'src/programs/programs.c',
 	'src/programs/state.c',
 	'src/programs/talk.c',
@@ -102,6 +103,7 @@ sources = files(
 	'src/screen/away.c',
 	'src/screen/extra.c',
 	'src/screen/mode.c',
+	'src/screen/pace.c',
 	'src/screen/power.c',
 	'src/screen/screen.c',
 	'src/screen/space.c',
@@ -198,6 +200,7 @@ protocols = {
 	'ext-image-copy-capture-v1': wayland_protocols / 'staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml',
 	'pointer-gestures-unstable-v1': wayland_protocols / 'unstable/pointer-gestures/pointer-gestures-unstable-v1.xml',
 	'security-context-v1': wayland_protocols / 'staging/security-context/security-context-v1.xml',
+	'tearing-control-v1': wayland_protocols / 'staging/tearing-control/tearing-control-v1.xml',
 	'xdg-activation-v1': wayland_protocols / 'staging/xdg-activation/xdg-activation-v1.xml',
 	'xdg-decoration-unstable-v1': wayland_protocols / 'unstable/xdg-decoration/xdg-decoration-unstable-v1.xml',
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
@@ -228,7 +231,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'method', 'plain', 'play', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

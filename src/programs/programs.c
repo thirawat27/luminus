@@ -22,6 +22,7 @@
 #include "programs/desktop.h"
 #include "programs/idle.h"
 #include "programs/lock.h"
+#include "programs/play.h"
 #include "programs/trust.h"
 #include "programs/x11.h"
 #include "window/title.h"
@@ -44,7 +45,8 @@ static void on_request_primary(struct wl_listener *listener, void *data) {
 
 static bool may_see(const struct wl_client *client, const struct wl_global *global, void *data) {
 	return !x11_hides(client, global) && !titles_hides(client, global) && !desktop_hides(client, global) &&
-		!lock_hides(client, global) && !idle_hides(client, global) && !trust_hides(client, global);
+		!lock_hides(client, global) && !idle_hides(client, global) && !plays_hides(client, global) &&
+		!trust_hides(client, global);
 }
 
 void programs_start(struct server *server) {
