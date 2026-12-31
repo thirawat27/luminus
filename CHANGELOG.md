@@ -23,5 +23,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Programs for X11, through Xwayland.
+- One line that installs it on Debian, Ubuntu, Fedora and Arch, brings it up to date, and takes it away again. A
+  terminal and a launcher come along.
 
 What it cannot do yet, and what nobody has tried, is in [Problems](docs/problems.md#what-does-not-work-yet).
