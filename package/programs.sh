@@ -25,6 +25,11 @@ if [ -e /dev/dri/renderD128 ]; then
 else
     echo "There is no graphics card, so this is luminus-plain."
 fi
+# With threads, a card in software holds what it has drawn in up to 64 pictures at once, and each of these keeps its
+# windows until its turn comes again, also those that have gone long ago. Without threads it keeps none of them, so what
+# load.py finds is what Luminus holds.
+alone=
+[ "$script" != load.py ] || alone="export LP_NUM_THREADS=0"
 # What shares the screen says nothing of its own accord. Here it tells each step, for when a trial of it fails.
 if [ -f /usr/lib/xdg-desktop-portal-wlr ] && [ ! -e /usr/libexec/xdg-desktop-portal-wlr ]; then
     mkdir -p /usr/libexec
@@ -36,6 +41,7 @@ fi
 # in software had there. Then the memory says nothing about what Luminus itself still holds.
 cat > /home/trial/begin <<EOF
 export MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
+$alone
 $card
 export XDG_RUNTIME_DIR=/run/user/$own WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 LANG=C.UTF-8 LC_ALL=
 export XDG_CURRENT_DESKTOP=Luminus:wlroots MOZ_DISABLE_CONTENT_SANDBOX=1 PYTHONDONTWRITEBYTECODE=1
