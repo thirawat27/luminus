@@ -26,6 +26,21 @@ sh tests/run.sh
 
 It needs the libraries in the place where `package/libraries.sh` puts them.
 
+## With programs that do anything
+
+`random` starts programs that make things of every protocol, send requests with odd values in any order, and go in the
+middle of it. Each one follows from a number, its seed, which the test prints. The usual run takes always the same 40.
+Take others after you have changed how Luminus answers programs, best with the memory checkers:
+
+```sh
+meson test -C build 'random plain'
+WLR_RENDERER=pixman build/test-random build/luminus-plain 1188     # one seed, such as one that has failed
+WLR_RENDERER=pixman build/test-random build/luminus-plain 5000 600 # 600 of them, from 5000 on
+```
+
+What goes wrong there may also come from those before it. Once you know why, write a small test for it, such as those in
+[odd.c](../tests/odd.c) and [oddhand.c](../tests/oddhand.c).
+
 ## With real programs
 
 These need a package and [Docker](building.md), and run in a container of Debian or Arch, so nothing changes on your
