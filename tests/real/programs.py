@@ -194,6 +194,10 @@ def try_lock():
     wait("the terminal gets the keys again", lambda: there(f"{HOME}/unlocked"))
 
 
+def said(*words):
+    return subprocess.run(words, capture_output=True, text=True, check=False, timeout=10).stdout.strip()
+
+
 def running(name):
     return subprocess.run(["pgrep", "-x", name], stdout=subprocess.DEVNULL, check=False).returncode == 0
 
@@ -219,14 +223,17 @@ def try_chinese():
     method = begin("fcitx5", "--disable=xim")
     begin("foot", "sh", "-c", "head -n 1 > ~/chinese.txt")
     one = window("foot")
-    time.sleep(3)
+    # Before it is there, the letters come as they are.
+    wait("fcitx5 writes Chinese", lambda: said("fcitx5-remote", "-n") == "pinyin")
+    time.sleep(1)
     before = seen(one)
     write("nihao")
     wait("the list of words", lambda: seen(one) != before)
     write("-k", "space")
     time.sleep(0.5)
     write("-k", "Return")
-    wait("the words", lambda: read(f"{HOME}/chinese.txt") == "你好\n")
+    wait("the words", lambda: read(f"{HOME}/chinese.txt").endswith("\n"))
+    check(read(f"{HOME}/chinese.txt") == "你好\n", f"these are other words: {read(f'{HOME}/chinese.txt')!r}")
     end(method)
     check(method.returncode in (0, -15), "it has crashed")
 
