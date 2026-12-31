@@ -349,6 +349,16 @@ void desk_show(struct space *space) {
 	}
 }
 
+void desk_show_beside(struct space *space) {
+	struct server *server = space->screen->server;
+	if (!is_there(space)) {
+		change_space(space);
+		if (server->active != NULL && !server->active->seen) {
+			desk_use_next(server);
+		}
+	}
+}
+
 void desk_put(struct window *window, struct space *space) {
 	window->space = space;
 	look(window);

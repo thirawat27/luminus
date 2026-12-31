@@ -37,6 +37,7 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `touch left = workspace previous` | A finger that comes from an edge of a touchscreen |
 | `window firefox = workspace 2` | [What happens to the windows](rules.md) of a program |
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
+| `workspace 2 = Mail` | [A name for a workspace](screens.md#workspaces). It stands for that number on every screen |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
 | `end = playerctl pause` | A command that is done [before Luminus ends](start.md#leave) |
@@ -65,7 +66,10 @@ This table is written by the program itself.
 <!-- settings: written by tests/documents.sh -->
 | Setting | It takes | Without it | What it is |
 |---|---|---|---|
+| `workspace 2` | text | `Mail` | The name of a workspace. "workspace to Mail" goes there |
 | `workspaces` | 1 to 32 | `4` | How many workspaces each screen has from the beginning |
+| `workspaces around` | yes or no | `yes` | Whether the first workspace comes after the last one |
+| `workspaces together` | yes or no | `no` | Whether all screens show the same workspace, except for a stage |
 | `gap` | 0 to 200 | `8` | The room around windows that share a screen, in points |
 | `corners` | 0 to 40 | `12` | How round the corners of windows are |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |

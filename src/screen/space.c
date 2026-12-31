@@ -5,16 +5,20 @@
 #include <wlr/util/log.h>
 
 #include "base/server.h"
+#include "screen/label.h"
 #include "screen/screen.h"
+#include "settings/settings.h"
 #include "window/desk.h"
 #include "window/window.h"
 #include "window/windows.h"
 
 static struct {
 	struct server *server;
+	bool busy; // more of them change in a moment
 	struct wlr_ext_workspace_manager_v1 *manager;
 	struct wl_listener commit;
 	struct wl_listener change;
+	struct wl_listener settings_change;
 	struct wl_listener space_gone;
 	struct wl_listener screen_gone;
 } parts;
@@ -31,13 +35,16 @@ static bool has_windows(const struct space *space) {
 	return false;
 }
 
-// After the last one comes the first one again.
+// After the last one comes the first one again, or none, as somebody wants it.
 static struct space *beside(const struct screen *screen, bool right, bool used) {
 	const struct wl_list *link = &screen->space->link;
 	struct space *space;
 	do {
 		link = right ? link->next : link->prev;
 		if (link == &screen->spaces) {
+			if (!settings()->workspaces_around) {
+				return NULL;
+			}
 			link = right ? link->next : link->prev;
 		}
 		space = wl_container_of(link, space, link);
@@ -86,12 +93,38 @@ void space_take(struct server *server, uint32_t where) {
 	take(server, find(server, where));
 }
 
-void space_send(struct server *server, uint32_t where) {
+static void send(struct server *server, struct space *space) {
 	struct window *window = window_meant(server);
-	struct space *space = find(server, where);
 	if (space != NULL && window != NULL && window->space != space) {
 		windows_send(window, space);
 	}
+}
+
+void space_send(struct server *server, uint32_t where) {
+	send(server, find(server, where));
+}
+
+bool space_is_named(const char *name) {
+	return labels_find(parts.server, name) != 0;
+}
+
+// One that has a name in the settings is made when somebody wants it.
+static struct space *named(struct server *server, const char *name) {
+	struct screen *screen = screens_used(server);
+	const unsigned number = labels_find(server, name);
+	return screen != NULL && number != 0 ? spaces_reach(screen, number) : NULL;
+}
+
+void space_go_to(struct server *server, const char *name) {
+	go(named(server, name));
+}
+
+void space_take_to(struct server *server, const char *name) {
+	take(server, named(server, name));
+}
+
+void space_send_to(struct server *server, const char *name) {
+	send(server, named(server, name));
 }
 
 // More and fewer
@@ -111,7 +144,7 @@ struct space *spaces_reach(struct screen *screen, unsigned number) {
 	return screens_space(screen, number);
 }
 
-static void drop(struct space *space) {
+static void drop_one(struct space *space, bool beside) {
 	struct server *server = parts.server;
 	struct screen *screen = space->screen;
 	if (screen->spaces.next == screen->spaces.prev) {
@@ -126,10 +159,25 @@ static void drop(struct space *space) {
 		}
 	}
 	if (screen->space == space) {
-		desk_show(other);
+		(beside ? desk_show_beside : desk_show)(other);
 	}
 	screens_remove_space(space);
-	wl_signal_emit_mutable(&server->events.spaces_change, NULL);
+}
+
+static void drop(struct space *space) {
+	const struct screen *from = space->screen;
+	const unsigned number = screens_number(space);
+	struct screen *screen;
+	parts.busy = true;
+	drop_one(space, false);
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		if (settings()->workspaces_together && screen != from && !screen->stage && !from->stage &&
+				number <= (unsigned)wl_list_length(&screen->spaces)) {
+			drop_one(screens_space(screen, number), true);
+		}
+	}
+	parts.busy = false;
+	wl_signal_emit_mutable(&parts.server->events.spaces_change, NULL);
 }
 
 void space_add(struct server *server, uint32_t value) {
@@ -146,6 +194,38 @@ void space_remove(struct server *server, uint32_t value) {
 	}
 }
 
+// All screens together
+
+// The one that shows another workspace than all of them did, or the one that is used.
+static struct screen *leading(void) {
+	struct screen *used = screens_used(parts.server), *screen, *leader = NULL;
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		const bool goes = !screen->stage && screen->together != 0 && screen->together != screens_number(screen->space);
+		if (goes && (leader == NULL || screen == used)) {
+			leader = screen;
+		}
+	}
+	return leader != NULL || used == NULL || used->stage ? leader : used;
+}
+
+static void follow(void) {
+	struct screen *screen, *leader = settings()->workspaces_together ? leading() : NULL;
+	if (parts.busy) {
+		return;
+	}
+	parts.busy = true;
+	const unsigned number = leader != NULL ? screens_number(leader->space) : 0;
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		if (number != 0 && !screen->stage) {
+			desk_show_beside(spaces_reach(screen, number));
+		}
+	}
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		screen->together = number != 0 ? screens_number(screen->space) : 0;
+	}
+	parts.busy = false;
+}
+
 // What other programs see
 
 static void show_space(struct space *space, uint32_t at) {
@@ -159,8 +239,9 @@ static void show_space(struct space *space, uint32_t at) {
 		space->handle->data = space;
 	}
 	char number[16];
+	const char *name = labels_of(space);
 	snprintf(number, sizeof(number), "%u", (unsigned)at + 1);
-	wlr_ext_workspace_handle_v1_set_name(space->handle, space->name != NULL ? space->name : number);
+	wlr_ext_workspace_handle_v1_set_name(space->handle, name != NULL ? name : number);
 	wlr_ext_workspace_handle_v1_set_coordinates(space->handle, &at, 1);
 	wlr_ext_workspace_handle_v1_set_active(space->handle, space->screen->space == space);
 	wlr_ext_workspace_handle_v1_set_group(space->handle, space->screen->group);
@@ -168,6 +249,7 @@ static void show_space(struct space *space, uint32_t at) {
 
 static void on_change(struct wl_listener *listener, void *data) {
 	struct screen *screen;
+	follow();
 	wl_list_for_each(screen, &parts.server->screens, link) {
 		if (screen->group == NULL) {
 			screen->group = wlr_ext_workspace_group_handle_v1_create(parts.manager,
@@ -185,6 +267,11 @@ static void on_change(struct wl_listener *listener, void *data) {
 			show_space(space, at++);
 		}
 	}
+}
+
+// They may have other names now.
+static void on_settings_change(struct wl_listener *listener, void *data) {
+	wl_signal_emit_mutable(&parts.server->events.spaces_change, NULL);
 }
 
 static void on_space_gone(struct wl_listener *listener, void *data) {
@@ -228,6 +315,7 @@ void spaces_start(struct server *server) {
 	parts.manager = wlr_ext_workspace_manager_v1_create(server->display, 1);
 	listen(&parts.manager->events.commit, &parts.commit, on_commit);
 	listen(&server->events.spaces_change, &parts.change, on_change);
+	listen(&server->events.settings_change, &parts.settings_change, on_settings_change);
 	listen(&server->events.space_gone, &parts.space_gone, on_space_gone);
 	listen(&server->events.screen_gone, &parts.screen_gone, on_screen_gone);
 }
@@ -235,6 +323,7 @@ void spaces_start(struct server *server) {
 void spaces_finish(struct server *server) {
 	wl_list_remove(&parts.commit.link);
 	wl_list_remove(&parts.change.link);
+	wl_list_remove(&parts.settings_change.link);
 	wl_list_remove(&parts.space_gone.link);
 	wl_list_remove(&parts.screen_gone.link);
 }

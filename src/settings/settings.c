@@ -29,6 +29,10 @@ static const struct row {
 } all[] = {
 	{"workspaces", TYPE_NUMBER, offsetof(struct settings, workspaces), "4", 1, 32, {0},
 		"How many workspaces each screen has from the beginning"},
+	{"workspaces around", TYPE_YES, offsetof(struct settings, workspaces_around), "yes", 0, 0, {0},
+		"Whether the first workspace comes after the last one"},
+	{"workspaces together", TYPE_YES, offsetof(struct settings, workspaces_together), "no", 0, 0, {0},
+		"Whether all screens show the same workspace, except for a stage"},
 	{"gap", TYPE_NUMBER, offsetof(struct settings, gap), "8", 0, 200, {0},
 		"The room around windows that share a screen, in points"},
 	{"corners", TYPE_NUMBER, offsetof(struct settings, corners), "12", 0, 40, {0}, "How round the corners of windows are"},

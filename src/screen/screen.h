@@ -23,6 +23,10 @@ enum held {
 	HELD,
 };
 
+enum {
+	SPACES_MOST = 32, // workspaces on one screen, so that no program can fill the memory with them
+};
+
 struct screen {
 	struct wl_list link; // server.screens, or server.screens_off
 	struct wlr_output *output;
@@ -37,6 +41,7 @@ struct screen {
 	struct wl_list spaces; // struct space.link, never empty
 	struct space *space; // the one that it shows
 	struct space *last; // that it has shown before, or NULL
+	unsigned together; // the number of what all screens showed last, or 0: see space.c
 	struct wlr_ext_workspace_group_handle_v1 *group; // what programs see of all of them, or NULL
 	char name[SCREEN_NAME]; // the same one whenever this screen is plugged in
 	struct server *server;

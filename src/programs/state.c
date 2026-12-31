@@ -7,6 +7,7 @@
 
 #include "base/server.h"
 #include "base/text.h"
+#include "screen/label.h"
 #include "screen/screen.h"
 #include "window/aside.h"
 #include "window/choice.h"
@@ -76,7 +77,12 @@ static void add_spaces(struct text *text, const struct screen *screen) {
 		wl_list_for_each(window, &screen->server->windows, link) {
 			windows += window->space == space;
 		}
-		text_add(text, "%s{\"number\":%d,\"shown\":%s,\"windows\":%d,\"arranged\":\"%s\"}", between, number++,
+		text_add(text, "%s{\"number\":%d", between, number++);
+		if (labels_of(space) != NULL) {
+			text_add(text, ",\"name\":");
+			text_add_quoted(text, labels_of(space));
+		}
+		text_add(text, ",\"shown\":%s,\"windows\":%d,\"arranged\":\"%s\"}",
 			space == screen->space ? "true" : "false", windows, ways[space->way]);
 		between = ",";
 	}

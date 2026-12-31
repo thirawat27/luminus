@@ -12,6 +12,7 @@
 #include "programs/desktop.h"
 #include "programs/trust.h"
 #include "screen/extra.h"
+#include "screen/label.h"
 #include "screen/power.h"
 #include "screen/space.h"
 #include "screen/stage.h"
@@ -171,6 +172,12 @@ const struct action table[] = {
 		.help = "Send the window to the workspace on the left, and stay here"},
 	{"workspace send next", .does = space_send, .value = SPACE_NEXT, .help = "To the one on the right"},
 	{"workspace send last", .does = space_send, .value = SPACE_LAST, .help = "To the one that was shown before"},
+	{"workspace to", .says = space_go_to, .can_say = space_is_named, .complains = labels_complain,
+		.help = "Go to the workspace with this name, such as \"workspace to Mail\""},
+	{"workspace take to", .says = space_take_to, .can_say = space_is_named, .complains = labels_complain,
+		.help = "Take the window along to the workspace with this name"},
+	{"workspace send to", .says = space_send_to, .can_say = space_is_named, .complains = labels_complain,
+		.help = "Send the window to the workspace with this name, and stay here"},
 	{"workspace add", .does = space_add, .value = 0, .help = "Make another workspace"},
 	{"workspace remove", .does = space_remove, .value = 0,
 		.help = "Remove the workspace. Its windows go to the one before it"},

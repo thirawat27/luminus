@@ -22,6 +22,7 @@ struct action {
 	void (*turns)(struct server *server, uint32_t change); // or this, with "on", "off" or nothing behind its name
 	void (*says)(struct server *server, const char *text); // or this, with what is behind its name
 	bool (*can_say)(const char *text); // whether that makes sense, or NULL when everything does
+	void (*complains)(const char *text, char wrong[]); // what to say when it makes none, or NULL
 	const char *line; // or this, for the shell, when no desktop knows the action
 	bool trusted; // it lets a program see the screen, so that no script may ask for it: see trust.h
 	enum within within; // or one of these

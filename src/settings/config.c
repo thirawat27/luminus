@@ -11,6 +11,7 @@
 #include "base/near.h"
 #include "base/server.h"
 #include "base/words.h"
+#include "screen/label.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
 #include "settings/files.h"
@@ -46,7 +47,7 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 
 static void complain(const char *what, char wrong[]) {
 	static const char *const words[] = {"key", "window", "screen", "environment", "away", "include",
-		"mouse", "swipe", "pinch", "corner", "touch"};
+		"workspace", "mouse", "swipe", "pinch", "corner", "touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -83,6 +84,8 @@ static void read_line(char *line, char wrong[]) {
 		rule_add(rest, value, wrong);
 	} else if (words_begin(what, "screen", &rest)) {
 		wanted_add(rest, value, wrong);
+	} else if (words_begin(what, "workspace", &rest)) {
+		labels_add(rest, value, wrong);
 	} else if (words_begin(what, "away", &rest)) {
 		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
@@ -128,6 +131,26 @@ bool config_base_path(char path[], size_t size) {
 	return false;
 }
 
+static bool is_name(const char *text) {
+	const char *rest;
+	return words_begin(text + strspn(text, " \t"), "workspace", &rest);
+}
+
+static void read_lines(const struct lines *lines, bool names, config_say say) {
+	for (int at = 0; at < lines->count; at++) {
+		const struct line *line = &lines->all[at];
+		char wrong[WORDS_MESSAGE] = "";
+		if (line->text[0] == '\0' || is_name(line->text) != names) {
+			continue;
+		}
+		read_line(line->text, wrong);
+		if (wrong[0] != '\0') {
+			say(line->path, line->number, wrong);
+		}
+		line->text[0] = '\0'; // It is done.
+	}
+}
+
 bool config_read(const char *path, bool usual, config_say say) {
 	char base[PATH_MAX];
 	struct lines lines = {0};
@@ -136,6 +159,7 @@ bool config_read(const char *path, bool usual, config_say say) {
 	triggers_reset();
 	rules_reset();
 	wanted_reset();
+	labels_reset();
 	absences_reset();
 	starts_reset();
 	files_reset();
@@ -144,13 +168,9 @@ bool config_read(const char *path, bool usual, config_say say) {
 		lines_read(&lines, base, say);
 	}
 	const bool good = path == NULL || lines_read(&lines, path, say);
-	for (int at = 0; at < lines.count; at++) {
-		char wrong[WORDS_MESSAGE] = "";
-		read_line(lines.all[at].text, wrong);
-		if (wrong[0] != '\0') {
-			say(lines.all[at].path, lines.all[at].number, wrong);
-		}
-	}
+	// The names of the workspaces first, as a key may use one that stands below it.
+	read_lines(&lines, true, say);
+	read_lines(&lines, false, say);
 	lines_free(&lines);
 	main_file = NULL;
 	if (!settings()->usual_keys) {
@@ -243,6 +263,7 @@ bool config_start(struct server *server, const char *path) {
 }
 
 void config_finish(struct server *server) {
+	labels_reset();
 	starts_reset();
 	wl_list_remove(&parts.reload.link);
 	notices_finish(server);
@@ -279,6 +300,9 @@ void config_print_example(FILE *file) {
 		"# \"luminus get screens\" has their names, and what stands here for all of them is *.\n"
 		"#screen eDP-1 = scale 1.5, place 0 0\n"
 		"#screen HDMI-A-1 = size 2560x1440, rate 144, turn left, place 1280 0\n"
+		"\n"
+		"# The name of a workspace. \"workspace to Mail\" goes there\n"
+		"#workspace 2 = Mail\n"
 		"\n"
 		"# Programs that begin together with Luminus, one in each line\n"
 		"#start = waybar\n"

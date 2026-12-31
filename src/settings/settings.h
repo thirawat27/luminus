@@ -36,6 +36,7 @@ struct settings {
 
 	// Windows
 	int workspaces; // of each screen at the beginning
+	bool workspaces_around, workspaces_together;
 	int gap; // around windows that share a screen
 	int corners; // how round they are
 	bool shadows;

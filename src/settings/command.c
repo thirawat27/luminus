@@ -10,6 +10,7 @@
 
 #include "base/text.h"
 #include "programs/talk.h"
+#include "screen/label.h"
 #include "settings/absence.h"
 #include "settings/action.h"
 #include "settings/config.h"
@@ -44,6 +45,7 @@ static int check(const char *path) {
 		printf("Everything is right.\n");
 	}
 	absences_reset();
+	labels_reset();
 	starts_reset();
 	triggers_finish();
 	shortcuts_finish();

@@ -258,14 +258,16 @@ static bool read_one(struct orders *orders, const char *text) {
 static void complain(const char *text, char wrong[]) {
 	struct near near = near_to(text);
 	const struct action *known = NULL; // one that is right as far as its name
+	const char *rest;
 	for (int at = 0; table[at].name != NULL; at++) {
-		const char *rest;
 		near_try(&near, table[at].name);
 		if ((table[at].turns != NULL || has_text(&table[at])) && words_begin(text, table[at].name, &rest)) {
 			known = &table[at];
 		}
 	}
-	if (deeper[0] != '\0') {
+	if (known != NULL && known->complains != NULL && words_begin(text, known->name, &rest) && rest[0] != '\0') {
+		known->complains(rest, wrong);
+	} else if (deeper[0] != '\0') {
 		snprintf(wrong, WORDS_MESSAGE, "%s", deeper);
 	} else if (text[0] == '\0') {
 		snprintf(wrong, WORDS_MESSAGE, "It does not say what to do");

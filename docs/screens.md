@@ -9,11 +9,22 @@ key super+o         = screen take next
 ## Workspaces
 
 Each screen has its own workspaces, four at first, and shows one of them. The setting `workspaces` changes how many.
-When you change the workspace on one screen, the others stay as they are.
+When you change the workspace on one screen, the others stay as they are. With `workspaces together = yes` they come
+along: all screens show the same number, except for a [stage](#show-something-to-others).
 
 - Super+1 to Super+9 go to a workspace. With Shift the window comes along.
 - Super+Ctrl+Right and Super+Ctrl+Left go to the next one. After the last one comes the first one.
 - Super+Ctrl+D makes another one, up to 32, and Super+Ctrl+F4 takes this one away. Its windows go to the one before it.
+
+A workspace can have a name, which bars and `luminus get screens` show as well:
+
+```conf
+workspace 2 = Mail
+key super+m = workspace to Mail
+key super+shift+m = workspace take to Mail
+window thunderbird = workspace 2
+workspaces around = no    # the last one is the end, and not followed by the first one
+```
 
 A key for a workspace that is not there does nothing. A [rule](rules.md) makes those that are missing.
 

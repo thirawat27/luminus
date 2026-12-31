@@ -292,6 +292,9 @@ They are there without being written down. This table is written by the program 
 | `workspace send previous` | Send the window to the workspace on the left, and stay here |
 | `workspace send next` | To the one on the right |
 | `workspace send last` | To the one that was shown before |
+| `workspace to` | Go to the workspace with this name, such as "workspace to Mail" |
+| `workspace take to` | Take the window along to the workspace with this name |
+| `workspace send to` | Send the window to the workspace with this name, and stay here |
 | `workspace add` | Make another workspace |
 | `workspace remove` | Remove the workspace. Its windows go to the one before it |
 | `screen next` | Go to the next screen |
