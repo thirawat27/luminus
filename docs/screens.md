@@ -60,6 +60,7 @@ screen DP-3     = off
 | `place 1280 0` | Where its upper left corner is, in points, among all screens |
 | `adaptive on` | The screen waits for the pictures of a game, if it can |
 | `adaptive fullscreen` | The same, but only while a window fills it. Some screens flicker otherwise |
+| `margin 20` | So much room at each edge stays free of windows, in points. `margin 0 0 40 0` is for above, right, below and left. Bars and a window that is fullscreen still go there |
 | `off`, `on` | Whether it is used |
 
 - `luminus get screens` has the names in `name`. Instead of the socket you can also write the maker, the model and the

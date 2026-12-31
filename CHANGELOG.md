@@ -17,7 +17,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Windows in halves and quarters, and four ways in which they arrange themselves.
 - Buttons of a mouse, swipes, pinches, corners and the edges of a touchscreen do the same things as keys.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
-- Lines for each screen, with its size, rate, scale and place.
+- Lines for each screen, with its size, rate, scale, place, and room at its edges that windows leave free.
 - Games that fill the screen can show each picture at once (`tearing`), and the screen adapts to them only.
 - Windows that open where they were the last time, if you want that (`remember`).
 - Workspaces with names (`workspace 2 = Mail`), which end or begin again, and which all screens can change together.

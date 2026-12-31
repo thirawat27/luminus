@@ -8,21 +8,25 @@
 #include <string.h>
 #include <wayland-server-core.h>
 #include <wlr/types/wlr_output.h>
+#include <wlr/util/box.h>
 
 #include "base/near.h"
 #include "base/words.h"
 #include "screen/mode.h"
 
+enum { LEAST = 100 }; // points of a screen that margins leave
+
 struct wanted {
 	struct wl_list link;
 	char *which;
 	// Only what the line names counts.
-	bool names_on, names_scale, names_turn, names_adaptive, names_place;
+	bool names_on, names_scale, names_turn, names_adaptive, names_place, names_margin;
 	bool on, adaptive, adaptive_fullscreen;
 	int width, height, refresh; // or 0
 	float scale;
 	enum wl_output_transform transform;
 	int x, y;
+	int margin[4]; // above, on the right, below and on the left, in points
 };
 
 static struct wl_list all;
@@ -104,6 +108,24 @@ static bool read_adaptive(struct wanted *wanted, const char *text) {
 	return wanted->names_adaptive = wanted->adaptive_fullscreen || words_yes(text, &wanted->adaptive);
 }
 
+// One for all sides, or four as a clock goes from the top.
+static bool read_margin(struct wanted *wanted, const char *text) {
+	int count = 0;
+	while (*text != '\0' && count < 4) {
+		char *end;
+		const long margin = strtol(text, &end, 10);
+		if (end == text || (*end != '\0' && *end != ' ') || margin < 0 || margin > 4096) {
+			return false;
+		}
+		wanted->margin[count++] = (int)margin;
+		text = *end == ' ' ? end + 1 : end;
+	}
+	for (int side = 1; count == 1 && side < 4; side++) {
+		wanted->margin[side] = wanted->margin[0];
+	}
+	return wanted->names_margin = *text == '\0' && (count == 1 || count == 4);
+}
+
 static const struct word {
 	const char *name;
 	bool (*read)(struct wanted *wanted, const char *text);
@@ -115,6 +137,7 @@ static const struct word {
 	{"turn", read_turn, "left, right, over or none"},
 	{"place", read_place, "1920 0"},
 	{"adaptive", read_adaptive, "on, off or fullscreen"},
+	{"margin", read_margin, "20, or 0 0 40 0 for above, right, below and left"},
 };
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
@@ -141,7 +164,7 @@ static void read_word(struct wanted *wanted, const char *text, char wrong[]) {
 	if (near.best != NULL) {
 		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\". Perhaps it is \"%s\"", text, near.best);
 	} else {
-		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\", but off, size, rate, scale, turn, place and adaptive",
+		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\", but off, size, rate, scale, turn, place, adaptive and margin",
 			text);
 	}
 }
@@ -211,4 +234,18 @@ void wanted_apply(const struct wlr_output *output, const char *name, struct setu
 			setup->y = wanted->y;
 		}
 	}
+}
+
+struct wlr_box wanted_room(const struct wlr_output *output, const char *name, struct wlr_box box) {
+	const struct wanted *wanted, *last = NULL;
+	wl_list_for_each(wanted, &all, link) {
+		last = wanted->names_margin && fits(wanted, output, name) ? wanted : last;
+	}
+	if (last == NULL) {
+		return box;
+	}
+	const int *margin = last->margin;
+	const struct wlr_box room = {box.x + margin[3], box.y + margin[0], box.width - margin[1] - margin[3],
+		box.height - margin[0] - margin[2]};
+	return room.width >= LEAST && room.height >= LEAST ? room : box;
 }
