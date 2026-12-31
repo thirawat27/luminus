@@ -61,6 +61,11 @@ static size_t letter(const unsigned char *at) {
 	return too_long || no_letter ? 0 : length;
 }
 
+// Whether it is one of the signs from U+0080 to U+009F, which some terminals take for orders as they do with those below 32.
+static bool is_order(const char *at, size_t length) {
+	return length == 2 && (unsigned char)at[0] == 0xc2 && (unsigned char)at[1] < 0xa0;
+}
+
 void text_add_quoted(struct text *text, const char *value) {
 	text_add_bytes(text, "\"", 1);
 	for (const char *at = value != NULL ? value : ""; *at != '\0';) {
@@ -69,6 +74,8 @@ void text_add_quoted(struct text *text, const char *value) {
 			text_add(text, "\\%c", *at);
 		} else if ((unsigned char)*at < 0x20) {
 			text_add(text, "\\u%04x", (unsigned)*at);
+		} else if (*at == 0x7f || is_order(at, length)) {
+			text_add(text, "\\u%04x", (unsigned char)at[length - 1]);
 		} else if (length == 0) {
 			text_add(text, "\\ufffd");
 		} else {
@@ -82,7 +89,7 @@ void text_add_quoted(struct text *text, const char *value) {
 void text_add_plain(struct text *text, const char *value) {
 	for (const char *at = value != NULL ? value : ""; *at != '\0';) {
 		const size_t length = letter((const unsigned char *)at);
-		if ((unsigned char)*at < 0x20 || *at == 0x7f) {
+		if ((unsigned char)*at < 0x20 || *at == 0x7f || is_order(at, length)) {
 			text_add_bytes(text, " ", 1);
 		} else {
 			text_add_bytes(text, length > 0 ? at : "?", length > 0 ? length : 1);

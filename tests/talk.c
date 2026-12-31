@@ -104,13 +104,14 @@ int main(int count, char *words[]) {
 	struct program *program = program_start(manager);
 	CHECK(ask(program, "get windows") == 0 && strcmp(said, "[]\n") == 0);
 
-	struct sheet *red = window_open_as(program, "red", 300, 200, RED, "A \"title\" with \\ and \n and \xe0\xb8\x81");
+	struct sheet *red = window_open_as(program, "red", 300, 200, RED,
+		"A \"title\" with \\ and \n and \xe0\xb8\x81 and \xc2\x9b");
 	struct sheet *green = window_open_as(program, "green", 300, 200, GREEN, "other");
 	CHECK(ask(program, "get windows") == 0);
-	CHECK(has("\"program\":\"red\",\"title\":\"A \\\"title\\\" with \\\\ and \\u000a and \xe0\xb8\x81\""));
+	CHECK(has("\"program\":\"red\",\"title\":\"A \\\"title\\\" with \\\\ and \\u000a and \xe0\xb8\x81 and \\u009b\""));
 	CHECK(has("\"width\":300,\"height\":200,\"active\":true") && has("\"workspace\":1"));
 	CHECK(ask(program, "get list") == 0);
-	CHECK(has("\tgreen\tother\n") && has("\tred\tA \"title\" with \\ and   and \xe0\xb8\x81\n"));
+	CHECK(has("\tgreen\tother\n") && has("\tred\tA \"title\" with \\ and   and \xe0\xb8\x81 and  \n"));
 	CHECK(ask(program, "get screens") == 0 && has("\"name\":\"HEADLESS-1\"") && has("\"number\":4"));
 
 	// The same names as for keys.
