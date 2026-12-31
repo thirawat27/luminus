@@ -4,6 +4,7 @@
 #   run.sh <distribution> checked [test]...  the same with the memory checkers
 #   run.sh <distribution> package <folder>   makes the package there
 #   run.sh <distribution> try <folder>       installs it in a clean system and opens a window in it
+#   run.sh <distribution> install <folder>   does with it what package/install.sh does with a release, and looks at that
 # The distributions are debian, ubuntu, fedora and arch. The libraries that Luminus brings along are kept in a volume of
 # Docker, or in the folder that LUMINUS_LIBRARIES names. LUMINUS_CARD names the graphics card where this script cannot see
 # it, such as /dev/dri/card0 for Docker on Windows, and LUMINUS_DOCKER has more words for `docker run`, such as
@@ -61,5 +62,9 @@ try)
     docker pull --quiet "$system" > /dev/null
     start --volume "$(where "$1"):/out:ro" "$system" sh -c "set -- /out/luminus*; [ \$# = 1 ] ||
         { echo 'there has to be one package' >&2; exit 1; }; exec sh $inside/package/try.sh \"\$1\"" ;;
+install)
+    [ $# = 1 ] || usage
+    docker pull --quiet "$system" > /dev/null
+    start --volume "$(where "$1"):/out:ro" "$system" sh "$inside/package/tryinstall.sh" /out ;;
 *) usage ;;
 esac
