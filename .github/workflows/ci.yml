@@ -4,7 +4,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Also what is not in main yet, so that main stays as it should be. A tag has a workflow of its own.
+    branches: ['**']
   pull_request:
   workflow_call:
   workflow_dispatch:
