@@ -336,7 +336,8 @@ void config_print_example(FILE *file) {
 		"\n", file);
 	settings_print(file);
 	fputs("# These keys are there from the beginning. With \"repeat\" behind them they go on as long as they are\n"
-		"# held, and with \"locked\" they also count while the screens are locked.\n", file);
+		"# held, with \"release\" they do it when they go up, with \"locked\" they\n"
+		"# also count while the screens are locked, and with \"always\" while a program has all keys.\n", file);
 	shortcuts_print(file);
 	fputs("\n# And so are these. \"none\" gives them back to the programs.\n", file);
 	triggers_print(file);

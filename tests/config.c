@@ -74,7 +74,7 @@ static void commands(const char *manager) {
 	write_to(path, "gap = 8\ngap = many\ngapp = 8\nkey super+q = maximise\nkey supper+q = close\nkey super+escpe = close\n"
 		"key super+q\nfocus = click\nkey super+q = firefox\nkey super+q = workspace 0\nkye super+q = close\n"
 		"gap = -1\nfocus = no\nkey super+q = close,\nkey super+q = run\n = 3\nzzzzzzzzz = 3\n"
-		"key super+m loked = volume mute\nkey super+m locked = volume mute, terminal\n");
+		"key super+m loked = volume mute\nkey super+m locked = volume mute, terminal\nkey super+m repeat release = hide\n");
 	CHECK(ask(manager, words, said, sizeof(said)) == 1);
 	fputs(said, stderr);
 	static const char *const expected[] = {
@@ -94,6 +94,7 @@ static void commands(const char *manager) {
 		"Line 16: ",
 		"Line 17: There is no setting \"zzzzzzzzz\"\n",
 		"Line 18: No key has \"loked\" behind it. Perhaps it is \"locked\"\n",
+		"Line 20: A key goes up only once",
 		"Line 19: No key does \"terminal\" while the screens are locked",
 	};
 	for (size_t at = 0; at < sizeof(expected) / sizeof(expected[0]); at++) {

@@ -104,6 +104,7 @@ static void on_key(struct wl_listener *listener, void *data) {
 			keyboard->again = 0;
 		}
 		if (take_back(keyboard, event->keycode)) {
+			shortcut_let_go(server, event->keycode);
 			return;
 		}
 	} else {

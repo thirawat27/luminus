@@ -27,9 +27,11 @@ enum {
 enum {
 	WORD_REPEAT = 1 << 0,
 	WORD_LOCKED = 1 << 1, // it also counts while the screens are locked
+	WORD_RELEASE = 1 << 2, // it acts when the key goes up
+	WORD_ALWAYS = 1 << 3, // also while a window has all keys, or a layer keeps the keyboard for itself
 };
 
-static const char *const words[] = {"repeat", "locked"}; // in the order of these
+static const char *const words[] = {"repeat", "locked", "release", "always"}; // in the order of these
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
 
@@ -130,6 +132,15 @@ static struct wl_list all;
 static struct xkb_keymap *english;
 static bool goes_on; // the last one that was used repeats
 
+// The keys that are held now, and for which something is to be done when they go up. The others that were held with them
+// may be up by then, and the settings may have been read again.
+static struct {
+	uint32_t key; // or 0
+	struct keys keys;
+} held[8];
+
+enum { WAITING = sizeof(held) / sizeof(held[0]) };
+
 bool shortcuts_start(void) {
 	const struct xkb_rule_names names = {.layout = "us"};
 	struct xkb_context *context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
@@ -165,10 +176,12 @@ void shortcuts_finish(void) {
 	english = NULL;
 }
 
-static struct shortcut *find(uint32_t modifiers, xkb_keysym_t sign) {
+// One key may do one thing when it goes down, and another one when it goes up.
+static struct shortcut *find(uint32_t modifiers, xkb_keysym_t sign, bool goes_up) {
 	struct shortcut *shortcut;
 	wl_list_for_each(shortcut, &all, link) {
-		if (shortcut->keys.modifiers == modifiers && shortcut->keys.sign == sign) {
+		if (shortcut->keys.modifiers == modifiers && shortcut->keys.sign == sign &&
+				((shortcut->words & WORD_RELEASE) != 0) == goes_up) {
 			return shortcut;
 		}
 	}
@@ -200,8 +213,13 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 	char copy[128];
 	snprintf(copy, sizeof(copy), "%s", text);
 	wrong[0] = '\0';
-	const unsigned behind = read_words(copy, wrong);
+	unsigned behind = read_words(copy, wrong);
 	const struct keys keys = wrong[0] == '\0' ? keys_read(english, copy, wrong) : (struct keys){0};
+	if (keys.sign == XKB_KEY_Super_L && keys.modifiers == 0) {
+		behind &= ~(unsigned)WORD_RELEASE; // It never does anything before it goes up.
+	} else if (wrong[0] == '\0' && (behind & WORD_RELEASE) != 0 && (behind & WORD_REPEAT) != 0) {
+		snprintf(wrong, WORDS_MESSAGE, "A key goes up only once, so it cannot be \"repeat\" and \"release\"");
+	}
 	struct orders *read = wrong[0] == '\0' ? orders_read(orders, wrong) : NULL;
 	const char *unfit = read != NULL && (behind & WORD_LOCKED) != 0 ? orders_wrong_while_locked(read, true) : NULL;
 	if (unfit != NULL) {
@@ -214,7 +232,7 @@ static void set(const char *text, const char *orders, bool is_usual, char wrong[
 		orders_free(read);
 		return;
 	}
-	struct shortcut *last = find(keys.modifiers, keys.sign);
+	struct shortcut *last = find(keys.modifiers, keys.sign, (behind & WORD_RELEASE) != 0);
 	if (last != NULL) {
 		drop(last);
 	}
@@ -268,11 +286,41 @@ static bool counts(const struct server *server, const struct shortcut *shortcut)
 		return (shortcut->words & WORD_LOCKED) != 0 || (keys_are_special(shortcut->keys.sign) &&
 			orders_wrong_while_locked(shortcut->orders, false) == NULL);
 	}
+	if ((shortcut->words & WORD_ALWAYS) != 0) {
+		return true;
+	}
 	if (server->holder != NULL) {
 		return false; // A layer keeps the keyboard for itself.
 	}
 	// The window that is used has all keys, except for the one that takes them back.
 	return server->active == NULL || !window_has_all_keys(server->active) || orders_give_keys_back(shortcut->orders);
+}
+
+// The one for this sign, or at this place of an English keyboard, if it counts now.
+static const struct shortcut *find_now(const struct server *server, uint32_t modifiers, xkb_keysym_t sign,
+		xkb_keysym_t plain, bool goes_up) {
+	const struct shortcut *shortcut = find(modifiers, sign, goes_up);
+	// Where the key has no Latin letter, as in Thai, it counts as the one at this place of an English keyboard. The same
+	// goes for the digits in France, which need Shift there.
+	if (shortcut == NULL && (sign < XKB_KEY_a || sign > XKB_KEY_z)) {
+		shortcut = find(modifiers, plain, goes_up);
+	}
+	return shortcut != NULL && counts(server, shortcut) ? shortcut : NULL;
+}
+
+static bool wait_for_end(uint32_t key, struct keys keys) {
+	int place = -1;
+	for (int at = 0; at < WAITING; at++) {
+		if (held[at].key == key) {
+			return true; // It repeats.
+		}
+		place = held[at].key == 0 ? at : place;
+	}
+	if (place >= 0) {
+		held[place].key = key;
+		held[place].keys = keys;
+	}
+	return place >= 0;
 }
 
 bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t key) {
@@ -298,22 +346,31 @@ bool shortcut_use(struct server *server, struct wlr_keyboard *keyboard, uint32_t
 		deed_all_keys(server, CHANGE_OTHER);
 		return true;
 	}
-	const struct shortcut *shortcut = find(modifiers, sign);
-	// Where the key has no Latin letter, as in Thai, it counts as the one at this place of an English keyboard. The same
-	// goes for the digits in France, which need Shift there.
-	if (shortcut == NULL && (sign < XKB_KEY_a || sign > XKB_KEY_z)) {
-		shortcut = find(modifiers, plain);
+	const struct shortcut *later = find_now(server, modifiers, sign, plain, true);
+	const bool waits = later != NULL && wait_for_end(key, later->keys);
+	const struct shortcut *shortcut = find_now(server, modifiers, sign, plain, false);
+	if (shortcut != NULL) {
+		goes_on = (shortcut->words & WORD_REPEAT) != 0;
+		orders_do(server, shortcut->orders);
 	}
-	if (shortcut == NULL || !counts(server, shortcut)) {
-		return false;
+	return shortcut != NULL || waits;
+}
+
+void shortcut_let_go(struct server *server, uint32_t key) {
+	for (int at = 0; at < WAITING; at++) {
+		if (held[at].key == key) {
+			held[at].key = 0;
+			const struct shortcut *shortcut = find(held[at].keys.modifiers, held[at].keys.sign, true);
+			if (shortcut != NULL && counts(server, shortcut)) {
+				orders_do(server, shortcut->orders);
+			}
+			return;
+		}
 	}
-	goes_on = (shortcut->words & WORD_REPEAT) != 0;
-	orders_do(server, shortcut->orders);
-	return true;
 }
 
 void shortcut_tap(struct server *server) {
-	const struct shortcut *shortcut = find(0, XKB_KEY_Super_L);
+	const struct shortcut *shortcut = find(0, XKB_KEY_Super_L, false);
 	if (shortcut != NULL && counts(server, shortcut)) {
 		orders_do(server, shortcut->orders);
 	}

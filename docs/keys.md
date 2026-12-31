@@ -35,7 +35,25 @@ key super+n = workspace 3, run notify-send "Hello, you"
 - Letters, digits and signs stand for themselves, in any language: `super+q`, `super+?`, `super+ก`.
 - Any other name of XKB works too, such as `f5` or `XF86Calculator`.
 - `super` alone is a tap on the key: it counts when nothing else happens meanwhile.
-- With `repeat` behind the key it goes on as long as you hold it.
+
+### Words behind a key
+
+```conf
+key f9 repeat           = volume down
+key super+v             = run wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
+key super+v release     = run wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
+key super+m locked      = volume mute
+key super+f12 always    = all-keys off, workspace last
+```
+
+| Word | What it does |
+|---|---|
+| `repeat` | It goes on as long as you hold the key |
+| `release` | It happens when the key goes up. The same key may do something else when it goes down |
+| `locked` | It also works [while the screens are locked](#while-the-screens-are-locked) |
+| `always` | It also works while [a window has all keys](#all-keys-for-one-window), or while a launcher keeps the keyboard |
+
+Several of them may stand there, such as `key f9 repeat always`.
 
 ## While the screens are locked
 
