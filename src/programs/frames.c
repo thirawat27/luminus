@@ -79,8 +79,8 @@ static void look(struct search *search, struct wlr_scene_node *node, int x, int 
 	search->place = box;
 }
 
-// Whether each dot of it may have a strength of its own. The name of such a kind of picture begins with an A, or has one behind
-// its colors, as in AR24 and RA24.
+// Whether each dot of it may have a strength of its own. The name of such a kind of picture begins with an A, or has one
+// behind its colors, as in AR24 and RA24.
 static bool has_alpha(struct wlr_buffer *buffer) {
 	struct wlr_dmabuf_attributes card;
 	struct wlr_shm_attributes memory;
@@ -120,7 +120,10 @@ const struct window *frames_filling(const struct server *server, const struct sc
 }
 
 // The first thing that is in the way. All of this is in the table of docs/scripts.md.
-static const char *find_why(struct server *server, struct screen *screen) {
+const char *frames_why(struct server *server, struct screen *screen) {
+	if (screen->meter.direct) {
+		return "";
+	}
 	const struct window *window = frames_filling(server, screen);
 	const uint32_t needs = screen->meter.needs;
 	if (window == NULL) {
@@ -172,7 +175,7 @@ void frames_tell(struct text *text, struct server *server) {
 		if (meter->direct) {
 			text_add(text, ",\"direct\":true}");
 		} else {
-			text_add(text, ",\"direct\":false,\"why\":\"%s\"}", find_why(server, screen));
+			text_add(text, ",\"direct\":false,\"why\":\"%s\"}", frames_why(server, screen));
 		}
 		between = ",";
 	}

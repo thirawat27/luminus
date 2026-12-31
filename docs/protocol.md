@@ -45,7 +45,8 @@ With `--trusted` Luminus leaves some things to the desktop:
 
 - It reads no file of settings, unless `--config` names one.
 - It draws no titles.
-- `luminus do`, `get` and `watch` do not work.
+- `luminus do`, `get` and `watch` do not work. [`get_frames`](#what-the-desktop-can-ask-for) is there instead of
+  `luminus get frames`.
 - Only programs that it trusts can lock the screens.
 - When it cannot draw on this computer it ends with 3, so that the desktop can start `luminus-plain`.
 
@@ -86,9 +87,13 @@ example with `mouse desktop right = menu`: it means the menu of the desktop.
 `go_to_output`, `move` and `resize`. What cannot be done now is not done, and no error comes. The bits in `can` say what
 makes sense in a menu.
 
+`luminus_desktop_v1` has `get_frames` since version 2. A `frames` event for each screen says how long its pictures take,
+and what is in the way of a window that could go to the screen directly. Then comes `frames_done`. The times are in
+microseconds, and the words are those of [`luminus get frames`](scripts.md#get).
+
 An error ends the connection. It comes only for a number that has no meaning, so it is always a mistake in the program.
 
 ## Versions
 
-This is version 1 of each interface. Later versions add to it, and what is there stays as it is. Bind the lower one of
+`luminus_desktop_v1` has version 2, and all others have version 1. Later versions add to it, and what is there stays as it is. Bind the lower one of
 the version that you know and the version that Luminus says.

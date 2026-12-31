@@ -10,6 +10,7 @@
 #include "base/hear.h"
 #include "base/server.h"
 #include "luminus-shell-protocol.h"
+#include "programs/frames.h"
 #include "programs/trust.h"
 #include "screen/screen.h"
 #include "window/adjust.h"
@@ -357,7 +358,25 @@ static void on_window_shown(struct wl_listener *listener, void *data) {
 	}
 }
 
-static const struct luminus_desktop_v1_interface desktop_impl = {.destroy = destroy};
+static uint32_t micro(float milliseconds) {
+	return (uint32_t)lroundf(milliseconds * 1000);
+}
+
+static void get_frames(struct wl_client *client, struct wl_resource *resource) {
+	struct screen *screen;
+	wl_list_for_each(screen, &parts.server->screens, link) {
+		const struct meter *meter = &screen->meter;
+		const struct meter_sum sum = meter_sum(meter, screen->output);
+		luminus_desktop_v1_send_frames(resource, screen->output->name, (uint32_t)meter->count, micro(sum.room),
+			micro(meter->last), micro(sum.mean), micro(sum.longest), sum.late, frames_why(parts.server, screen));
+	}
+	luminus_desktop_v1_send_frames_done(resource);
+}
+
+static const struct luminus_desktop_v1_interface desktop_impl = {
+	.destroy = destroy,
+	.get_frames = get_frames,
+};
 
 static void on_viewer_destroy(struct wl_resource *resource) {
 	struct viewer *viewer = wl_resource_get_user_data(resource);
@@ -394,7 +413,7 @@ void desktop_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.viewers);
 	wl_list_init(&parts.sights);
-	parts.global = wl_global_create(server->display, &luminus_desktop_v1_interface, 1, NULL, on_bind);
+	parts.global = wl_global_create(server->display, &luminus_desktop_v1_interface, 2, NULL, on_bind);
 	if (parts.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot tell the desktop of windows");
 	}

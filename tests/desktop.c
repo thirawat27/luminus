@@ -31,6 +31,9 @@ static struct {
 	const struct known *choice[8];
 	int x, y, choices;
 	char asked[20];
+	char measured[40], why[20]; // of the last screen
+	uint32_t drawn, room, longest;
+	int screens, answers;
 	bool told_choice; // the next one that can be chosen begins a new list
 } all;
 
@@ -89,8 +92,23 @@ static void on_choice_end(void *data, struct luminus_desktop_v1 *desktop) {
 static void on_ask(void *data, struct luminus_desktop_v1 *desktop, const char *action) {
 	snprintf(all.asked, sizeof(all.asked), "%s", action);
 }
+static void on_frames(void *data, struct luminus_desktop_v1 *desktop, const char *output, uint32_t drawn, uint32_t room,
+		uint32_t last, uint32_t mean, uint32_t longest, uint32_t late, const char *why) {
+	CHECK(last <= longest && mean <= longest && late <= drawn);
+	snprintf(all.measured, sizeof(all.measured), "%s", output);
+	snprintf(all.why, sizeof(all.why), "%s", why);
+	all.drawn = drawn;
+	all.room = room;
+	all.longest = longest;
+	all.screens++;
+}
+static void on_frames_done(void *data, struct luminus_desktop_v1 *desktop) {
+	all.answers++;
+}
 static const struct luminus_desktop_v1_listener desktop_listener = {
 	.ask = on_ask,
+	.frames = on_frames,
+	.frames_done = on_frames_done,
 	.window = on_window,
 	.menu = on_menu,
 	.can_choose = on_can_choose,
@@ -268,6 +286,15 @@ static void choosing(struct program *program, const struct known *red, const str
 	CHECK(has(red, LUMINUS_WINDOW_V1_STATE_ACTIVE));
 }
 
+// A desktop has no "luminus get", so it asks here how long pictures take.
+static void frames(struct program *program, struct luminus_desktop_v1 *desktop, const struct known *known) {
+	luminus_desktop_v1_get_frames(desktop);
+	program_settle(program);
+	CHECK(all.screens == 1 && all.answers == 1 && strcmp(all.measured, known->output) == 0);
+	CHECK(all.drawn > 0 && all.longest > 0 && all.room > 1000 && all.room < 100000);
+	CHECK(strcmp(all.why, "window") == 0);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]);
@@ -279,7 +306,7 @@ int main(int count, char *words[]) {
 
 	// It hears of those that are there, and of those that come.
 	struct luminus_desktop_v1 *desktop =
-		wl_registry_bind(program->registry, program->desktop_name, &luminus_desktop_v1_interface, 1);
+		wl_registry_bind(program->registry, program->desktop_name, &luminus_desktop_v1_interface, 2);
 	luminus_desktop_v1_add_listener(desktop, &desktop_listener, NULL);
 	program_settle(program);
 	CHECK(all.count == 1);
@@ -294,6 +321,7 @@ int main(int count, char *words[]) {
 	places(program, red, sheet);
 	menus(program, red, green, sheet);
 	choosing(program, red, green);
+	frames(program, desktop, red);
 
 	luminus_window_v1_close(red->window);
 	program_settle(program);
