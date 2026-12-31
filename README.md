@@ -14,9 +14,9 @@ gap              = 8
 Save the file, and it counts. If a line is wrong, Luminus says which one and what you may have meant, and all other
 lines still work.
 
-> [!WARNING]
-> Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse. All tests run
-> without a real screen. [Try it from a USB stick](docs/hardware.md) before you install it, and say how it went.
+> [!NOTE]
+> It works on a real computer from the USB stick, but so far only one has been tried. Yours may have another graphics
+> card, so [try it from a USB stick](docs/hardware.md) first, without installing anything, and say how it went.
 
 ## Install
 

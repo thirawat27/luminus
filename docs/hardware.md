@@ -4,8 +4,8 @@
 luminus-report | less      # on the stick: what a report needs
 ```
 
-Nobody has tried Luminus on real hardware yet. With this image you can be the first one, without installing anything:
-the computer starts from a USB stick, and what is on its disks stays as it is. Fifteen minutes are enough.
+One real computer has been tried so far, and it works there. With this image you can try yours, without installing
+anything: the computer starts from a USB stick, and what is on its disks stays as it is. Fifteen minutes are enough.
 
 ## What you need
 
@@ -66,7 +66,8 @@ sudo dd if=try-luminus-….iso of=/dev/rdisk9 bs=4m
 If macOS says afterwards that it cannot read the disk, choose "Eject". A Mac with a chip from Apple cannot start from
 it.
 
-Nobody has tried these three ways yet. The image has only started as a stick in a virtual machine.
+The image has started from a stick on one real computer, and in a virtual machine. Nobody has told yet about each of
+these three ways.
 
 ## Start from it
 
