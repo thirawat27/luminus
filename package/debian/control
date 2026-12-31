@@ -6,7 +6,8 @@ Installed-Size: @size@
 Depends: @libraries@, libpam-systemd, polkitd, xkb-data
 Recommends: adwaita-icon-theme | breeze-cursor-theme | dmz-cursor-theme, dbus-bin,
  foot | kitty | alacritty | ghostty | konsole | ptyxis | gnome-console | gnome-terminal | xfce4-terminal | xterm,
- fuzzel | wofi, grim, xdg-desktop-portal, xdg-desktop-portal-wlr, xwayland
+ fuzzel | wofi, grim, slurp, swaylock, wireplumber, wl-clipboard,
+ xdg-desktop-portal, xdg-desktop-portal-gtk, xdg-desktop-portal-wlr, xwayland
 Section: x11
 Priority: optional
 Homepage: https://github.com/thirawat27/luminus

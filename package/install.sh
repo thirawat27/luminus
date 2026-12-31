@@ -256,7 +256,9 @@ has_one_of() {
 
 # What the first start needs, and pacman does not install by itself.
 choose_programs() {
-    programs="grim xdg-desktop-portal xdg-desktop-portal-wlr xorg-xwayland"
+    programs="grim slurp wl-clipboard wireplumber xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr"
+    programs="$programs xorg-xwayland"
+    has_one_of swaylock hyprlock gtklock waylock || programs="swaylock $programs"
     has_one_of foot kitty alacritty ghostty wezterm konsole ptyxis kgx gnome-terminal xfce4-terminal xterm ||
         programs="foot $programs"
     has_one_of fuzzel wofi || programs="fuzzel $programs"

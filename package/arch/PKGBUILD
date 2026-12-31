@@ -14,7 +14,12 @@ optdepends=('adwaita-cursors: a pointer that looks the same everywhere'
     'foot: the terminal that opens when no other one is there'
     'fuzzel: the list of all programs'
     'grim: pictures of the screen'
+    'slurp: pictures of a part of the screen'
+    'swaylock: locks the screen'
+    'wireplumber: sharing the screen, and the keys for sound'
+    'wl-clipboard: pictures of the screen in the clipboard'
     'xdg-desktop-portal: sharing the screen'
+    'xdg-desktop-portal-gtk: what programs ask, such as for a file'
     'xdg-desktop-portal-wlr: sharing the screen'
     'xorg-xwayland: programs that only know X11')
 options=(!strip !debug)

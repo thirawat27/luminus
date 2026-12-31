@@ -70,12 +70,13 @@ The packages recommend what the first start needs, so it is there from the begin
 |---|---|
 | `foot` | The terminal of Super+Enter |
 | `fuzzel` | The list of all programs, when you tap Super |
-| `grim` | For the action `picture` |
-| `xdg-desktop-portal`, `xdg-desktop-portal-wlr` | For sharing the screen |
+| `grim`, `slurp`, `wl-clipboard` | [Pictures of the screen](share.md) |
+| `swaylock` | Super+L locks the screen |
+| `xdg-desktop-portal` with its parts `gtk` and `wlr`, `wireplumber` | For sharing the screen |
 | Xwayland | Programs that only know X11 |
 | A theme for the pointer | On Debian and Ubuntu, `adwaita-icon-theme` |
 
-Pictures and sharing [do not work yet](problems.md#what-does-not-work-yet). Debian and Ubuntu take no `foot` when you
+Debian and Ubuntu take no `foot` when you
 have another terminal that Luminus knows, and no `fuzzel` when you have `wofi`. On Arch the script looks for them.
 
 You can remove each of them again, and Luminus stays.
@@ -112,7 +113,8 @@ and the script refuses to do it.
 ```sh
 sudo pacman -Syu
 sudo pacman -U ./luminus-*.pkg.tar.zst
-sudo pacman -S --needed --asdeps foot fuzzel grim xdg-desktop-portal xdg-desktop-portal-wlr xorg-xwayland \
+sudo pacman -S --needed --asdeps foot fuzzel grim slurp swaylock wireplumber wl-clipboard \
+    xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-wlr xorg-xwayland \
     adwaita-cursors default-cursors ttf-dejavu
 ```
 
