@@ -48,10 +48,13 @@ jobs:
           version=$(sh package/version.sh)
           git archive --format=tar.gz --prefix="luminus-$version/" --output="made/luminus-$version.tar.gz" HEAD
           sh package/version.sh "$GITHUB_REF_NAME" > notes.md
+          cp package/install.sh made/
           cd made
+          # GitHub would make a dot of the ~ in the name for Fedora, and the sums would have another name.
+          for file in *~*; do [ ! -e "$file" ] || mv "$file" "$(echo "$file" | tr '~' .)"; done
           sha256sum -- * > SHA256SUMS
-          # Four packages, the source code and the sums.
-          [ "$(find . -type f | wc -l)" = 6 ]
+          # Four packages, the source code, install.sh and the sums.
+          [ "$(find . -type f | wc -l)" = 7 ]
           cat SHA256SUMS
       - name: Make the draft
         env:
