@@ -10,8 +10,8 @@ import sys
 import time
 import traceback
 
-from luminus import (HOME, Failed, LeftOut, Picture, ask, begin, check, close_all, do, end, get, read, seen, settings, there, wait,
-                     window, windows, write)
+from luminus import (HOME, Failed, LeftOut, Picture, ask, begin, check, close_all, do, end, get, read, seen, settings,
+                     there, wait, window, windows, write)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -155,7 +155,8 @@ def try_lock():
     wait("the screen is locked", lambda: running("swaylock"))
     time.sleep(1)
     write("rm -f ~/none; touch ~/none", "-k", "Return")
-    time.sleep(3)
+    wait("the password is wrong", lambda: "authenticate failed" in read(f"{HOME}/luminus.log"))
+    time.sleep(0.5)
     check(running("swaylock"), "a wrong password has unlocked it")
     check(not there(f"{HOME}/none"), "a program below has got the password")
     write("secret", "-k", "Return")
@@ -235,21 +236,29 @@ def try_night():
 def try_sharing():
     if not there("/dev/dri/renderD128") and there("/etc/debian_version"):
         raise LeftOut("xdg-desktop-portal-wlr 0.7 of Debian 13 shares nothing without a graphics card")
-    picture = f"{HOME}/shared"
-    asks = begin("python3", f"{HERE}/share.py", picture)
-    time.sleep(5)
-    write("-k", "Escape")
-    check(asks.wait(60) == 3 and not there(picture), "the screen was shared, and nobody wanted that")
+    folder = f"{HOME}/share"
+    os.makedirs(folder, exist_ok=True)
+    with open(f"{folder}/user.js", "w", encoding="utf-8") as file:
+        # Nobody clicks on the page, and the question of Firefox itself is not that of the desktop.
+        file.write('user_pref("media.getdisplaymedia.enabled", true);\n'
+                   'user_pref("media.navigator.permission.disabled", true);\n'
+                   'user_pref("dom.disable_open_during_load", false);\n'
+                   'user_pref("media.getusermedia.require_user_activation", false);\n'
+                   'user_pref("media.getdisplaymedia.require_user_activation", false);\n')
     parts = [begin("swaybg", "-c", "#804020")]
     wait("the wallpaper", lambda: Picture().dot(640, 600) == (0x80, 0x40, 0x20))
-    asks = begin("python3", f"{HERE}/share.py", picture)
-    time.sleep(5)
-    write("-k", "Return")
-    check(asks.wait(90) == 0, "the screen was not shared")
-    with open(picture, "rb") as file:
-        dots = file.read()
-    at = 3 * (600 * 1280 + 640)
-    check(len(dots) >= 3 * 1280 * 720 and dots[at:at + 3] == bytes((0x80, 0x40, 0x20)), "another picture was shared")
+    for key, said in (("Escape", "refused"), ("Return", "shared 1280x720 ")):
+        begin("firefox", "--no-remote", "--profile", folder, f"{HERE}/share.html")
+        one = window("firefox", 60)
+        do(f"use {one['id']}, size 600x400, place 0 0")
+        wait("the page asks", lambda: running("fuzzel"), 40)
+        time.sleep(1)
+        write("-k", key)
+        title = wait(f"the page is {said}", lambda: said in windows("firefox")[0]["title"] and windows("firefox")[0]["title"], 40)
+        close_all()
+        time.sleep(1)
+    colors = [int(word) for word in title.split()[2:5]]
+    check(all(abs(color - right) < 12 for color, right in zip(colors, (0x80, 0x40, 0x20))), f"it shares {colors}")
     end(*parts)
 
 
@@ -266,6 +275,9 @@ def try_off():
 def main():
     trials = {name[4:]: trial for name, trial in globals().items() if name.startswith("try_")}
     failed = []
+    # From now on there is a keyboard, as on every computer. Programs miss the first key of the very first one.
+    settings("")
+    write("-k", "Shift_L")
     for name in sys.argv[1:] or trials:
         start = time.monotonic()
         try:
