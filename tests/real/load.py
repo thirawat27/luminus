@@ -5,6 +5,7 @@ their size. Meanwhile it watches the memory, the open files and how fast Luminus
 only be a little more than after the first part.
 """
 
+import os
 import random
 import subprocess
 import sys
@@ -148,6 +149,19 @@ def own_memory(number):
     return sum(parts.values())
 
 
+def own_files(number):
+    """How many are open, and in the log of which kind."""
+    kinds = {}
+    for name in os.listdir(f"/proc/{number}/fd"):
+        try:
+            kind = "".join(sign for sign in os.readlink(f"/proc/{number}/fd/{name}") if not sign.isdigit())
+        except FileNotFoundError:
+            continue  # It was only there for a moment.
+        kinds[kind] = kinds.get(kind, 0) + 1
+    print("   " + ", ".join(f"{kind} {count}" for kind, count in sorted(kinds.items(), key=lambda one: -one[1])), flush=True)
+    return sum(kinds.values())
+
+
 def state(number):
     """The memory that is its own, and its open files, when no window is there and the screen is as in the beginning."""
     settings("")
@@ -159,8 +173,7 @@ def state(number):
                     "--transform", "normal"], check=True, timeout=20)
     time.sleep(2)
     own = own_memory(number)
-    files = len(subprocess.run(["ls", f"/proc/{number}/fd"], capture_output=True, text=True, check=True).stdout.split())
-    return own, files
+    return own, own_files(number)
 
 
 def main():
