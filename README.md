@@ -66,8 +66,6 @@ the tests of Luminus have tried. What stands there about labwc comes from its ma
 | A magnifier | Yes | Yes |
 | Screenshots | Not yet | Yes |
 
-If you use labwc now, [Coming from labwc](docs/labwc.md) has the names of everything here.
-
 ## Documents
 
 **To use it**
@@ -78,7 +76,6 @@ If you use labwc now, [Coming from labwc](docs/labwc.md) has the names of everyt
 - [Rules for windows](docs/rules.md)
 - [Screens and workspaces](docs/screens.md)
 - [Scripts](docs/scripts.md)
-- [Coming from labwc](docs/labwc.md)
 - [Problems, and what to do](docs/problems.md)
 
 After the installation `man luminus` and `man luminus.conf` have the short form.
