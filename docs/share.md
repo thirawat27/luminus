@@ -35,6 +35,11 @@ This needs `xdg-desktop-portal`, `xdg-desktop-portal-wlr`, `pipewire` with `wire
 sharing = no
 ```
 
+> [!IMPORTANT]
+> The question holds programs in a sandbox. Any other one of yours can also ask `xdg-desktop-portal-wlr` itself, which
+> then gives it a picture of the whole screen and does not ask you. If you do not want that either, write
+> `sharing = no`.
+
 With `xdg-desktop-portal-wlr` 0.8 or newer the list also has the windows. Then only that window is seen, wherever it is.
 Ubuntu 26.04, Fedora 45 and Arch have it. Debian 13 has an older one, with screens only.
 

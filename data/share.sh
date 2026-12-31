@@ -2,6 +2,8 @@
 # Luminus runs this as a trusted program. It starts the part of the desktop portal that shows a screen to programs which
 # ask for it, such as a browser, once the person has chosen which one. Without a config of its own that part would show
 # the first screen when nothing is installed to choose with, so it gets one that asks first.
+# The pictures of the screen that it keeps in /tmp are for nobody else at this computer.
+umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 own=${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-wlr/config
 [ -e "$own" ] || own=$here/share.conf

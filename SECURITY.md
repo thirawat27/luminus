@@ -29,6 +29,8 @@ If one of these is not so, it is a problem with security.
 ## What it does not promise
 
 - Programs for X11 can hear and see each other. That is how X11 works.
+- The question of what to share only holds programs in a sandbox. Any other one can ask `xdg-desktop-portal-wlr` itself,
+  which gives it a picture of the screen without a question. With `sharing = no` it cannot.
 - A program that can write to your files can also write to the settings of Luminus, and name itself there. Only a
   sandbox stops such a program.
 - Every program that is not in a sandbox can read the clipboard, move windows with the protocols for bars, and change
