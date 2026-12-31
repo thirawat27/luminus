@@ -6,7 +6,7 @@ choose **Report a vulnerability**. Only the people who look after Luminus see it
 Say what somebody could do with it, how to see it, and which version you have. Leave out what is private, such as
 passwords or whole logs.
 
-Until the first release only the newest code is looked after.
+Only the newest release is looked after, and the newest code.
 
 ## What Luminus promises
 

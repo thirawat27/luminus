@@ -4,9 +4,8 @@
 curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh
 ```
 
-**This works only once there is a release, and there is none yet.** Until then you have to [build it](building.md). The
-script was tried in containers of the four distributions, with files of our own in the place of a release, and never yet
-with a release on GitHub or on a real computer.
+The script is tried in containers of the four distributions with every change. Nobody has told yet how it went on a real
+computer. For another system you have to [build it](building.md).
 
 Without `curl`, as on a new Debian, the same with `wget`:
 
@@ -177,8 +176,8 @@ One that you have built yourself goes away [in another way](building.md#install)
 
 ## When it does not work
 
-- **`curl: (22) The requested URL returned error: 404`**: there is no release, or only one to try. See the beginning of
-  this page.
+- **`curl: (22) The requested URL returned error: 404`**: the newest release is only one to try. Name it with
+  `--version`, as [above](#what-it-takes).
 - **"There is no package for ..."**: [build it](building.md).
 - **`sudo` does not let you do this**: on a Debian with a password for root nobody else has `sudo`. Type `su -`, and use
   the same line there.

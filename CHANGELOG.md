@@ -6,7 +6,7 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
-## 1.0.0 (not released yet)
+## 1.0.0
 
 The first one.
 

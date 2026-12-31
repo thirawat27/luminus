@@ -15,8 +15,8 @@ Save the file, and it counts. If a line is wrong, Luminus says which one and wha
 lines still work.
 
 > [!WARNING]
-> 1.0.0 is **not released yet**, and there are no packages. The tests run without a real screen.
-> Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse.
+> Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse. All tests run
+> without a real screen. [Try it from a USB stick](docs/hardware.md) before you install it, and say how it went.
 
 ## Install
 
@@ -25,8 +25,6 @@ On Debian 13, Ubuntu 26.04, Fedora 45 and Arch, with a processor of the kind x86
 ```sh
 curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh
 ```
-
-**It works only once there is a release**, and there is none yet. For now you have to [build it](docs/building.md).
 
 It takes the right package, checks its SHA256 sum, and installs it together with a terminal and a launcher. Then choose
 "Luminus" at the login screen, or type `luminus` in a console. The same line brings Luminus up to date later. This one

@@ -13,7 +13,7 @@ system up to date, as everything there has to fit together. The second one build
 does not have, or not in the version that is needed. They go to `/usr/lib/luminus`, where nothing else on your computer
 uses them.
 
-Once there is a release you do not have to build anything: [installing](install.md) is one line.
+You do not have to build anything to use it: [installing](install.md) is one line.
 
 ## What it needs
 

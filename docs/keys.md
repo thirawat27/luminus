@@ -284,7 +284,8 @@ menu Office > Tables  = run libreoffice --calc
 | Escape, or a click beside the menu | Closes it |
 
 Luminus draws these menus itself, with the colors and the `font` of the titles. With `menus = launcher` the program that
-`launcher` uses shows them as a list, such as `fuzzel`. A desktop shows menus of its own instead. A line of the menu cannot use `run trusted`, unless [you trust all programs](share.md).
+`launcher` uses shows them as a list, such as `fuzzel`. A desktop shows menus of its own instead. A line of the menu
+cannot use `run trusted`, unless [you trust all programs](share.md).
 
 ## The usual keys
 

@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/image.yml', 'package/image.sh', 'package/image/**']
+    paths: ['.github/workflows/image.yml', 'package/image.sh', 'package/image/**',
+      'package/needs/debian-image*']
 
 permissions:
   contents: read

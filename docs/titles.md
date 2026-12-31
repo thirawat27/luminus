@@ -57,5 +57,5 @@ It has three pieces beside each other:
 
 ## If you do not want this
 
-Without such a program Luminus draws titles itself, with the names of the windows. Their size, colors and letters are in the
-[settings](settings.md#windows-and-titles).
+Without such a program Luminus draws titles itself, with the names of the windows. Their size, colors and letters are in
+the [settings](settings.md#windows-and-titles).
