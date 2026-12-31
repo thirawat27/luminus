@@ -62,6 +62,7 @@ static struct {
 	struct wl_listener up;
 	struct wl_listener cancel;
 	struct wl_listener frame;
+	struct wl_listener lock_change;
 } parts;
 
 static struct finger *finger_of(int32_t id) {
@@ -340,6 +341,17 @@ static void on_frame(struct wl_listener *listener, void *data) {
 	wlr_seat_pointer_notify_frame(parts.server->seat);
 }
 
+// The screens were locked. What was there before hears nothing more, and what comes next does not get the rest.
+static void on_lock_change(struct wl_listener *listener, void *data) {
+	struct finger *finger;
+	wl_list_for_each(finger, &parts.fingers, link) {
+		if (finger->role == ROLE_TOUCH) {
+			take_from_program(finger);
+			finger->role = ROLE_NONE;
+		}
+	}
+}
+
 void touch_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.fingers);
@@ -349,6 +361,7 @@ void touch_start(struct server *server) {
 	hear(&server->cursor->events.touch_up, &parts.up, on_up);
 	hear(&server->cursor->events.touch_cancel, &parts.cancel, on_cancel);
 	hear(&server->cursor->events.touch_frame, &parts.frame, on_frame);
+	hear(&server->events.lock_change, &parts.lock_change, on_lock_change);
 }
 
 void touch_finish(struct server *server) {
@@ -362,4 +375,5 @@ void touch_finish(struct server *server) {
 	wl_list_remove(&parts.up.link);
 	wl_list_remove(&parts.cancel.link);
 	wl_list_remove(&parts.frame.link);
+	wl_list_remove(&parts.lock_change.link);
 }

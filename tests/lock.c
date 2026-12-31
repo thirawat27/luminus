@@ -168,6 +168,26 @@ static void nothing_moves(struct program *program) {
 	CHECK(shot_find(&shot, RED, after) && memcmp(before, after, sizeof(before)) == 0);
 }
 
+// A finger that is already there does nothing more.
+static void finger_stays(struct program *program) {
+	struct fingers *fingers = fingers_start(program, true);
+	finger_down(program, fingers, 1, 640, 360);
+	CHECK(fingers->downs == 1);
+	const int x = fingers->x, y = fingers->y;
+	struct locker locker = lock(program);
+	CHECK(locker.locked);
+	finger_move(program, fingers, 1, 700, 400);
+	CHECK(fingers->cancels == 1 && fingers->x == x && fingers->y == y);
+	finger_up(program, fingers, 1);
+	CHECK(fingers->ups == 0);
+	unlock(&locker);
+	program_settle(program);
+	finger_down(program, fingers, 1, 640, 360);
+	finger_up(program, fingers, 1);
+	CHECK(fingers->downs == 2 && fingers->ups == 1);
+	wl_touch_destroy(fingers->touch);
+}
+
 static void nothing_gets_through(struct program *program, struct sheet *red) {
 	struct locker locker = lock(program);
 	CHECK(locker.locked && !locker.finished);
@@ -281,6 +301,7 @@ int main(int count, char *words[]) {
 	struct ext_foreign_toplevel_handle_v1 *name = program->last_name;
 	nothing_gets_through(program, red);
 	nothing_moves(program);
+	finger_stays(program);
 	pictures_stop(program, red, name);
 	it_breaks(program, red);
 	screens_come_and_go(program, red);
