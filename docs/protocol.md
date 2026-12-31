@@ -69,7 +69,8 @@ key super+tab = ask overview
 ```
 
 If a program has bound `luminus_desktop_v1`, it also gets the actions that Luminus would do with a line for the shell,
-such as `launcher`, `terminal`, `picture` and `volume up`.
+such as `launcher`, `terminal`, `picture` and `volume up`. `menu` comes as an `ask` when there is no window for it, for
+example with `mouse desktop right = menu`: it means the menu of the desktop.
 
 ## What the desktop can ask for
 

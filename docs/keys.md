@@ -66,10 +66,32 @@ touch left            = workspace previous
 - A mouse has `left`, `middle`, `right`, `back`, `forward`, `scroll-up`, `scroll-down`, `scroll-left` and
   `scroll-right`. Programs need most of them, so only `back` and `forward` can stand without a key.
 - `move` and `resize` follow a button as long as it is held on a window.
+- `double-left`, `double-middle` and `double-right` are two clicks within `double click` milliseconds. The first of them
+  still does what one click does.
 - A swipe and a pinch have three or four fingers. Programs get those that mean nothing here. A swipe to the next
   workspace moves along with the fingers.
 - A corner counts when the pointer rests in it for `corner delay`, and not while a window is fullscreen.
 - `none` gives one of the usual ones back to the programs, such as `swipe 3 left = none`.
+
+With `title`, `border` or `desktop` before it a line only counts there, and needs no key, because no program waits for the
+mouse in these places:
+
+```conf
+mouse title scroll-up    = roll
+mouse title scroll-down  = unroll
+mouse title middle       = lower
+mouse title double-left  = maximize across
+mouse border middle      = on-top
+mouse desktop right      = menu
+mouse desktop scroll-up  = workspace previous
+```
+
+- They mean the window below the pointer, also when another one is used.
+- `title` is only a title that Luminus or your desktop draws, beside its buttons and tabs. The wheel also counts on these.
+- `desktop` is where there is no window, no bar and no other program. A program that draws the picture behind the windows
+  gets the mouse itself.
+- What stands here goes before what the title does by itself, and `none` takes that away, such as
+  `mouse title double-left = none`.
 
 ## On or off
 
@@ -241,7 +263,7 @@ They are there without being written down. This table is written by the program 
 | `windows here previous` | The same backwards |
 | `close` | Close the window |
 | `kill` | End the program of the window at once. What is not saved is lost |
-| `menu` | Show the menu of the window |
+| `menu` | Show the menu of the window, or that of the desktop without one |
 | `move` | Move the window with the arrows, or the mouse. Enter keeps it, Escape takes it back |
 | `resize` | Change the size of the window with the arrows, or the mouse |
 | `show-desktop` | Put all windows away, or bring them back |

@@ -30,6 +30,7 @@ static struct {
 	const struct known *menu, *chosen;
 	const struct known *choice[8];
 	int x, y, choices;
+	char asked[20];
 	bool told_choice; // the next one that can be chosen begins a new list
 } all;
 
@@ -85,7 +86,11 @@ static void on_choice_end(void *data, struct luminus_desktop_v1 *desktop) {
 	all.chosen = NULL;
 	all.choices = 0;
 }
+static void on_ask(void *data, struct luminus_desktop_v1 *desktop, const char *action) {
+	snprintf(all.asked, sizeof(all.asked), "%s", action);
+}
 static const struct luminus_desktop_v1_listener desktop_listener = {
+	.ask = on_ask,
 	.window = on_window,
 	.menu = on_menu,
 	.can_choose = on_can_choose,
@@ -226,6 +231,12 @@ static void menus(struct program *program, const struct known *red, const struct
 	xdg_toplevel_show_window_menu(sheet->toplevel, program->seat, program->serial, 7, 9);
 	program_settle(program);
 	CHECK(all.menu == NULL);
+	// Without a window it is the menu of the desktop.
+	CHECK(all.asked[0] == '\0');
+	keys_press(program, SUPER, KEY_4, 0);
+	keys_alt(program, KEY_SPACE);
+	CHECK(all.menu == NULL && strcmp(all.asked, "menu") == 0);
+	keys_press(program, SUPER, KEY_1, 0);
 }
 
 static void choosing(struct program *program, const struct known *red, const struct known *green) {

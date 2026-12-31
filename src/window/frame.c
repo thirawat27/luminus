@@ -1,6 +1,5 @@
 #include "window/frame.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
@@ -17,9 +16,6 @@
 #include "window/window.h"
 #include "window/windows.h"
 
-enum {
-	DOUBLE_CLICK_ROOM = 4, // between both clicks
-};
 
 struct frame {
 	struct window *window;
@@ -50,8 +46,6 @@ struct spot {
 static struct {
 	struct spot pointed;
 	struct spot held; // of a button
-	struct spot clicked; // the last title that was clicked, and when
-	uint32_t clicked_at;
 } hand;
 
 struct rounding {
@@ -76,7 +70,7 @@ static void round_buffer(struct wlr_scene_buffer *buffer, int x, int y, void *da
 }
 
 static void forget(struct frame *frame) {
-	struct spot *all[] = {&hand.pointed, &hand.held, &hand.clicked};
+	struct spot *all[] = {&hand.pointed, &hand.held};
 	for (size_t at = 0; at < sizeof(all) / sizeof(all[0]); at++) {
 		if (all[at]->frame == frame) {
 			*all[at] = (struct spot){0};
@@ -165,8 +159,9 @@ static int corner_of(struct wlr_box box, int line) {
 static uint32_t edges_at(const struct window *window, double x, double y) {
 	const struct margins margins = window_margins(window);
 	const struct wlr_box box = window_outside(window, window->box);
-	if (margins.top == 0 || window->maximized || window_is_rolled(window) || wlr_box_contains_point(&(struct wlr_box){box.x + margins.left, box.y + margins.left,
-			box.width - 2 * margins.left, box.height - 2 * margins.left}, x, y)) {
+	const struct wlr_box inside = {box.x + margins.left, box.y + margins.left, box.width - 2 * margins.left,
+		box.height - 2 * margins.left};
+	if (margins.top == 0 || window->maximized || window_is_rolled(window) || wlr_box_contains_point(&inside, x, y)) {
 		return 0;
 	}
 	const int corner = corner_of(box, margins.left);
@@ -221,10 +216,8 @@ const char *frame_point(struct window *window, double x, double y) {
 	return hand.pointed.edges != 0 ? wlr_xcursor_get_resize_name(hand.pointed.edges) : "default";
 }
 
-struct grip frame_press(uint32_t time) {
-	const struct spot spot = hand.pointed, last = hand.clicked;
-	const uint32_t since = time - hand.clicked_at, limit = (uint32_t)settings()->double_click;
-	hand.clicked = (struct spot){0};
+struct grip frame_press(bool twice) {
+	const struct spot spot = hand.pointed;
 	if (spot.frame == NULL) {
 		return (struct grip){0};
 	}
@@ -240,18 +233,24 @@ struct grip frame_press(uint32_t time) {
 	if (spot.tab != 0) {
 		return (struct grip){.kind = GRIP_TAB, .window = tabs_window(window, spot.tab - 1)};
 	}
-	bool same_place = fabs(spot.x - last.x) <= DOUBLE_CLICK_ROOM && fabs(spot.y - last.y) <= DOUBLE_CLICK_ROOM;
-	if (last.frame == spot.frame && same_place && since < limit && window_is_rolled(window)) {
+	if (twice && window_is_rolled(window)) {
 		desk_roll(window, false);
 		return (struct grip){0};
 	}
-	if (last.frame == spot.frame && same_place && since < limit) {
+	if (twice) {
 		windows_maximize(window, !window->maximized);
 		return (struct grip){0};
 	}
-	hand.clicked = spot;
-	hand.clicked_at = time;
 	return (struct grip){.kind = GRIP_MOVE};
+}
+
+enum frame_part frame_part_at(const struct window *window, double x, double y) {
+	const struct title *title = window->frame != NULL ? window->frame->title : NULL;
+	if (title == NULL || !is_on_title(window, y) || edges_at(window, x, y) != 0) {
+		return FRAME_BORDER;
+	}
+	return title_button_at(title, x - window->box.x) != TITLE_NONE ? FRAME_BUTTON :
+		title_tab_at(title, x - window->box.x) != 0 ? FRAME_TAB : FRAME_TITLE;
 }
 
 struct window *frame_tab_at(const struct window *window, double x, double y) {

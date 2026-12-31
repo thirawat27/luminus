@@ -34,6 +34,8 @@ void deed_menu(struct server *server, uint32_t value) {
 	struct window *window = window_meant(server);
 	if (window != NULL) {
 		desktop_ask_menu(window, window->box.x, window->box.y);
+	} else {
+		desktop_ask("menu"); // its own one
 	}
 }
 

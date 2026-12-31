@@ -10,6 +10,7 @@
 #include "input/below.h"
 #include "input/grab.h"
 #include "programs/layer.h"
+#include "settings/settings.h"
 #include "settings/trigger.h"
 #include "window/adjust.h"
 #include "window/choice.h"
@@ -21,9 +22,17 @@ enum {
 	TURN = 120, // that a wheel says for each of its steps
 	FINGERS = 30, // points that two fingers move for the same
 	STEPS = 10, // at once at most, whatever a device says
+	ROOM = 4, // points between both clicks of a double one
 };
 
 static double scrolled[2]; // the part of a step that is left, for each direction
+
+struct click {
+	uint32_t button, time;
+	const struct window *window; // only to compare it
+	enum trigger_place place;
+	double x, y;
+};
 
 void press_use(struct server *server, const struct below *below) {
 	struct window *window = below_window(below);
@@ -39,7 +48,7 @@ void press_use(struct server *server, const struct below *below) {
 	}
 }
 
-static void press_frame(struct window *window, uint32_t button, uint32_t time) {
+static void press_frame(struct window *window, uint32_t button, bool twice) {
 	const double x = window->server->cursor->x, y = window->server->cursor->y;
 	struct window *tab = frame_tab_at(window, x, y);
 	if (button == BTN_MIDDLE && tab != NULL) {
@@ -48,7 +57,7 @@ static void press_frame(struct window *window, uint32_t button, uint32_t time) {
 	if (button == BTN_RIGHT) {
 		frame_ask_menu(window, x, y);
 	}
-	struct grip grip = button == BTN_LEFT ? frame_press(time) : (struct grip){0};
+	struct grip grip = button == BTN_LEFT ? frame_press(twice) : (struct grip){0};
 	if (grip.kind == GRIP_MOVE) {
 		grab_move(window);
 	} else if (grip.kind == GRIP_RESIZE) {
@@ -92,26 +101,79 @@ static bool is_free(const struct server *server) {
 		(server->active == NULL || !server->active->takes_keys);
 }
 
+// Buttons and tabs do what they are for, and only a wheel does the same there as on the title.
+static enum trigger_place place_of(const struct server *server, const struct below *below, bool by_wheel) {
+	const struct window *window = below_window(below);
+	if (below->surface != NULL || (window == NULL && below->owner != NULL)) {
+		return PLACE_ANY;
+	}
+	if (window == NULL) {
+		return PLACE_DESKTOP;
+	}
+	switch (frame_part_at(window, server->cursor->x, server->cursor->y)) {
+	case FRAME_BORDER:
+		return PLACE_BORDER;
+	case FRAME_TITLE:
+		return PLACE_TITLE;
+	default:
+		return by_wheel ? PLACE_TITLE : PLACE_ANY;
+	}
+}
+
+// Whether this is the second one of two. A third one begins anew.
+static bool is_twice(struct click now) {
+	static struct click last;
+	const bool twice = last.button == now.button && last.window == now.window && last.place == now.place &&
+		now.time - last.time < (uint32_t)settings()->double_click && fabs(last.x - now.x) <= ROOM &&
+		fabs(last.y - now.y) <= ROOM;
+	last = twice ? (struct click){0} : now;
+	return twice;
+}
+
+static int twice_of(int which) {
+	return which == MOUSE_LEFT ? MOUSE_TWICE_LEFT : which == MOUSE_MIDDLE ? MOUSE_TWICE_MIDDLE :
+		which == MOUSE_RIGHT ? MOUSE_TWICE_RIGHT : -1;
+}
+
+// What is said about this place goes first.
+static bool hold(struct server *server, struct trigger trigger, struct window *window) {
+	if (trigger.place != PLACE_ANY && trigger_hold(server, trigger, window)) {
+		return true;
+	}
+	trigger.place = PLACE_ANY;
+	return trigger_hold(server, trigger, window);
+}
+
 bool press(struct server *server, uint32_t button, uint32_t time) {
-	const struct below below = below_at(server, server->cursor->x, server->cursor->y);
+	const double x = server->cursor->x, y = server->cursor->y;
+	const struct below below = below_at(server, x, y);
 	struct window *window = below_window(&below);
+	const enum trigger_place place = place_of(server, &below, false);
 	press_use(server, &below);
-	const struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server)};
-	if (is_free(server) && trigger_hold(server, trigger, window)) {
+	struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server), .place = place};
+	struct trigger second = trigger;
+	second.which = twice_of(trigger.which);
+	const bool twice = is_twice((struct click){button, time, window, place, x, y});
+	if (is_free(server) && ((twice && hold(server, second, window)) || hold(server, trigger, window))) {
 		return true;
 	}
 	if (window == NULL || below.surface != NULL) {
 		return false;
 	}
-	press_frame(window, button, time);
+	press_frame(window, button, twice);
 	return true;
 }
 
 bool press_scroll(struct server *server, const struct wlr_pointer_axis_event *event) {
 	const bool across = event->orientation == WL_POINTER_AXIS_HORIZONTAL_SCROLL;
 	const double steps = event->delta_discrete != 0 ? (double)event->delta_discrete / TURN : event->delta / FINGERS;
-	const struct trigger trigger = {TRIGGER_MOUSE, .modifiers = held_keys(server),
+	const struct below below = below_at(server, server->cursor->x, server->cursor->y);
+	struct trigger trigger = {TRIGGER_MOUSE, .modifiers = held_keys(server), .place = place_of(server, &below, true),
 		.which = across ? (steps < 0 ? MOUSE_TO_LEFT : MOUSE_TO_RIGHT) : (steps < 0 ? MOUSE_UP : MOUSE_DOWN)};
+	if (trigger.place != PLACE_ANY && !trigger_is_set(trigger)) {
+		trigger.place = PLACE_ANY;
+	}
+	struct window *window = trigger.place != PLACE_ANY ? below_window(&below) : NULL;
 	double *left = &scrolled[across ? 1 : 0];
 	if (steps == 0 || !is_free(server) || !trigger_is_set(trigger)) {
 		*left = 0;
@@ -120,7 +182,7 @@ bool press_scroll(struct server *server, const struct wlr_pointer_axis_event *ev
 	// The other way it begins anew.
 	*left = fmax(-STEPS, fmin(STEPS, (*left < 0) == (steps < 0) ? *left + steps : steps));
 	for (; fabs(*left) >= 1; *left -= copysign(1, *left)) {
-		trigger_do(server, trigger);
+		trigger_do_with(server, trigger, window);
 	}
 	return true;
 }

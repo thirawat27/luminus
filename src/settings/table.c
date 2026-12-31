@@ -104,7 +104,7 @@ const struct action table[] = {
 	{"windows here previous", .does = choice_step, .value = CHOICE_HERE | CHOICE_BACK, .help = "The same backwards"},
 	{"close", .does = deed_close, .value = 0, .help = "Close the window"},
 	{"kill", .does = deed_kill, .help = "End the program of the window at once. What is not saved is lost"},
-	{"menu", .does = deed_menu, .value = 0, .help = "Show the menu of the window"},
+	{"menu", .does = deed_menu, .value = 0, .help = "Show the menu of the window, or that of the desktop without one"},
 	{"move", .does = deed_adjust, .value = ADJUST_PLACE, .holds = grab_move,
 		.help = "Move the window with the arrows, or the mouse. Enter keeps it, Escape takes it back"},
 	{"resize", .does = deed_adjust, .value = ADJUST_SIZE, .holds = grab_resize_nearest,
