@@ -169,6 +169,20 @@ static void same_thing_twice(void) {
 	hand_press(odd.program, false);
 }
 
+// Nobody holds a button down, and later something is dragged already. The memory checkers count what stays.
+static void refused_drags(void) {
+	for (int times = 0; times < 1000; times++) {
+		wl_data_device_start_drag(odd.device, NULL, odd.red->surface, NULL, 0);
+	}
+	program_settle(odd.program);
+	drag_with_hand(NULL);
+	for (int times = 0; times < 1000; times++) {
+		wl_data_device_start_drag(odd.device, NULL, odd.red->surface, NULL, odd.program->serial);
+	}
+	program_settle(odd.program);
+	hand_press(odd.program, false);
+}
+
 static const struct {
 	const char *name;
 	void (*does)(void);
@@ -177,6 +191,7 @@ static const struct {
 	{"lost finger", lost_finger},
 	{"finger left behind", finger_left_behind},
 	{"same thing twice", same_thing_twice},
+	{"refused drags", refused_drags},
 };
 
 int main(int count, char *words[]) {
