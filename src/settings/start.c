@@ -17,11 +17,12 @@
 enum when {
 	WHEN_START,
 	WHEN_START_TRUSTED,
+	WHEN_X11,
 	WHEN_END,
 	WHEN_COUNT,
 };
 
-static const char *const names[WHEN_COUNT] = {"start", "start trusted", "end"};
+static const char *const names[WHEN_COUNT] = {"start", "start trusted", "start x11", "end"};
 
 enum {
 	MOST = 64, // programs of all lines
@@ -93,6 +94,14 @@ bool starts_add(const char *what, const char *line, char wrong[]) {
 void starts_suggest(struct near *near) {
 	for (int at = 0; at < WHEN_COUNT; at++) {
 		near_try(near, names[at]);
+	}
+}
+
+void starts_with_x11(void) {
+	for (int at = 0; at < count; at++) {
+		if (all[at].when == WHEN_X11) {
+			run(all[at].line);
+		}
 	}
 }
 

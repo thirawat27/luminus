@@ -28,6 +28,12 @@ enum tearing {
 	TEARING_FULLSCREEN, // for a window that fills its screen and asks for it
 };
 
+enum x11 {
+	X11_NEEDED, // Xwayland runs as long as there is a program that needs it
+	X11_ALWAYS,
+	X11_NO,
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
 	bool notices; // of lines that are wrong, on the screen
@@ -47,6 +53,7 @@ struct settings {
 	int raise; // milliseconds until a window that has the keyboard by the pointer alone comes to the front, or 0
 
 	enum tearing tearing;
+	enum x11 x11;
 
 	// Keyboards
 	bool usual_keys; // those of the lists in shortcut.c and trigger.c

@@ -263,7 +263,8 @@ struct program *program_start_with(const char *manager, const char *config) {
 	close(ends[0]);
 	socket[got] = '\0';
 	char *display = strchr(socket, '\n');
-	CHECK(display != NULL && display != socket && display[1] == ':' && socket[got - 1] == '\n');
+	const char begins = getenv("TEST_WITHOUT_X11") != NULL ? '\n' : ':'; // An empty line says that there is none.
+	CHECK(display != NULL && display != socket && display[1] == begins && socket[got - 1] == '\n');
 	*display++ = '\0';
 	socket[got - 1] = '\0';
 	setenv("DISPLAY", display, 1);

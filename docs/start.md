@@ -79,6 +79,13 @@ start = swaybg -i ~/Pictures/wallpaper.jpg
 start = mako
 ```
 
+Programs that only know X11 come through Xwayland. It starts with the first of them, and ends some time after the last
+one. With `x11 = always` it stays, so that the first one comes sooner. `start x11` has what these programs need each time:
+
+```conf
+start x11 = xrdb ~/.Xresources
+```
+
 After a login, D-Bus and systemd hear of Luminus as well. What they start comes to its screens, and services that belong
 to `graphical-session.target` begin and end with it. Do not start such a service here a second time. The setting
 `session` changes this, for example for a Luminus without a screen of its own that you look at from somewhere else.

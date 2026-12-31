@@ -308,6 +308,8 @@ void config_print_example(FILE *file) {
 		"#start = waybar\n"
 		"# The same for one that may see the screen, type for you and hear every key, such as an input method\n"
 		"#start trusted = fcitx5\n"
+		"# And one that is run each time when Xwayland has started, for programs that only know X11\n"
+		"#start x11 = xrdb ~/.Xresources\n"
 		"# A command that is done before Luminus ends. It waits for it, but not for more than 3 seconds\n"
 		"#end = playerctl pause\n"
 		"\n"

@@ -90,6 +90,36 @@ static void ask_state(xcb_window_t window, uint32_t action, const char *one, con
 	xcb_flush(x);
 }
 
+static bool has_state(xcb_window_t window, const char *name) {
+	xcb_get_property_reply_t *reply = xcb_get_property_reply(x,
+		xcb_get_property(x, 0, window, atom("_NET_WM_STATE"), XCB_ATOM_ATOM, 0, 32), NULL);
+	CHECK(reply != NULL);
+	const xcb_atom_t *all = xcb_get_property_value(reply), wanted = atom(name);
+	bool has = false;
+	for (unsigned at = 0; at < reply->value_len; at++) {
+		has = has || all[at] == wanted;
+	}
+	free(reply);
+	return has;
+}
+
+static void act(const char *manager, const char *what) {
+	char line[256];
+	snprintf(line, sizeof(line), "%s do %s", manager, what);
+	CHECK(system(line) == 0);
+}
+
+// Whether one of the windows is like that.
+static bool is_so(const char *manager, const char *what) {
+	char line[256], said[4096];
+	snprintf(line, sizeof(line), "%s get windows", manager);
+	FILE *pipe = popen(line, "r");
+	CHECK(pipe != NULL);
+	said[fread(said, 1, sizeof(said) - 1, pipe)] = '\0';
+	CHECK(pclose(pipe) == 0);
+	return strstr(said, what) != NULL;
+}
+
 static bool was_asked_to_close(void) {
 	xcb_generic_event_t *event;
 	bool asked = false;
@@ -142,6 +172,26 @@ int main(int count, char *words[]) {
 	ask_state(red, 0, "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ");
 	UNTIL(is_seen(program, RED, 440, 210, 500, 320));
 	UNTIL(knows_place(red, 440, 210));
+
+	// It wants to be in front of the others, and hears when a person has done that or taken it back.
+	ask_state(red, 1, "_NET_WM_STATE_ABOVE", NULL);
+	UNTIL(is_so(words[1], "\"on-top\":true") && has_state(red, "_NET_WM_STATE_ABOVE"));
+	ask_state(red, 1, "_NET_WM_STATE_BELOW", NULL);
+	UNTIL(is_so(words[1], "\"on-bottom\":true") && is_so(words[1], "\"on-top\":false"));
+	UNTIL(has_state(red, "_NET_WM_STATE_BELOW") && !has_state(red, "_NET_WM_STATE_ABOVE"));
+	act(words[1], "on-top on");
+	UNTIL(has_state(red, "_NET_WM_STATE_ABOVE") && !has_state(red, "_NET_WM_STATE_BELOW"));
+	act(words[1], "on-top off");
+	UNTIL(!has_state(red, "_NET_WM_STATE_ABOVE"));
+	ask_state(red, 1, "_NET_WM_STATE_STICKY", NULL);
+	UNTIL(is_so(words[1], "\"everywhere\":true"));
+	// Not once nobody listens to it any more.
+	act(words[1], "everywhere off, wishes off");
+	ask_state(red, 1, "_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY");
+	ask_state(red, 1, "_NET_WM_STATE_BELOW", NULL);
+	UNTIL(!has_state(red, "_NET_WM_STATE_ABOVE") && !has_state(red, "_NET_WM_STATE_BELOW"));
+	CHECK(is_so(words[1], "\"on-top\":false,\"on-bottom\":false,\"everywhere\":false"));
+	act(words[1], "wishes on");
 
 	// The keyboard goes from a Wayland window to this one and back.
 	struct sheet *blue = window_open(program, 200, 100, BLUE, "blue");

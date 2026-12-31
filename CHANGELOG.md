@@ -30,7 +30,7 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Light for the night.
 - A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
-- Programs for X11, through Xwayland.
+- Programs for X11, through Xwayland, which can also stay (`x11`), and commands that run with it (`start x11`).
 - One line that installs it on Debian, Ubuntu, Fedora and Arch, brings it up to date, and takes it away again. A
   terminal and a launcher come along.
 
@@ -48,6 +48,7 @@ These have changed since the first code. Nothing that was there has gone:
   window gets its dialog instead while that has to be answered first (modal). A window that rings calls.
 - With the new setting `middle paste = no`, no program sees `zwp_primary_selection_device_manager_v1`.
 - With a file of settings, `ext-workspace-v1` tells the names of workspaces that have one there, and not their numbers.
+- Windows for X11 can ask to be in front of the others, behind them, or on all workspaces, and hear when they are.
 - Where the graphics card can do it, `wp_linux_drm_syncobj_manager_v1` is new for all programs, `wp_drm_lease_device_v1`
   for all outside a sandbox, and `zwlr_export_dmabuf_manager_v1` for trusted ones. Glasses for games are no screen now.
 - `-Dsession=false` also leaves out the files for the desktop portal.

@@ -12,6 +12,9 @@
 #include "draw/scene.h"
 #include "input/cursor.h"
 #include "input/grab.h"
+#include "programs/x11tell.h"
+#include "settings/settings.h"
+#include "settings/start.h"
 #include "window/attention.h"
 #include "window/desk.h"
 #include "window/frame.h"
@@ -41,6 +44,10 @@ struct x11_window {
 	struct wl_listener request_minimize;
 	struct wl_listener request_activate;
 	struct wl_listener request_attention;
+	struct wl_listener request_above;
+	struct wl_listener request_below;
+	struct wl_listener request_sticky;
+	struct wl_listener change;
 	struct wl_listener set_hints;
 	struct wl_listener request_close;
 	struct wl_listener set_geometry;
@@ -171,6 +178,9 @@ static void show(struct x11_window *own) {
 	window->box.height = surface->surface->current.height;
 	window->maximized = surface->maximized_horz && surface->maximized_vert;
 	window->fullscreen = surface->fullscreen;
+	window->on_top = surface->above && !surface->below;
+	window->on_bottom = surface->below;
+	window->everywhere = surface->sticky;
 	windows_set_framed(window, surface->decorations == WLR_XWAYLAND_SURFACE_DECORATIONS_ALL);
 	find_parent(own);
 	windows_show(window);
@@ -299,6 +309,36 @@ static void on_request_activate(struct wl_listener *listener, void *data) {
 	}
 }
 
+// Whatever became of what the program wants, or a person has done, it knows how its window is now.
+static void on_change(struct wl_listener *listener, void *data) {
+	struct x11_window *own = wl_container_of(listener, own, change);
+	x11_tell(own->surface, &own->window);
+}
+
+static void on_request_above(struct wl_listener *listener, void *data) {
+	struct x11_window *own = wl_container_of(listener, own, request_above);
+	if (!own->window.deaf) {
+		desk_keep_on_top(&own->window, own->surface->above);
+	}
+	x11_tell(own->surface, &own->window);
+}
+
+static void on_request_below(struct wl_listener *listener, void *data) {
+	struct x11_window *own = wl_container_of(listener, own, request_below);
+	if (!own->window.deaf) {
+		desk_keep_on_bottom(&own->window, own->surface->below);
+	}
+	x11_tell(own->surface, &own->window);
+}
+
+static void on_request_sticky(struct wl_listener *listener, void *data) {
+	struct x11_window *own = wl_container_of(listener, own, request_sticky);
+	if (!own->window.deaf && own->window.parent == NULL) {
+		desk_keep_everywhere(&own->window, own->surface->sticky);
+	}
+	x11_tell(own->surface, &own->window);
+}
+
 // There are two ways to call: an older one, and that of today.
 static void on_request_attention(struct wl_listener *listener, void *data) {
 	struct x11_window *own = wl_container_of(listener, own, request_attention);
@@ -359,8 +399,8 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	struct wl_listener *all[] = {&own->associate, &own->dissociate, &own->destroy, &own->placed,
 		&own->request_configure, &own->request_move, &own->request_resize, &own->request_maximize,
 		&own->request_fullscreen, &own->request_minimize, &own->request_activate, &own->request_attention,
-		&own->set_hints, &own->request_close,
-		&own->set_geometry, &own->set_override_redirect, &own->set_decorations, &own->set_parent, &own->set_title,
+		&own->request_above, &own->request_below, &own->request_sticky, &own->change,
+		&own->set_hints, &own->request_close, &own->set_geometry, &own->set_override_redirect, &own->set_decorations, &own->set_parent, &own->set_title,
 		&own->set_class};
 	for (size_t i = 0; i < sizeof(all) / sizeof(all[0]); i++) {
 		wl_list_remove(&all[i]->link);
@@ -394,6 +434,10 @@ static void on_new_surface(struct wl_listener *listener, void *data) {
 	listen(&surface->events.request_minimize, &own->request_minimize, on_request_minimize);
 	listen(&surface->events.request_activate, &own->request_activate, on_request_activate);
 	listen(&surface->events.request_demands_attention, &own->request_attention, on_request_attention);
+	listen(&surface->events.request_above, &own->request_above, on_request_above);
+	listen(&surface->events.request_below, &own->request_below, on_request_below);
+	listen(&surface->events.request_sticky, &own->request_sticky, on_request_sticky);
+	listen(&own->window.events.change, &own->change, on_change);
 	listen(&surface->events.set_hints, &own->set_hints, on_set_hints);
 	listen(&surface->events.request_close, &own->request_close, on_request_close);
 	listen(&surface->events.set_geometry, &own->set_geometry, on_set_geometry);
@@ -410,11 +454,16 @@ static void on_ready(struct wl_listener *listener, void *data) {
 		wlr_xwayland_set_cursor(parts.xwayland, wlr_xcursor_image_get_buffer(image), (int32_t)image->hotspot_x,
 			(int32_t)image->hotspot_y);
 	}
+	starts_with_x11();
 }
 
 void x11_start(struct server *server) {
 	parts.server = server;
-	parts.xwayland = wlr_xwayland_create(server->display, server->compositor, true);
+	if (settings()->x11 == X11_NO) {
+		return;
+	}
+	const bool waits = settings()->x11 == X11_NEEDED; // until the first program comes, and ends after the last one
+	parts.xwayland = wlr_xwayland_create(server->display, server->compositor, waits);
 	if (parts.xwayland == NULL) {
 		wlr_log(WLR_ERROR, "Programs for X11 cannot be shown");
 		return;

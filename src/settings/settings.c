@@ -52,6 +52,9 @@ static const struct row {
 	{"tearing", TYPE_WORD, offsetof(struct settings, tearing), "no", 0, 0, {"no", "fullscreen"},
 		"Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little "
 			"sooner then, and can be torn in two"},
+	{"x11", TYPE_WORD, offsetof(struct settings, x11), "needed", 0, 0, {"needed", "always", "no"},
+		"Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when "
+			"Luminus starts"},
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox"},

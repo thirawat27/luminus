@@ -15,6 +15,8 @@ void starts_suggest(struct near *near);
 
 // Programs may come now.
 void starts_begin(void);
+// Xwayland has started, and may do so again.
+void starts_with_x11(void);
 
 // Luminus ends once the commands of the lines "end" are done, or after a few seconds. Asked again, it ends at once.
 void starts_end(struct server *server);
