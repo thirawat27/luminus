@@ -46,25 +46,17 @@ luminus get windows                # tells what there is, as JSON
 luminus watch                      # a line of JSON whenever something changes
 ```
 
-## Beside labwc
+## What is in it
 
-labwc is a good window manager that wants to stay small. Luminus wants to have more in it. In this table is only what
-the tests of Luminus have tried. What stands there about labwc comes from its manual, read on 31 December 2026.
+- One file of settings, with a line for each thing. It counts when it is saved, and a wrong line stops nothing else.
+- Four ways in which windows arrange themselves, for each workspace, and halves and quarters for those that do not.
+- Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
+- The same 118 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
+- Workspaces for each screen, and a screen for others to look at, whose picture can be held.
+- Blur, shadows, round corners and a magnifier. Without a graphics card it goes on without blur and shadows.
+- Locking, switching the screens off, and programs for X11.
 
-| | Luminus | labwc |
-|---|---|---|
-| Settings | One file, a line for each thing | XML, with more files for the menu, the start and the variables |
-| After a change | Counts when the file is saved | Counts after `labwc --reconfigure` |
-| From a script | Every action, the state as JSON, and what changes | Reading the settings again, and ending it |
-| Tabs of windows of any program | Yes | No |
-| Windows that arrange themselves | Four ways, for each workspace | No. Windows snap to edges and regions |
-| Swipes, pinches, corners and edges that do something | Yes, for every action | No |
-| A screen for others to look at, whose picture can be held | Yes | No |
-| A check of the settings before they count | `luminus check`, with the line and what it may have been | No option for it |
-| Text and icons on titles | No, or another program draws them | Yes, with themes |
-| A menu of the window and of the desktop | No, or another program shows them | Yes |
-| A magnifier | Yes | Yes |
-| Screenshots | Not yet | Yes |
+Titles have buttons and no text, and there are no menus, unless [another program](docs/titles.md) draws them.
 
 ## Documents
 

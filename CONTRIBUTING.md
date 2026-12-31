@@ -29,8 +29,7 @@ It also helps to tell that something works on your graphics card, touchpad or sc
 - All text is in simple English.
 - No warnings. The build stops at them.
 - No new library without talking about it.
-- **Never copy code from labwc.** It has the GPL-2.0, which does not go together with the license here. Its manual may
-  be read to learn what it does.
+- **Never copy code whose license does not fit** the Apache License 2.0, such as code with the GPL.
 
 [The code](docs/code.md) shows where things are.
 
