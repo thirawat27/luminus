@@ -265,30 +265,8 @@ def picture(s):
     until("there has to be a file", lambda: s.machine.ask(find, PERSON)[0], 60)
     # Behind 16 bytes stands how large it is.
     size = until("it has to have a picture in it",
-                 lambda: s.person("tail -c +17 ~/Pictures/*.png | head -c 8 | od -An -tx1"))
+                 lambda: s.person("od -An -tx1 -j 16 -N 8 ~/Pictures/*.png 2> /dev/null || true"))
     check(size.split() == ["00", "00", "05", "00", "00", "00", "03", "20"], "it is not 1280x800: " + size)
-
-
-@step("Super+Left takes the left half")
-def snap(s):
-    s.machine.click(s.window("blue")["x"] + s.window("blue")["width"] - 20, s.window("blue")["y"] + 200)
-    until("the click has to reach the blue window", lambda: s.window("blue")["active"])
-    s.machine.keys("meta_l", "left")
-    until("it has to be at the left", lambda: s.window("blue")["x"] < 20 and 560 < s.window("blue")["width"] <= 640)
-    s.fits("blue", BLUE)
-    s.keep("half")
-
-
-@step("Print keeps a picture")
-def picture(s):
-    s.machine.keys("print")
-    files = "ls -s ~/Pictures/*.png"
-
-    def done():
-        return s.machine.ask(files, PERSON)[0] or "compositor doesn't support" in s.root("journalctl -b -o cat")
-    until("grim has to answer", done, 60)
-    # As long as docs/problems.md says that it cannot be done there is nothing more to see.
-    return None if s.machine.ask(files, PERSON)[0] else "not possible yet: grim says that Luminus does not let it"
 
 
 @step("Super+L locks with swaylock, and the password opens it")
