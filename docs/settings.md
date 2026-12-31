@@ -82,6 +82,9 @@ This table is written by the program itself.
 | `border grip` | 0 to 50 | `8` | How far outside of a window with a title its border can still be held to resize it |
 | `border corner` | 0 to 200 | `20` | How far from a corner of a window both of its edges are held at once |
 | `double click` | 50 to 2000 | `400` | How many milliseconds may lie between both clicks on a title |
+| `zoom step` | 105 to 400 | `125` | How much larger all is after each "zoom in", in percent |
+| `zoom lens` | 0 to 4000 | `0` | How wide a lens around the pointer is, in points, and all beside it stays as it is. 0 makes the whole screen larger |
+| `zoom smooth` | yes or no | `yes` | Whether what is larger gets soft edges, and not dots with sharp ones |
 | `shadows` | yes or no | `yes` | Whether windows have shadows |
 | `shadow size` | 0 to 100 | `28` | How far the shadow of the window that is used reaches. That of the others is smaller |
 | `shadow color` | a color | `#1e1c3c` | The color of the shadows |

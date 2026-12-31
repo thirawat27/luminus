@@ -153,6 +153,9 @@ struct settings {
 	int pull_off; // points that a window which fills something is pulled until it comes along
 	int border_grip, border_corner; // points
 	int double_click; // milliseconds
+	int zoom_step; // percent
+	int zoom_lens; // how wide it is, or 0 for the whole screen
+	bool zoom_smooth;
 	bool shadows;
 	int shadow_size; // points that it reaches beyond the window that is used
 	unsigned shadow_color;

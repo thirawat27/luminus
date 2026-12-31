@@ -75,6 +75,22 @@ screen DP-3     = off
 A program that speaks `wlr-output-management`, such as `wlr-randr` or `kanshi`, can change all of this as well. What it
 changed stays until you change the line for that screen.
 
+## See it larger
+
+`zoom in` and `zoom out` make a screen larger around the pointer, step by step, and `zoom` goes there and back. No key
+has them at first:
+
+```conf
+key super+equal = zoom in
+key super+minus = zoom out
+zoom step       = 150
+zoom lens       = 600
+```
+
+With `zoom lens` only a part around the pointer is larger, as below a glass that you move over a page, and all beside it
+stays as it is. The number says how wide it is. `zoom smooth = no` shows the dots as they are. Pictures of the screen and
+those that you share have the larger one too.
+
 ## Games
 
 A game that fills the screen can show a picture as soon as it is ready, in the middle of the one before. That is a little
