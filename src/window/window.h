@@ -75,6 +75,7 @@ struct window {
 	struct wlr_box box; // where it is, without its frame and shadow
 	struct wlr_box wanted; // where it will be once it has answered
 	struct wlr_box before; // where it was before it filled something, or took a part of the screen
+	int off_x, off_y; // from there to where it is seen, while it glides: see glide.h
 	uint32_t waiting; // the number of the answer, or 0
 	uint32_t edges; // enum wlr_edges that move while it is resized
 

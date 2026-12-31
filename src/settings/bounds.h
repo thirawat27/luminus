@@ -24,10 +24,10 @@ void bounds_shrink(struct server *server, const char *text);
 bool bounds_can_go(const char *text);
 void bounds_go(struct server *server, const char *text);
 
-// "left", "up-right" and so on: this half or quarter of the screen.
+// "left", "up-right" and so on: this half or quarter of the screen. Or "region" and its name.
 bool bounds_can_fill(const char *text);
 void bounds_fill(struct server *server, const char *text);
-// The enum wlr_edges of such a word, or 0.
+// The enum wlr_edges of such a word, the number of a region, or 0.
 uint32_t bounds_part(const char *text);
 // Not larger than its screen, and not beyond it.
 void bounds_fit(struct server *server, uint32_t value);

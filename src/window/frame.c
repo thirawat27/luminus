@@ -1,6 +1,5 @@
 #include "window/frame.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
@@ -17,16 +16,6 @@
 #include "window/window.h"
 #include "window/windows.h"
 
-enum {
-	SHADOW_ACTIVE = 28,
-	SHADOW_OTHER = 18,
-	GRIP = 8, // this far outside a window it can still be held to resize it
-	CORNER = 20, // this far from a corner both edges are held
-	DOUBLE_CLICK = 400, // milliseconds
-	DOUBLE_CLICK_ROOM = 4, // between both clicks
-};
-static const float shadow_active[4] = {0x1e / 255.0f, 0x1c / 255.0f, 0x3c / 255.0f, 0x60 / 255.0f};
-static const float shadow_other[4] = {0x1e / 255.0f, 0x1c / 255.0f, 0x3c / 255.0f, 0x40 / 255.0f};
 
 struct frame {
 	struct window *window;
@@ -57,8 +46,6 @@ struct spot {
 static struct {
 	struct spot pointed;
 	struct spot held; // of a button
-	struct spot clicked; // the last title that was clicked, and when
-	uint32_t clicked_at;
 } hand;
 
 struct rounding {
@@ -83,7 +70,7 @@ static void round_buffer(struct wlr_scene_buffer *buffer, int x, int y, void *da
 }
 
 static void forget(struct frame *frame) {
-	struct spot *all[] = {&hand.pointed, &hand.held, &hand.clicked};
+	struct spot *all[] = {&hand.pointed, &hand.held};
 	for (size_t at = 0; at < sizeof(all) / sizeof(all[0]); at++) {
 		if (all[at]->frame == frame) {
 			*all[at] = (struct spot){0};
@@ -101,6 +88,19 @@ static void update_title(struct frame *frame, bool wanted, int above, int below)
 	}
 	if (frame->title != NULL) {
 		title_update(frame->title, above, below);
+	}
+}
+
+static void update_shadow(struct frame *frame, struct wlr_box box, int radius, bool loose) {
+	const struct settings *now = settings();
+	const bool active = frame->window->active;
+	const int reach = active ? now->shadow_size : (now->shadow_size * 9 + 7) / 14;
+	const unsigned color = now->shadow_color;
+	const float parts[4] = {(float)(color >> 16 & 0xff) / 255.0f, (float)(color >> 8 & 0xff) / 255.0f,
+		(float)(color & 0xff) / 255.0f, (active ? 0x60 : 0x40) / 255.0f};
+	wlr_scene_node_set_enabled(frame->shadow, loose && now->shadows && reach > 0);
+	if (reach > 0) {
+		effects_shadow_place(frame->shadow, box, radius, reach, parts);
 	}
 }
 
@@ -129,19 +129,19 @@ static void update(struct frame *frame) {
 	update_title(frame, keeps_title, radius, rolled ? radius : 0);
 
 	if (frame->shadow != NULL) {
-		wlr_scene_node_set_enabled(frame->shadow, loose && settings()->shadows);
-		effects_shadow_place(frame->shadow, all, whole, window->active ? SHADOW_ACTIVE : SHADOW_OTHER,
-			window->active ? shadow_active : shadow_other);
+		update_shadow(frame, all, whole, loose);
 	}
 	if (frame->line != NULL) {
-		wlr_scene_node_set_enabled(frame->line, titled && loose);
-		if (titled && loose) {
-			effects_line_place(frame->line, all, whole, titles_line());
+		const bool lined = titled && loose && margins.left > 0;
+		wlr_scene_node_set_enabled(frame->line, lined);
+		if (lined) {
+			effects_line_place(frame->line, all, whole, margins.left, titles_line(window->active));
 		}
 	}
 	wlr_scene_node_set_enabled(&frame->grip->node, titled && loose);
-	wlr_scene_node_set_position(&frame->grip->node, all.x - GRIP, all.y - GRIP);
-	wlr_scene_rect_set_size(frame->grip, all.width + 2 * GRIP, all.height + 2 * GRIP);
+	const int grip = settings()->border_grip;
+	wlr_scene_node_set_position(&frame->grip->node, all.x - grip, all.y - grip);
+	wlr_scene_rect_set_size(frame->grip, all.width + 2 * grip, all.height + 2 * grip);
 }
 
 // The pointer
@@ -150,22 +150,30 @@ static bool is_on_title(const struct window *window, double y) {
 	return y >= window->box.y - window->server->title_height && y < window->box.y;
 }
 
+// At least as far as the line is wide, and never more than half of a small window.
+static int corner_of(struct wlr_box box, int line) {
+	const int half = (box.width < box.height ? box.width : box.height) / 2, wanted = settings()->border_corner;
+	return wanted < line ? line : wanted > half ? half : wanted;
+}
+
 static uint32_t edges_at(const struct window *window, double x, double y) {
 	const struct margins margins = window_margins(window);
 	const struct wlr_box box = window_outside(window, window->box);
-	if (margins.left == 0 || window_is_rolled(window) || wlr_box_contains_point(&(struct wlr_box){box.x + margins.left, box.y + margins.left,
-			box.width - 2 * margins.left, box.height - 2 * margins.left}, x, y)) {
+	const struct wlr_box inside = {box.x + margins.left, box.y + margins.left, box.width - 2 * margins.left,
+		box.height - 2 * margins.left};
+	if (margins.top == 0 || window->maximized || window_is_rolled(window) || wlr_box_contains_point(&inside, x, y)) {
 		return 0;
 	}
+	const int corner = corner_of(box, margins.left);
 	uint32_t edges = 0;
-	if (x < box.x + CORNER) {
+	if (x < box.x + corner) {
 		edges |= WLR_EDGE_LEFT;
-	} else if (x >= box.x + box.width - CORNER) {
+	} else if (x >= box.x + box.width - corner) {
 		edges |= WLR_EDGE_RIGHT;
 	}
-	if (y < box.y + CORNER) {
+	if (y < box.y + corner) {
 		edges |= WLR_EDGE_TOP;
-	} else if (y >= box.y + box.height - CORNER) {
+	} else if (y >= box.y + box.height - corner) {
 		edges |= WLR_EDGE_BOTTOM;
 	}
 	// Some windows have only one size.
@@ -208,10 +216,8 @@ const char *frame_point(struct window *window, double x, double y) {
 	return hand.pointed.edges != 0 ? wlr_xcursor_get_resize_name(hand.pointed.edges) : "default";
 }
 
-struct grip frame_press(uint32_t time) {
-	const struct spot spot = hand.pointed, last = hand.clicked;
-	uint32_t since = time - hand.clicked_at;
-	hand.clicked = (struct spot){0};
+struct grip frame_press(bool twice) {
+	const struct spot spot = hand.pointed;
 	if (spot.frame == NULL) {
 		return (struct grip){0};
 	}
@@ -227,18 +233,24 @@ struct grip frame_press(uint32_t time) {
 	if (spot.tab != 0) {
 		return (struct grip){.kind = GRIP_TAB, .window = tabs_window(window, spot.tab - 1)};
 	}
-	bool same_place = fabs(spot.x - last.x) <= DOUBLE_CLICK_ROOM && fabs(spot.y - last.y) <= DOUBLE_CLICK_ROOM;
-	if (last.frame == spot.frame && same_place && since < DOUBLE_CLICK && window_is_rolled(window)) {
+	if (twice && window_is_rolled(window)) {
 		desk_roll(window, false);
 		return (struct grip){0};
 	}
-	if (last.frame == spot.frame && same_place && since < DOUBLE_CLICK) {
+	if (twice) {
 		windows_maximize(window, !window->maximized);
 		return (struct grip){0};
 	}
-	hand.clicked = spot;
-	hand.clicked_at = time;
 	return (struct grip){.kind = GRIP_MOVE};
+}
+
+enum frame_part frame_part_at(const struct window *window, double x, double y) {
+	const struct title *title = window->frame != NULL ? window->frame->title : NULL;
+	if (title == NULL || !is_on_title(window, y) || edges_at(window, x, y) != 0) {
+		return FRAME_BORDER;
+	}
+	return title_button_at(title, x - window->box.x) != TITLE_NONE ? FRAME_BUTTON :
+		title_tab_at(title, x - window->box.x) != 0 ? FRAME_TAB : FRAME_TITLE;
 }
 
 struct window *frame_tab_at(const struct window *window, double x, double y) {
@@ -272,11 +284,26 @@ void frame_release(void) {
 		return;
 	}
 	struct window *window = held.frame->window;
-	if (held.button == TITLE_HIDE) {
+	switch (held.button) {
+	case TITLE_HIDE:
 		desk_minimize(window, true);
-	} else if (held.button == TITLE_FILL) {
+		break;
+	case TITLE_FILL:
 		windows_maximize(window, !window->maximized);
-	} else {
+		break;
+	case TITLE_MENU:
+		menu_window(window, hand.pointed.x, window->box.y);
+		break;
+	case TITLE_ROLL:
+		desk_roll(window, !window->rolled);
+		break;
+	case TITLE_EVERYWHERE:
+		desk_keep_everywhere(window, !window_root(window)->everywhere);
+		break;
+	case TITLE_ON_TOP:
+		desk_keep_on_top(window, !window->on_top);
+		break;
+	default:
 		window->kind->close(window);
 	}
 }

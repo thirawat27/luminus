@@ -29,9 +29,10 @@ void effects_blur(struct wlr_scene_tree *tree, struct wlr_box box, struct corner
 void effects_round(struct wlr_scene_buffer *buffer, struct corners corners);
 void effects_round_rect(struct wlr_scene_rect *rect, struct corners corners);
 
-// A line of one point along the inside of a box.
+// A line along the inside of a box, at least one point wide.
 struct wlr_scene_node *effects_line(struct wlr_scene_tree *tree);
-void effects_line_place(struct wlr_scene_node *line, struct wlr_box box, int radius, const float color[4]);
+void effects_line_place(struct wlr_scene_node *line, struct wlr_box box, int radius, int width,
+	const float color[4]);
 
 // The shadow of a box, which reaches this far beyond it. There is none inside of the box, so that glass stays clear.
 struct wlr_scene_node *effects_shadow(struct wlr_scene_tree *tree);

@@ -10,51 +10,102 @@ enum {
 	BETWEEN = 2,
 	HOLD = 36, // beside the tabs there is always a place to hold the whole window
 	TAB = 160, // none is wider, and with more of them each one gets less
-	RIGHT = 3 * (BUTTON + BETWEEN) + PADDING,
 };
 
 static const uint32_t CLOSE = 0xe5484d, CALLS = 0x8576ea;
 
+static bool same_end(const struct title_end *one, const struct title_end *other) {
+	bool same = one->count == other->count;
+	for (int at = 0; same && at < one->count; at++) {
+		same = one->buttons[at] == other->buttons[at];
+	}
+	return same;
+}
+
 bool plain_same(const struct plain_look *one, const struct plain_look *other) {
 	return one->width == other->width && one->height == other->height && one->scale == other->scale &&
-		one->signs == other->signs && one->active == other->active && one->filled == other->filled &&
+		one->signs == other->signs && one->dim == other->dim && one->lit == other->lit &&
+		same_end(&one->ends[0], &other->ends[0]) && same_end(&one->ends[1], &other->ends[1]) &&
 		one->calls == other->calls && one->tabs == other->tabs && one->own == other->own &&
 		one->calling == other->calling && one->button == other->button && one->tab == other->tab &&
 		one->down == other->down;
 }
 
-static void draw_sign(struct canvas *canvas, int button, double x, double y, bool filled, struct paint paint) {
-	const double thick = 1.75, half = 5.25; // from the middle to the end of a sign
-	if (button == 0) {
-		canvas_line(canvas, x - half + thick / 2, y, x + half - thick / 2, y, thick, paint);
-	} else if (button == 1 && filled) {
-		// One window before another: it goes back to its own size.
-		const double size = 2 * half - 2, left = x - 1.25 - size / 2, top = y - half + 0.75, right = x + half - 0.75;
-		canvas_round(canvas, left, y + 1.25 - size / 2, size, size, 2, thick, paint);
-		canvas_line(canvas, left + 3.5, top, right, top, thick - 0.25, paint);
-		canvas_line(canvas, right, top, right, y + 1.25 + size / 2 - 3.5, thick - 0.25, paint);
-	} else if (button == 1) {
-		canvas_round(canvas, x - half, y - half, 2 * half, 2 * half, 2, thick, paint);
-	} else {
-		const double far = half - thick / 2;
-		canvas_line(canvas, x - far, y - far, x + far, y + far, thick, paint);
-		canvas_line(canvas, x + far, y - far, x - far, y + far, thick, paint);
+static const double THICK = 1.75, HALF = 5.25; // from the middle to the end of a sign
+
+// Two lines that meet above the middle, or with -1 below it.
+static void draw_roof(struct canvas *canvas, double x, double y, double way, struct paint paint) {
+	const double far = HALF - THICK / 2, high = far / 2 * way;
+	canvas_line(canvas, x - far, y + high, x, y - high, THICK, paint);
+	canvas_line(canvas, x, y - high, x + far, y + high, THICK, paint);
+}
+
+static void draw_fill(struct canvas *canvas, double x, double y, bool lit, struct paint paint) {
+	if (!lit) {
+		canvas_round(canvas, x - HALF, y - HALF, 2 * HALF, 2 * HALF, 2, THICK, paint);
+		return;
+	}
+	// One window before another: it goes back to its own size.
+	const double size = 2 * HALF - 2, left = x - 1.25 - size / 2, top = y - HALF + 0.75, right = x + HALF - 0.75;
+	canvas_round(canvas, left, y + 1.25 - size / 2, size, size, 2, THICK, paint);
+	canvas_line(canvas, left + 3.5, top, right, top, THICK - 0.25, paint);
+	canvas_line(canvas, right, top, right, y + 1.25 + size / 2 - 3.5, THICK - 0.25, paint);
+}
+
+static void draw_sign(struct canvas *canvas, enum title_button button, double x, double y, bool lit, struct paint paint) {
+	const double far = HALF - THICK / 2;
+	switch (button) {
+	case TITLE_HIDE:
+		canvas_line(canvas, x - far, y, x + far, y, THICK, paint);
+		break;
+	case TITLE_FILL:
+		draw_fill(canvas, x, y, lit, paint);
+		break;
+	case TITLE_MENU:
+		for (int line = -1; line <= 1; line++) {
+			canvas_line(canvas, x - far, y + 4 * line, x + far, y + 4 * line, THICK, paint);
+		}
+		break;
+	case TITLE_ROLL:
+		draw_roof(canvas, x, y, lit ? -1 : 1, paint);
+		break;
+	case TITLE_EVERYWHERE:
+		canvas_round(canvas, x - HALF, y - HALF, 2 * HALF, 2 * HALF, HALF, THICK, paint);
+		if (lit) {
+			canvas_round(canvas, x - 2, y - 2, 4, 4, 2, 0, paint);
+		}
+		break;
+	case TITLE_ON_TOP:
+		// It goes up to a line, which is a whole bar while it is on.
+		canvas_line(canvas, x - far, y - far, x + far, y - far, lit ? 2 * THICK : THICK, paint);
+		draw_roof(canvas, x, y + far / 2, 1, paint);
+		break;
+	default:
+		canvas_line(canvas, x - far, y - far, x + far, y + far, THICK, paint);
+		canvas_line(canvas, x + far, y - far, x - far, y + far, THICK, paint);
 	}
 }
 
-static void draw_buttons(struct canvas *canvas, const struct plain_look *look, struct plain_picture *picture) {
-	const int high = look->height - 10, begin = picture->left + picture->name;
-	const struct paint sign = {look->signs, look->active || look->calls ? 1 : 0.65};
-	for (int button = 0; button < 3; button++) {
-		const int x = begin + button * (BUTTON + BETWEEN);
-		// The gaps belong to them, and so does the end of the window.
-		picture->buttons[button] = (struct strip_place){x, button == 2 ? RIGHT - 2 * (BUTTON + BETWEEN) : BUTTON + BETWEEN};
-		const bool pointed = look->button == button + 1, closes = pointed && button == 2;
+// The gaps belong to them, and so does the end of the window.
+static struct strip_place place_of(int x, bool first, bool last) {
+	const int from = first ? x - PADDING : x;
+	return (struct strip_place){from, x + BUTTON + BETWEEN + (last ? PADDING : 0) - from};
+}
+
+static void draw_buttons(struct canvas *canvas, const struct plain_look *look, bool right, struct plain_picture *picture) {
+	const int high = look->height - 10, begin = right ? picture->left + picture->name : PADDING;
+	const struct paint sign = {look->signs, look->dim ? 0.65 : 1};
+	const struct title_end *end = &look->ends[right ? 1 : 0];
+	for (int at = 0; at < end->count; at++) {
+		const enum title_button button = end->buttons[at];
+		const int x = begin + at * (BUTTON + BETWEEN);
+		picture->buttons[button] = place_of(x, !right && at == 0, right && at == end->count - 1);
+		const bool pointed = look->button == (int)button, closes = pointed && button == TITLE_CLOSE;
 		if (pointed) {
 			const double strength = closes ? (look->down ? 0.8 : 1) : (look->down ? 0.2 : 0.12);
 			canvas_round(canvas, x, 5, BUTTON, high, 8, 0, (struct paint){closes ? CLOSE : look->signs, strength});
 		}
-		draw_sign(canvas, button, x + BUTTON / 2.0, look->height / 2.0, look->filled,
+		draw_sign(canvas, button, x + BUTTON / 2.0, look->height / 2.0, (look->lit >> button & 1) != 0,
 			closes ? (struct paint){0xffffff, 1} : sign);
 	}
 }
@@ -75,9 +126,11 @@ static void draw_tabs(struct canvas *canvas, const struct plain_look *look, cons
 }
 
 struct plain_picture plain_draw(const struct plain_look *look) {
-	struct plain_picture picture = {.left = PADDING, .right = RIGHT};
+	const int ends[2] = {look->ends[0].count * (BUTTON + BETWEEN), look->ends[1].count * (BUTTON + BETWEEN)};
+	const int mark = PADDING + ends[0]; // where something can be seen of a window that calls
+	struct plain_picture picture = {.left = mark, .right = ends[1] > 0 ? ends[1] + PADDING : 0};
 	if (look->tabs > 0) {
-		const int room = look->width - PADDING - HOLD - RIGHT, each = room / look->tabs;
+		const int room = look->width - picture.left - HOLD - picture.right, each = room / look->tabs;
 		picture.tab = each > TAB ? TAB : each > 0 ? each : 0;
 		picture.name = picture.tab * look->tabs;
 	} else if (look->calls) {
@@ -88,10 +141,11 @@ struct plain_picture plain_draw(const struct plain_look *look) {
 		return picture;
 	}
 	if (look->tabs == 0 && look->calls) {
-		canvas_round(canvas, PADDING, look->height / 2.0 - 4, 8, 8, 4, 0, (struct paint){CALLS, 1});
+		canvas_round(canvas, mark, look->height / 2.0 - 4, 8, 8, 4, 0, (struct paint){CALLS, 1});
 	}
 	draw_tabs(canvas, look, &picture);
-	draw_buttons(canvas, look, &picture);
+	draw_buttons(canvas, look, false, &picture);
+	draw_buttons(canvas, look, true, &picture);
 	picture.buffer = canvas_finish(canvas);
 	return picture;
 }

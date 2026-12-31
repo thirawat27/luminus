@@ -82,6 +82,9 @@ static bool is_in(const struct strip_place *place, double x) {
 }
 
 int strip_button_at(const struct strip *strip, int width, double x) {
+	if (strip->widths[LEFT] + strip->widths[RIGHT] > width && x < width - strip->widths[RIGHT]) {
+		return 0; // There was no room for the left end.
+	}
 	if (x >= width - strip->widths[RIGHT]) {
 		x += total(strip) - width;
 	} else if (x >= strip->widths[LEFT]) {

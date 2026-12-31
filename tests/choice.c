@@ -1,5 +1,9 @@
 // Alt+Tab, which chooses a window as long as Alt is held: choice <luminus>
+#define _GNU_SOURCE
 #include <linux/input-event-codes.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "program.h"
 #include "virtual-keyboard-unstable-v1-client.h"
@@ -27,6 +31,65 @@ static struct sheet *open_window(struct program *program, uint32_t color, const 
 	xdg_toplevel_set_app_id(sheet->toplevel, name);
 	program_settle(program);
 	return sheet;
+}
+
+static uint32_t dot(struct program *program, int x, int y) {
+	struct shot shot = shot_screen(program);
+	const uint32_t found = shot_dot(&shot, x, y);
+	munmap(shot.dots, (size_t)shot.width * (size_t)shot.height * 4);
+	return found;
+}
+
+// The one that is chosen comes to the front with a line around it, and goes back when nobody wants it.
+static void outline(const char *manager, bool wanted) {
+	enum { RED = 0xffff0000, GREEN = 0xff00ff00, VIOLET = 0xff8576ea };
+	char path[] = "/tmp/luminus-choice-XXXXXX";
+	const int file = mkstemp(path);
+	const char *text = wanted ? "titles = no\n" : "titles = no\nchoice outline = no\n";
+	CHECK(file >= 0 && write(file, text, strlen(text)) == (ssize_t)strlen(text) && close(file) == 0);
+	struct program *program = program_start_with(manager, path);
+	const uint32_t ground = dot(program, 5, 5);
+	struct sheet *red = window_open(program, 300, 200, RED, "red"); // at 490,260
+	struct sheet *green = window_open(program, 400, 300, GREEN, "green"); // at 440,210
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 488, 360) == GREEN);
+	hold(program, ALT);
+	press(program, KEY_TAB);
+	CHECK(dot(program, 640, 360) == (wanted ? RED : GREEN) && dot(program, 488, 360) == (wanted ? VIOLET : GREEN));
+	CHECK(dot(program, 484, 360) == GREEN && green->active && !red->active);
+	press(program, KEY_TAB);
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 438, 360) == (wanted ? VIOLET : ground));
+	press(program, KEY_TAB);
+	press(program, KEY_ESC);
+	hold(program, 0);
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 488, 360) == GREEN && dot(program, 438, 360) == ground);
+
+	// One that closes meanwhile takes its line along.
+	hold(program, ALT);
+	press(program, KEY_TAB);
+	sheet_close(red);
+	program_settle(program);
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 488, 360) == GREEN);
+	hold(program, 0);
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 438, 360) == ground);
+
+	// Of one that was put away only the place can be seen.
+	keys_press(program, SUPER, KEY_DOWN, 0);
+	CHECK(dot(program, 640, 360) == ground);
+	hold(program, ALT);
+	press(program, KEY_TAB);
+	CHECK((dot(program, 438, 360) == VIOLET) == wanted && (dot(program, 640, 360) != ground) == wanted);
+	hold(program, 0);
+	CHECK(dot(program, 640, 360) == GREEN && dot(program, 438, 360) == ground && green->active);
+
+	// Of one that fills the screen the line is inside.
+	keys_press(program, SUPER, KEY_UP, 0);
+	hold(program, ALT);
+	press(program, KEY_TAB);
+	CHECK(dot(program, 2, 360) == (wanted ? VIOLET : GREEN) && dot(program, 640, 360) == GREEN);
+	hold(program, 0);
+	CHECK(dot(program, 2, 360) == GREEN);
+	program_end(program);
+	unlink(path);
 }
 
 int main(int count, char *words[]) {
@@ -122,5 +185,7 @@ int main(int count, char *words[]) {
 	program_settle(program);
 	CHECK(three->active && !two->active);
 	program_end(program);
+	outline(words[1], true);
+	outline(words[1], false);
 	return EXIT_SUCCESS;
 }

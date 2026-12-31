@@ -134,6 +134,8 @@ sources = files(
 	'src/settings/layout.c',
 	'src/settings/lines.c',
 	'src/settings/notice.c',
+	'src/settings/length.c',
+	'src/settings/region.c',
 	'src/settings/rule.c',
 	'src/settings/settings.c',
 	'src/settings/shortcut.c',
@@ -149,8 +151,11 @@ sources = files(
 	'src/window/desk.c',
 	'src/window/frame.c',
 	'src/window/memory.c',
+	'src/window/glide.c',
+	'src/window/outline.c',
 	'src/window/place.c',
 	'src/window/plain.c',
+	'src/window/pull.c',
 	'src/window/rearrange.c',
 	'src/window/slide.c',
 	'src/window/snap.c',
@@ -263,7 +268,7 @@ driver = shared_module(
 	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
 	override_options: ['b_sanitize=none'],
 )
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glide', 'hints', 'hold', 'idle', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'paste', 'pen', 'plain', 'play', 'pull', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

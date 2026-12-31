@@ -15,6 +15,7 @@
 #include "screen/space.h"
 #include "settings/deed.h"
 #include "settings/settings.h"
+#include "settings/region.h"
 #include "settings/table.h"
 #include "settings/which.h"
 #include "window/desk.h"
@@ -267,6 +268,8 @@ static void complain(const char *text, char wrong[]) {
 	}
 	if (known != NULL && known->complains != NULL && words_begin(text, known->name, &rest) && rest[0] != '\0') {
 		known->complains(rest, wrong);
+	} else if (words_begin(text, "fill", &rest) && words_begin(rest, "region", &rest) && rest[0] != '\0') {
+		region_complain(rest, wrong);
 	} else if (deeper[0] != '\0') {
 		snprintf(wrong, WORDS_MESSAGE, "%s", deeper);
 	} else if (text[0] == '\0') {

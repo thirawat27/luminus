@@ -130,7 +130,8 @@ const struct action table[] = {
 	{"snap up", .does = deed_snap, .value = WLR_EDGE_TOP, .help = "On the upper half, or the whole screen"},
 	{"snap down", .does = deed_snap, .value = WLR_EDGE_BOTTOM, .help = "On the lower half, or back to where it was"},
 	{"fill", .says = bounds_fill, .can_say = bounds_can_fill,
-		.help = "Put the window on a half or a quarter of the screen, such as \"fill left\" or \"fill up-right\""},
+		.help = "Put the window on a half or a quarter of the screen, such as \"fill left\" or \"fill up-right\", or into "
+			"one of your regions with \"fill region wide\""},
 	{"back", .does = deed_back, .help = "Take the window back to where it was before it filled something"},
 	{"go", .says = bounds_go, .can_say = bounds_can_go,
 		.help = "Move the window up to the next edge, such as \"go left\", past all windows with \"go left far\", or "

@@ -126,10 +126,32 @@ touch left            = workspace previous
 - A mouse has `left`, `middle`, `right`, `back`, `forward`, `scroll-up`, `scroll-down`, `scroll-left` and
   `scroll-right`. Programs need most of them, so only `back` and `forward` can stand without a key.
 - `move` and `resize` follow a button as long as it is held on a window.
+- `double-left`, `double-middle` and `double-right` are two clicks within `double click` milliseconds. The first of them
+  still does what one click does.
 - A swipe and a pinch have three or four fingers. Programs get those that mean nothing here. A swipe to the next
   workspace moves along with the fingers.
 - A corner counts when the pointer rests in it for `corner delay`, and not while a window is fullscreen.
 - `none` gives one of the usual ones back to the programs, such as `swipe 3 left = none`.
+
+With `title`, `border` or `desktop` before it a line only counts there, and needs no key, because no program waits for the
+mouse in these places:
+
+```conf
+mouse title scroll-up    = roll
+mouse title scroll-down  = unroll
+mouse title middle       = lower
+mouse title double-left  = maximize across
+mouse border middle      = on-top
+mouse desktop right      = menu
+mouse desktop scroll-up  = workspace previous
+```
+
+- They mean the window below the pointer, also when another one is used.
+- `title` is only a title that Luminus or your desktop draws, beside its buttons and tabs. The wheel also counts on these.
+- `desktop` is where there is no window, no bar and no other program. A program that draws the picture behind the windows
+  gets the mouse itself.
+- What stands here goes before what the title does by itself, and `none` takes that away, such as
+  `mouse title double-left = none`.
 
 ## On or off
 
@@ -150,6 +172,24 @@ key super+z = place 100% 100%
 
 A number is in points, and a `%` is a part of the screen without its bars. The place is counted from the upper left
 corner, and `100%` is at the other edge. Windows that fill the screen or arrange themselves keep their place.
+
+## Your own parts of the screen
+
+```conf
+region left-third = 0% 0% 33% 100%
+region middle     = 33% 0% 34% 100%
+region notes      = 67% 50% 33% 50%
+
+key super+ctrl+1  = fill region left-third
+key super+ctrl+2  = fill region middle
+```
+
+These are the left end, the upper end, the width and the height, in parts of the screen without its bars or in points.
+Between two regions that meet lies the `gap`, as between two halves.
+
+Hold Shift while you move a window with the mouse: the region below the pointer is shown, and the window goes there when
+you let go. Where several lie above each other it is the smallest one. `region key` takes another key for it, or `none`.
+When you change the line of a region, the windows that fill it go along.
 
 ## Start a program, or go to it
 
@@ -203,8 +243,9 @@ Put a player or your notes aside. Then `aside show` calls them on whatever works
 ## Choose a window
 
 As long as you hold Alt after Alt+Tab, the arrows, Tab and Shift+Tab go on to other windows. Enter takes the one that is
-chosen, F4 closes it, and Escape leaves all as it was. Luminus itself does not show the list of windows: a desktop [does
-that](protocol.md). Super+Tab shows [a list with their titles](#menus).
+chosen, F4 closes it, and Escape leaves all as it was. The chosen window is shown in front, with a line around it. Of one
+that was put away you see the place. A list of windows comes from a [desktop](protocol.md), and then there is no line.
+Without one `choice outline = no` takes the line away, and Super+Tab shows [a list with the titles](#menus).
 
 With `move` and `resize` the arrows go by 16 points, or with Shift by one.
 
@@ -337,7 +378,7 @@ They are there without being written down. This table is written by the program 
 | `snap right` | On the right half |
 | `snap up` | On the upper half, or the whole screen |
 | `snap down` | On the lower half, or back to where it was |
-| `fill` | Put the window on a half or a quarter of the screen, such as "fill left" or "fill up-right" |
+| `fill` | Put the window on a half or a quarter of the screen, such as "fill left" or "fill up-right", or into one of your regions with "fill region wide" |
 | `back` | Take the window back to where it was before it filled something |
 | `go` | Move the window up to the next edge, such as "go left", past all windows with "go left far", or by "go left 50" points or "go up 10%" of the screen |
 | `grow` | Move one side of the window out to the next edge, such as "grow left", or by "grow down 50" |

@@ -143,6 +143,10 @@ bool desktop_ask(const char *action) {
 	return !wl_list_empty(&parts.viewers);
 }
 
+bool desktop_is_there(void) {
+	return !wl_list_empty(&parts.viewers);
+}
+
 bool desktop_ask_menu(struct window *window, double x, double y) {
 	const struct viewer *viewer;
 	const struct screen *screen = screens_at(window->server, x, y);

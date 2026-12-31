@@ -306,14 +306,32 @@ static void follow(struct program *program, struct fingers *fingers) {
 	fingers_end(program, fingers, false);
 }
 
+static void still(struct program *program, struct fingers *fingers) {
+	keys_press(program, SUPER | CTRL, KEY_1, 0);
+	change(program, "animations = no\n");
+	struct sheet *red = window_open(program, 200, 200, RED, "red");
+	for (int times = 0; times < 5; times++) {
+		int box[4];
+		CHECK(finds(program, RED, box));
+		const int left = box[0];
+		fingers_begin(program, fingers, 3);
+		fingers_go(program, fingers, -60, 0); // too short
+		CHECK(finds(program, RED, box) && box[0] < left);
+		fingers_end(program, fingers, false);
+		CHECK(finds(program, RED, box) && box[0] == left);
+	}
+	sheet_close(red);
+}
+
 int main(int count, char *words[]) {
-	CHECK(count == 2 && mkdtemp(folder) != NULL);
+	CHECK(count == 2 && mkdtemp(folder) != NULL && setenv("LUMINUS_STILL", "0", 1) == 0);
 	snprintf(path, sizeof(path), "%s/luminus.conf", folder);
 	save("");
 	struct program *program = program_start_with(words[1], path);
 	struct fingers *fingers = fingers_start(program, true);
 	swipes(program, fingers);
 	follow(program, fingers);
+	still(program, fingers);
 	program_end(program);
 	return EXIT_SUCCESS;
 }

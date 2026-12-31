@@ -4,6 +4,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <wlr/util/log.h>
@@ -19,6 +20,7 @@
 #include "settings/lines.h"
 #include "settings/notice.h"
 #include "settings/gear.h"
+#include "settings/region.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -49,7 +51,7 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 
 static void complain(const char *what, char wrong[]) {
 	static const char *const words[] = {"key", "window", "screen", "environment", "away", "include", "menu",
-		"device", "workspace", "mouse", "swipe", "pinch", "corner", "touch"};
+		"device", "workspace", "mouse", "swipe", "pinch", "corner", "touch", "region"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -80,7 +82,9 @@ static void read_line(char *line, char wrong[]) {
 	}
 	*equal = '\0';
 	const char *what = words_tidy(line), *value = words_trim(equal + 1), *rest;
-	if (words_begin(what, "key", &rest)) {
+	if (words_begin(what, "region", &rest) && strcasecmp(rest, "key") != 0) {
+		region_add(rest, words_tidy(equal + 1), wrong);
+	} else if (words_begin(what, "key", &rest)) {
 		shortcut_set(rest, value, wrong);
 	} else if (words_begin(what, "window", &rest)) {
 		rule_add(rest, value, wrong);
@@ -139,7 +143,8 @@ bool config_base_path(char path[], size_t size) {
 
 static bool is_name(const char *text) {
 	const char *rest;
-	return words_begin(text + strspn(text, " \t"), "workspace", &rest);
+	text += strspn(text, " \t");
+	return words_begin(text, "workspace", &rest) || words_begin(text, "region", &rest);
 }
 
 static void read_lines(const struct lines *lines, bool names, config_say say) {
@@ -161,6 +166,7 @@ bool config_read(const char *path, bool usual, config_say say) {
 	char base[PATH_MAX];
 	struct lines lines = {0};
 	settings_reset();
+	regions_reset();
 	shortcuts_reset();
 	triggers_reset();
 	rules_reset();
@@ -176,7 +182,7 @@ bool config_read(const char *path, bool usual, config_say say) {
 		lines_read(&lines, base, say);
 	}
 	const bool good = path == NULL || lines_read(&lines, path, say);
-	// The names of the workspaces first, as a key may use one that stands below it.
+	// The names of workspaces and regions first, as a key may use one that stands below it.
 	read_lines(&lines, true, say);
 	read_lines(&lines, false, say);
 	lines_free(&lines);
@@ -274,6 +280,7 @@ void config_finish(struct server *server) {
 	labels_reset();
 	starts_reset();
 	gears_reset();
+	regions_finish();
 	wl_list_remove(&parts.reload.link);
 	notices_finish(server);
 	files_finish(server);
@@ -304,6 +311,11 @@ void config_print_example(FILE *file) {
 		"# window there, \"screen HDMI-A-1\" to that screen, and with \"behind\" it does not get the keyboard.\n"
 		"#window firefox = workspace 2, maximize\n"
 		"#window foot title *notes* = size 40%x50%, place 100% 0%, on-top\n"
+		"\n"
+		"# Parts of the screen with a name: left, top, width and height. Fill one with \"fill region wide\", or drop a window\n"
+		"# there while Shift is held.\n"
+		"#region wide = 0% 0% 67% 100%\n"
+		"#region beside = 67% 0% 33% 100%\n"
 		"\n"
 		"# How a screen is: off, size, rate, scale, turn (left, right, over or none), place and adaptive.\n"
 		"# \"luminus get screens\" has their names, and what stands here for all of them is *.\n"

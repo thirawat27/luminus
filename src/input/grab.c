@@ -1,5 +1,6 @@
 #include "input/grab.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_seat.h>
@@ -8,7 +9,9 @@
 
 #include "base/server.h"
 #include "input/cursor.h"
+#include "settings/settings.h"
 #include "window/frame.h"
+#include "window/pull.h"
 #include "window/rearrange.h"
 #include "window/snap.h"
 #include "window/tabs.h"
@@ -31,13 +34,13 @@ static struct {
 
 static void work_on(double x, double y) {
 	struct window *window = grab.window;
-	int across = (int)(x - grab.from_x);
-	int down = (int)(y - grab.from_y);
+	int across = (int)lround(x - grab.from_x);
+	int down = (int)lround(y - grab.from_y);
 	struct wlr_box box = grab.from;
 	if (grab.work == WORK_MOVE) {
 		if (window->maximized || window->side != 0) {
 			// It is taken off with the pointer still at the same part of its upper edge.
-			if (abs(across) + abs(down) < 16) {
+			if (abs(across) + abs(down) < settings()->pull_off) {
 				return;
 			}
 			double part = (grab.from_x - box.x) / box.width;
@@ -53,7 +56,10 @@ static void work_on(double x, double y) {
 			windows_snap(window, 0, NULL);
 			return;
 		}
-		window_move(window, box.x + across, box.y + down);
+		box.x += across;
+		box.y += down;
+		box = window->tile.on ? box : pull_near(window, box, 0, x, y);
+		window_move(window, box.x, box.y);
 		if (abs(across) + abs(down) >= 16) {
 			snap_show(window, x, y);
 		} else {
@@ -73,6 +79,7 @@ static void work_on(double x, double y) {
 	} else if ((window->edges & WLR_EDGE_BOTTOM) != 0) {
 		box.height += down;
 	}
+	box = window->tile.on ? box : pull_near(window, box, window->edges, x, y);
 	window_place(window, window_within_limits(window, box, window->edges));
 }
 
