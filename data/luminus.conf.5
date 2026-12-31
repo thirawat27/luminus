@@ -67,6 +67,13 @@ turns the screen off. The name is that of the socket, or the maker, the model an
 .B start \fR= \fIcommand\fR
 A program that begins together with Luminus.
 .TP
+.B start trusted \fR= \fIcommand\fR
+The same for a program that may see the screen, type for you and hear every key, such as an input method.
+.TP
+.B away \fItime\fR = \fIactions\fR
+What happens when nobody has done anything for so long, such as
+.BR "away 5 minutes = lock" .
+.TP
 .B environment \fINAME\fR = \fIvalue\fR
 A variable for all programs that start afterwards.
 .SH SETTINGS
@@ -119,6 +126,10 @@ Without it: 0.
 \fBtrust\fR = \fIchosen or all\fR
 Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox.
 Without it: chosen.
+.TP
+\fBsharing\fR = \fIyes or no\fR
+Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts.
+Without it: yes.
 .TP
 \fBusual keys\fR = \fIyes or no\fR
 Whether the keys, buttons and swipes at the end of this file are there without being written down.
@@ -228,6 +239,8 @@ key super+return                  = terminal
 key super+space                   = layout next
 key super+shift+space             = layout previous
 key print                         = picture
+key shift+print                   = picture area
+key super+l                       = lock
 key volume\-up repeat             = volume up
 key volume\-down repeat           = volume down
 key volume\-mute                  = volume mute

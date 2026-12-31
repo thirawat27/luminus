@@ -19,9 +19,22 @@ Not released yet. This is the first one, for people who want to try it and tell 
 - Lines for each screen, with its size, rate, scale and place.
 - Workspaces for each screen, and a stage for a screen that others look at.
 - Blur, shadows and round corners. `luminus-plain` for computers without 3D has the round corners only.
-- Programs can lock the screens, hear when nobody is there, and switch the screens off.
+- Programs can lock the screens, hear when nobody is there, and switch the screens off. Lines with `away` do it without
+  another program.
+- Pictures of the screen, sharing it with the desktop portal, input methods and keyboards on the screen, for programs that
+  the settings name. The setting `trust` and `start trusted` say which ones.
+- Light for the night.
 - A magnifier, screens that only programs see, and actions that ask what a window is like: `if` and `each`.
 - Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
 - Programs for X11, through Xwayland.
+
+### For desktops that build on Luminus
+
+These have changed since the first code. Nothing that was there has gone:
+
+- A program that is trusted through the socket of `--trusted` now also gets `wlr-screencopy`, `ext-image-copy-capture`,
+  `virtual-keyboard`, `wlr-virtual-pointer`, `input-method` and `wlr-gamma-control`. No other program sees these.
+- Programs that come through `security-context` get only what a usual window needs.
+- `-Dsession=false` also leaves out the files for the desktop portal.
 
 What it cannot do yet, and what nobody has tried, is in [Problems](docs/problems.md#what-does-not-work-yet).

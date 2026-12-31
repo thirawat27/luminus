@@ -79,26 +79,28 @@ start = swaybg -i ~/Pictures/wallpaper.jpg
 start = mako
 ```
 
+[Screenshots and sharing](share.md) tells of pictures of the screen, input methods, a keyboard on the screen and light
+for the night.
+
 Luminus speaks the protocols that bars, wallpapers and messages need: `wlr-layer-shell`, `ext-workspace`,
 `wlr-foreign-toplevel-management` and `wlr-output-management`.
 
 ## Lock the screen
 
-Luminus speaks `ext-session-lock`, so a program such as `swaylock` can do it:
+**Super+L** locks it, if one of `swaylock`, `hyprlock`, `gtklock` or `waylock` is installed. While the screen is locked
+nothing else is seen and no key does anything else, also if that program crashes.
+
+## When nobody is there
 
 ```conf
-key super+l = run swaylock
+away 5 minutes  = lock
+away 10 minutes = screens off
 ```
 
-While the screen is locked nothing else is seen and no key does anything else, also if that program crashes. Nobody has
-tried it with `swaylock` itself yet.
+Each line counts from the last time that you did something. Every action can stand there, also several with commas. The
+next key or the mouse switches the screens on again. As long as a film is seen, nobody counts as away.
 
-A program such as `swayidle` can do it when nobody is there, and `wlopm` can switch the screens off. Nobody has tried
-these two here yet either:
-
-```conf
-start = swayidle timeout 300 "swaylock -f" timeout 600 "wlopm --off '*'" resume "wlopm --on '*'"
-```
+If you want to do it with `swayidle`, that works too.
 
 ## Leave
 

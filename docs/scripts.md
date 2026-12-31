@@ -30,6 +30,9 @@ Nothing is called "maximise". Perhaps it is "maximize"
 `windows next` is for a key that is held with Alt. In a script, use `use` with the name of a program or the `id` of a
 window.
 
+A script cannot use `picture` and `run trusted`, because these see the screen, and every program of yours can run a
+script. [Who may see the screen](share.md#who-may-see-the-screen) tells how to change that.
+
 ## Get
 
 `luminus get windows` answers with one line. Here it is with room between the parts:

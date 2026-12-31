@@ -16,8 +16,7 @@ lines still work.
 
 > [!WARNING]
 > This is 1.0.0-alpha.0. It is **not released yet**, and there are no packages. The tests run without a real screen.
-> Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse. It also has
-> [no screenshots yet](docs/problems.md#what-does-not-work-yet).
+> Nobody has tried it on real hardware yet: no graphics card, no touchpad, no settings of a real mouse.
 
 ## Install
 
@@ -51,10 +50,12 @@ luminus watch                      # a line of JSON whenever something changes
 - One file of settings, with a line for each thing. It counts when it is saved, and a wrong line stops nothing else.
 - Four ways in which windows arrange themselves, for each workspace, and halves and quarters for those that do not.
 - Tabs of windows of any program, windows that are put aside, and windows of which only the title is seen.
-- The same 118 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
+- The same 122 actions for keys, buttons of a mouse, swipes, pinches, corners, touchscreens, rules and scripts.
 - Workspaces for each screen, and a screen for others to look at, whose picture can be held.
 - Blur, shadows, round corners and a magnifier. Without a graphics card it goes on without blur and shadows.
-- Locking, switching the screens off, and programs for X11.
+- Pictures of the screen and sharing it, only for programs that you name.
+- Input methods for Chinese, Japanese and more, keyboards on the screen, and light for the night.
+- Locking and switching the screens off when nobody is there, and programs for X11.
 
 Titles have buttons and no text, and there are no menus, unless [another program](docs/titles.md) draws them.
 
@@ -66,6 +67,7 @@ Titles have buttons and no text, and there are no menus, unless [another program
 - [Settings](docs/settings.md): each one
 - [Keys and actions](docs/keys.md): each one
 - [Rules for windows](docs/rules.md)
+- [Screenshots, sharing, and who may see the screen](docs/share.md)
 - [Screens and workspaces](docs/screens.md)
 - [Scripts](docs/scripts.md)
 - [Problems, and what to do](docs/problems.md)

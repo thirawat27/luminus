@@ -36,6 +36,8 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `window firefox = workspace 2` | [What happens to the windows](rules.md) of a program |
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
+| `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
+| `away 5 minutes = lock` | [What happens when nobody is there](start.md#when-nobody-is-there) |
 | `environment MOZ_ENABLE_WAYLAND = 1` | A variable for all programs that start from then on |
 
 ## All settings
@@ -57,6 +59,7 @@ This table is written by the program itself.
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
+| `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
 | `usual keys` | yes or no | `yes` | Whether the keys, buttons and swipes at the end of this file are there without being written down |
 | `keyboard layout` | text | empty | One or more layouts, such as "us, th". Super+Space goes to the next one. Empty is that of the system |
 | `keyboard variant` | text | empty | A variant for each of the layouts, such as "dvorak," |

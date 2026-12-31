@@ -160,6 +160,8 @@ They are there without being written down. This table is written by the program 
 | `super+space` | `layout next` |
 | `super+shift+space` | `layout previous` |
 | `print` | `picture` |
+| `shift+print` | `picture area` |
+| `super+l` | `lock` |
 | `volume-up repeat` | `volume up` |
 | `volume-down repeat` | `volume down` |
 | `volume-mute` | `volume mute` |
@@ -334,8 +336,8 @@ They are there without being written down. This table is written by the program 
 | `terminal` | Open a terminal: that of $TERMINAL, or the first one that is installed |
 | `launcher` | Open a list of all programs |
 | `lock` | Lock the screens. This needs a program such as swaylock |
-| `picture area` | The same with a part of it, that you choose with the mouse. This needs slurp as well |
 | `picture` | Keep a picture of the screen in the folder Pictures. This needs grim |
+| `picture area` | The same with a part of it, that you choose with the mouse. This needs slurp as well |
 | `volume up` | Make it louder |
 | `volume down` | Less loud |
 | `volume mute` | Turn the sound off or on |
@@ -366,4 +368,7 @@ key super+k = each program foot and not used do hide
 
 Some of these need another program: `volume` and `microphone` use `wpctl`, `brightness` uses `brightnessctl`, `play`
 uses `playerctl`, and `launcher` one of `fuzzel`, `wofi`, `rofi`, `wmenu` or `bemenu`. `menu` and `ask` do nothing
-without a desktop. `picture` [does not work yet](problems.md#what-does-not-work-yet).
+without a desktop. `picture` uses `grim`, and `slurp`
+for a part of the screen, and `lock` one of `swaylock`, `hyprlock`, `gtklock` or `waylock`.
+
+A script cannot use `picture` and `run trusted`: [this is why](share.md#who-may-see-the-screen).

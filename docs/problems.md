@@ -69,16 +69,24 @@ luminus do run swaylock
 
 Then go back to the console of Luminus.
 
-## What does not work yet
+## A program cannot see the screen or type
 
-Luminus 1.0.0-alpha.0 does not speak these protocols, so no program can add them:
+`compositor doesn't support wlr-screencopy-unstable-v1`, `no virtual keyboard`, and the like: only programs that you name
+may do that. Start it with `run trusted`, or write `trust = all`: see
+[who may see the screen](share.md#who-may-see-the-screen).
+
+## Nothing happens when I share the screen
+
+- Choose a screen in the list. If there is no list, install `fuzzel`.
+- Install `xdg-desktop-portal-wlr` and `pipewire`, and start Luminus again.
+- The browser has to run as a program for Wayland.
+
+## What does not work yet
 
 | What | Why |
 |---|---|
-| Screenshots and sharing the screen, also with the action `picture` | No program may see the screen yet |
-| Input methods, such as for Chinese and Japanese, and keyboards on the screen | No `input-method` and no `virtual-keyboard` |
 | Games that hold the pointer | No `pointer-constraints` and no `relative-pointer` |
-| Night light, such as `gammastep` | No `wlr-gamma-control` |
+| Sharing one window and not the whole screen | `xdg-desktop-portal-wlr` can do that from 0.8 on, and nobody has tried it here |
 
 ## What nobody has tried yet
 
