@@ -248,6 +248,23 @@ def finger(s):
     until("the finger has to reach the red window", lambda: s.window("red")["active"])
 
 
+@step("The menu of a window is there, and does what is typed")
+def menu(s):
+    before = s.window("red")
+    x, y = before["x"] + 100, before["y"] + 60
+    for typed, fills in (("fill the", True), ("as large", False)):
+        s.machine.keys("alt", "spc")
+        # It lies over the upper left corner of the window.
+        until("the menu has to be seen", lambda: s.machine.look().dot(x, y) != RED)
+        s.keep("menu")
+        s.machine.write(typed + "\n")
+        until("its line has to count", lambda: s.window("red")["maximized"] == fills)
+        x, y = 100, 100
+    s.fits("red", RED)
+    now = s.window("red")
+    check(all(now[name] == before[name] for name in ("x", "y", "width", "height")), "it has another place now")
+
+
 @step("Super+Left takes the left half")
 def snap(s):
     s.machine.click(s.window("blue")["x"] + s.window("blue")["width"] - 20, s.window("blue")["y"] + 200)
