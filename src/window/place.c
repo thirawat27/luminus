@@ -2,6 +2,7 @@
 
 #include <wlr/util/edges.h>
 
+#include "settings/region.h"
 #include "settings/settings.h"
 
 // One half of a length, or with none of both ends all of it.
@@ -17,6 +18,10 @@ static void part(int *begin, int *length, bool first, bool last) {
 }
 
 struct wlr_box place_part(struct wlr_box free, uint32_t side) {
+	struct wlr_box region;
+	if (region_box(side, free, &region)) {
+		return region;
+	}
 	part(&free.x, &free.width, (side & WLR_EDGE_LEFT) != 0, (side & WLR_EDGE_RIGHT) != 0);
 	part(&free.y, &free.height, (side & WLR_EDGE_TOP) != 0, (side & WLR_EDGE_BOTTOM) != 0);
 	return free;

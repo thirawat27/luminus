@@ -28,7 +28,8 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 |---|---|
 | `gap = 8` | A setting: all of them are [below](#all-settings) |
 | `key super+b = run firefox` | [A key](keys.md) and what it does |
-| `mouse super+middle = close` | [A button or the wheel](keys.md#mice-touchpads-corners-and-edges) of a mouse, with keys beside it |
+| `mouse super+middle = close` | [A button or the wheel](keys.md#mice-touchpads-corners-and-edges) of a mouse, with keys beside it, or on a title, a border or the desktop |
+| `region wide = 0% 0% 67% 100%` | [A part of the screen](keys.md#your-own-parts-of-the-screen) with a name, that windows can fill |
 | `swipe 3 up = windows next` | Three or four fingers on a touchpad that go `left`, `right`, `up` or `down` |
 | `pinch 4 in = show-desktop` | Three or four that go closer together, or with `out` apart |
 | `corner top-left = show-desktop` | The pointer that rests in a corner of the screen |
@@ -52,6 +53,7 @@ This table is written by the program itself.
 | `corners` | 0 to 40 | `12` | How round the corners of windows are |
 | `edge pull` | 0 to 100 | `8` | How strongly the edges of the screen and of other windows hold a window that the mouse moves or resizes, in points. 0 is not at all |
 | `edge snap` | 0 to 200 | `4` | How near to an edge of the screen the pointer has to come for a window to fill a half, a quarter or all of it. 0 is never |
+| `region key` | none, shift, ctrl, alt or super | `shift` | The key that is held while the mouse moves a window to drop it into a region |
 | `pull off` | 0 to 1000 | `16` | How far a window that fills something has to be pulled until it comes off |
 | `border grip` | 0 to 50 | `8` | How far outside of a window with a title its border can still be held to resize it |
 | `border corner` | 0 to 200 | `20` | How far from a corner of a window both of its edges are held at once |

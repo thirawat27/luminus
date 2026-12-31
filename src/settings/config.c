@@ -20,6 +20,7 @@
 #include "programs/trust.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
+#include "settings/region.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -70,8 +71,8 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 }
 
 static void complain(const char *what, char wrong[]) {
-	static const char *const words[] = {"key", "window", "screen", "start", "environment", "away", "mouse", "swipe", "pinch", "corner",
-		"touch"};
+	static const char *const words[] = {"key", "window", "screen", "start", "environment", "away", "mouse", "swipe", "pinch",
+		"corner", "touch", "region"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -101,7 +102,9 @@ static void read_line(char *line, char wrong[]) {
 	}
 	*equal = '\0';
 	const char *what = words_tidy(line), *value = words_trim(equal + 1), *rest;
-	if (words_begin(what, "key", &rest)) {
+	if (words_begin(what, "region", &rest) && strcasecmp(rest, "key") != 0) {
+		region_add(rest, words_tidy(equal + 1), wrong);
+	} else if (words_begin(what, "key", &rest)) {
 		shortcut_set(rest, value, wrong);
 	} else if (words_begin(what, "window", &rest)) {
 		rule_add(rest, value, wrong);
@@ -118,8 +121,48 @@ static void read_line(char *line, char wrong[]) {
 	}
 }
 
+struct line {
+	char *text;
+	char wrong[WORDS_MESSAGE];
+};
+
+// The file may also be a pipe, so it is read only once.
+static struct line *read_file(FILE *file, int *count) {
+	struct line *lines = NULL;
+	char *text = NULL;
+	size_t size = 0;
+	*count = 0;
+	while (getline(&text, &size, file) >= 0) {
+		struct line *more = realloc(lines, (size_t)(*count + 1) * sizeof(*lines));
+		if (more == NULL) {
+			break;
+		}
+		lines = more;
+		lines[(*count)++] = (struct line){.text = text};
+		text = NULL;
+		size = 0;
+	}
+	free(text);
+	return lines;
+}
+
+static void read_lines(struct line lines[], int count) {
+	static const char mark[] = "\xef\xbb\xbf"; // Some editors of Windows begin a file with this.
+	// The regions go first, since other lines have their names.
+	for (int turn = 0; turn < 2; turn++) {
+		for (int at = 0; at < count; at++) {
+			char *text = at == 0 && strncmp(lines[at].text, mark, 3) == 0 ? lines[at].text + 3 : lines[at].text;
+			const char *rest;
+			if (words_begin(text + strspn(text, " \t"), "region", &rest) == (turn == 0)) {
+				read_line(text, lines[at].wrong);
+			}
+		}
+	}
+}
+
 bool config_read(const char *path, config_say say) {
 	settings_reset();
+	regions_reset();
 	shortcuts_reset();
 	triggers_reset();
 	rules_reset();
@@ -133,22 +176,21 @@ bool config_read(const char *path, config_say say) {
 		}
 		return path == NULL;
 	}
-	char *line = NULL;
-	size_t size = 0;
-	for (int number = 1; getline(&line, &size, file) >= 0; number++) {
-		static const char mark[] = "\xef\xbb\xbf"; // Some editors of Windows begin a file with this.
-		char wrong[WORDS_MESSAGE] = "";
-		read_line(number == 1 && strncmp(line, mark, 3) == 0 ? line + 3 : line, wrong);
-		if (wrong[0] != '\0') {
-			say(number, wrong);
-		}
-	}
+	int count;
+	struct line *lines = read_file(file, &count);
 	const bool good = ferror(file) == 0;
+	fclose(file);
+	read_lines(lines, count);
+	for (int at = 0; at < count; at++) {
+		if (lines[at].wrong[0] != '\0') {
+			say(at + 1, lines[at].wrong);
+		}
+		free(lines[at].text);
+	}
+	free(lines);
 	if (!good) {
 		say(0, "It cannot be read to its end");
 	}
-	free(line);
-	fclose(file);
 	if (!settings()->usual_keys) {
 		shortcuts_drop_usual();
 		triggers_drop_usual();
@@ -274,6 +316,7 @@ bool config_start(struct server *server, const char *path) {
 
 void config_finish(struct server *server) {
 	forget_programs();
+	regions_finish();
 	wl_list_remove(&parts.reload.link);
 	wl_event_source_remove(parts.soon);
 	if (parts.changed != NULL) {
@@ -316,6 +359,11 @@ void config_print_example(FILE *file) {
 		"# window there, \"screen HDMI-A-1\" to that screen, and with \"behind\" it does not get the keyboard.\n"
 		"#window firefox = workspace 2, maximize\n"
 		"#window foot title *notes* = size 40%x50%, place 100% 0%, on-top\n"
+		"\n"
+		"# Parts of the screen with a name: left, top, width and height. Fill one with \"fill region wide\", or drop a window\n"
+		"# there while Shift is held.\n"
+		"#region wide = 0% 0% 67% 100%\n"
+		"#region beside = 67% 0% 33% 100%\n"
 		"\n"
 		"# How a screen is: off, size, rate, scale, turn (left, right, over or none), place and adaptive.\n"
 		"# \"luminus get screens\" has their names, and what stands here for all of them is *.\n"

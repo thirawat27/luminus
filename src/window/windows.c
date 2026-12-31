@@ -1,3 +1,4 @@
+#include "settings/region.h"
 #include "window/windows.h"
 
 #include <string.h>
@@ -43,6 +44,10 @@ static struct wlr_box part_of(const struct window *window, struct wlr_box room) 
 	}
 	if (window->side == along) {
 		return (struct wlr_box){before.x, room.y, before.width, room.height};
+	}
+	struct wlr_box region;
+	if (region_is(window->side) && !region_box(window->side, room, &region)) {
+		return window_outside(window, window->wanted); // Its line has gone.
 	}
 	return place_part(room, window->side);
 }

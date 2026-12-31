@@ -36,6 +36,15 @@ struct title_end {
 	enum title_button buttons[TITLE_BUTTONS];
 };
 
+// The key that is held to drop a window into a region.
+enum region_key {
+	REGION_NONE,
+	REGION_SHIFT,
+	REGION_CTRL,
+	REGION_ALT,
+	REGION_SUPER,
+};
+
 enum {
 	COLOR_SAME = 0x1000000, // as that of the window that is used
 };
@@ -48,6 +57,7 @@ struct settings {
 	int workspaces; // of each screen at the beginning
 	int gap; // around windows that share a screen
 	int corners; // how round they are
+	int region_key; // enum region_key
 	int edge_pull, edge_snap; // points
 	int pull_off; // points that a window which fills something is pulled until it comes along
 	int border_grip, border_corner; // points

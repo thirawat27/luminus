@@ -1,13 +1,16 @@
 #include "window/snap.h"
 
+#include <wlr/types/wlr_keyboard.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
+#include <wlr/types/wlr_seat.h>
 #include <wlr/util/edges.h>
 
 #include "base/server.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
 #include "screen/screen.h"
+#include "settings/region.h"
 #include "settings/settings.h"
 #include "window/desk.h"
 #include "window/frame.h"
@@ -32,7 +35,7 @@ static struct {
 	struct wlr_scene_rect *rect; // NULL while it stays where it is
 	struct wl_listener gone;
 	struct wlr_output *output;
-	uint32_t side; // 0 is the whole screen
+	uint32_t side; // as in place_part()
 
 	struct window *window; // that is moved over a title, or NULL
 	const struct window *over; // that has the title, only to compare it
@@ -84,6 +87,8 @@ void snap_toward(struct window *window, uint32_t direction) {
 		if (direction == WLR_EDGE_BOTTOM) {
 			windows_maximize(window, false);
 		}
+	} else if (region_is(side) && direction == WLR_EDGE_BOTTOM) {
+		windows_snap(window, 0, NULL);
 	} else if (across != 0 && along != direction) {
 		windows_snap(window, along == 0 ? across | direction : across, NULL);
 	} else if (direction == WLR_EDGE_TOP) {
@@ -125,11 +130,28 @@ static bool is_end(const struct server *server, double x, double y) {
 	return wlr_output_layout_output_at(server->layout, x, y) == NULL;
 }
 
+static bool is_region_key_held(const struct server *server) {
+	static const uint32_t keys[] = {
+		[REGION_NONE] = 0,
+		[REGION_SHIFT] = WLR_MODIFIER_SHIFT,
+		[REGION_CTRL] = WLR_MODIFIER_CTRL,
+		[REGION_ALT] = WLR_MODIFIER_ALT,
+		[REGION_SUPER] = WLR_MODIFIER_LOGO,
+	};
+	struct wlr_keyboard *keyboard = wlr_seat_get_keyboard(server->seat);
+	return keyboard != NULL && (wlr_keyboard_get_modifiers(keyboard) & keys[settings()->region_key]) != 0;
+}
+
 // Only where no other screen goes on, so that nothing is in the way to that one.
 static bool find(struct server *server, double x, double y) {
 	const struct screen *screen = screens_at(server, x, y);
 	if (screen == NULL) {
 		return false;
+	}
+	hint.output = screen->output;
+	hint.side = is_region_key_held(server) ? region_at(screen->free, x, y) : 0;
+	if (hint.side != 0) {
+		return true;
 	}
 	const struct wlr_box box = screens_box(server, screen);
 	const int edge = settings()->edge_snap;
@@ -154,7 +176,6 @@ static bool find(struct server *server, double x, double y) {
 	} else if (across != 0 && below < CORNER) {
 		along = WLR_EDGE_BOTTOM;
 	}
-	hint.output = screen->output;
 	hint.side = across | along;
 	// The middle of the lower edge means nothing: many go there to reach the bar.
 	return hint.side != 0 || at_top;

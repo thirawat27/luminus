@@ -113,6 +113,24 @@ key super+z = place 100% 100%
 A number is in points, and a `%` is a part of the screen without its bars. The place is counted from the upper left
 corner, and `100%` is at the other edge. Windows that fill the screen or arrange themselves keep their place.
 
+## Your own parts of the screen
+
+```conf
+region left-third = 0% 0% 33% 100%
+region middle     = 33% 0% 34% 100%
+region notes      = 67% 50% 33% 50%
+
+key super+ctrl+1  = fill region left-third
+key super+ctrl+2  = fill region middle
+```
+
+These are the left end, the upper end, the width and the height, in parts of the screen without its bars or in points.
+Between two regions that meet lies the `gap`, as between two halves.
+
+Hold Shift while you move a window with the mouse: the region below the pointer is shown, and the window goes there when
+you let go. Where several lie above each other it is the smallest one. `region key` takes another key for it, or `none`.
+When you change the line of a region, the windows that fill it go along.
+
 ## Start a program, or go to it
 
 ```conf
@@ -278,7 +296,7 @@ They are there without being written down. This table is written by the program 
 | `snap right` | On the right half |
 | `snap up` | On the upper half, or the whole screen |
 | `snap down` | On the lower half, or back to where it was |
-| `fill` | Put the window on a half or a quarter of the screen, such as "fill left" or "fill up-right" |
+| `fill` | Put the window on a half or a quarter of the screen, such as "fill left" or "fill up-right", or into one of your regions with "fill region wide" |
 | `back` | Take the window back to where it was before it filled something |
 | `go` | Move the window up to the next edge, such as "go left", past all windows with "go left far", or by "go left 50" points or "go up 10%" of the screen |
 | `grow` | Move one side of the window out to the next edge, such as "grow left", or by "grow down 50" |

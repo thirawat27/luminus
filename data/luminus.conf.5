@@ -32,7 +32,10 @@ takes a key away.
 .TP
 .B mouse \fIkeys\fR+\fIbutton\fR = \fIactions\fR
 The same for a mouse, with left, middle, right, back, forward, scroll\-up, scroll\-down, scroll\-left or scroll\-right.
-Only back and forward need no key beside them.
+Only back and forward need no key beside them. With title, border or desktop before the keys it counts only there and needs
+no key, such as
+.BR "mouse title scroll\-up = roll" .
+Double\-left, double\-middle and double\-right are two clicks.
 .TP
 .B swipe \fI3 or 4\fR \fIdirection\fR = \fIactions\fR
 So many fingers on a touchpad that go left, right, up or down.
@@ -54,6 +57,12 @@ sends the window there,
 sends it to that screen, and with
 .B behind
 it does not get the keyboard.
+.TP
+.B region \fIname\fR = \fIleft top width height\fR
+A part of the screen that windows can fill, in points or with a %, such as
+.BR "region wide = 0% 0% 67% 100%" .
+.B fill region wide
+puts a window there, and so does the mouse while Shift is held.
 .TP
 .B screen \fIname\fR = \fIwhat\fR
 How a screen is, such as
@@ -98,6 +107,10 @@ Without it: 8.
 \fBedge snap\fR = \fI0 to 200\fR
 How near to an edge of the screen the pointer has to come for a window to fill a half, a quarter or all of it. 0 is never.
 Without it: 4.
+.TP
+\fBregion key\fR = \fInone, shift, ctrl, alt or super\fR
+The key that is held while the mouse moves a window to drop it into a region.
+Without it: shift.
 .TP
 \fBpull off\fR = \fI0 to 1000\fR
 How far a window that fills something has to be pulled until it comes off.

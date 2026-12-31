@@ -8,6 +8,10 @@
 #include "base/near.h"
 #include "base/words.h"
 
+enum {
+	WORDS = 5, // that a setting can choose from
+};
+
 enum type {
 	TYPE_NUMBER,
 	TYPE_YES,
@@ -25,7 +29,7 @@ static const struct row {
 	size_t at; // in struct settings
 	const char *usual;
 	int least, most;
-	const char *words[3];
+	const char *words[WORDS];
 	const char *help;
 } all[] = {
 	{"workspaces", TYPE_NUMBER, offsetof(struct settings, workspaces), "4", 1, 32, {0},
@@ -39,6 +43,9 @@ static const struct row {
 	{"edge snap", TYPE_NUMBER, offsetof(struct settings, edge_snap), "4", 0, 200, {0},
 		"How near to an edge of the screen the pointer has to come for a window to fill a half, a quarter or all of it. 0 "
 			"is never"},
+	{"region key", TYPE_WORD, offsetof(struct settings, region_key), "shift", 0, 0,
+		{"none", "shift", "ctrl", "alt", "super"},
+		"The key that is held while the mouse moves a window to drop it into a region"},
 	{"pull off", TYPE_NUMBER, offsetof(struct settings, pull_off), "16", 0, 1000, {0},
 		"How far a window that fills something has to be pulled until it comes off"},
 	{"border grip", TYPE_NUMBER, offsetof(struct settings, border_grip), "8", 0, 50, {0},
@@ -190,6 +197,14 @@ static void set_buttons(const char *name, struct title_end *end, const char *val
 	*end = wrong[0] == '\0' ? next : *end;
 }
 
+static void complain_word(const struct row *row, char wrong[]) {
+	int length = snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s", row->name, row->words[0]);
+	for (int at = 1; at < WORDS && row->words[at] != NULL; at++) {
+		const bool last = at + 1 == WORDS || row->words[at + 1] == NULL;
+		length += snprintf(wrong + length, WORDS_MESSAGE - (size_t)length, "%s%s", last ? " or " : ", ", row->words[at]);
+	}
+}
+
 static void set(const struct row *row, const char *value, char wrong[]) {
 	void *place = (char *)&now + row->at;
 	switch (row->type) {
@@ -204,13 +219,13 @@ static void set(const struct row *row, const char *value, char wrong[]) {
 		}
 		break;
 	case TYPE_WORD:
-		for (int at = 0; at < 3 && row->words[at] != NULL; at++) {
+		for (int at = 0; at < WORDS && row->words[at] != NULL; at++) {
 			if (strcasecmp(row->words[at], value) == 0) {
 				*(int *)place = at;
 				return;
 			}
 		}
-		snprintf(wrong, WORDS_MESSAGE, "\"%s\" is either %s or %s", row->name, row->words[0], row->words[1]);
+		complain_word(row, wrong);
 		break;
 	case TYPE_BUTTONS:
 		set_buttons(row->name, place, value, wrong);

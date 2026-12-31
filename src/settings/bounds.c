@@ -9,38 +9,20 @@
 #include "base/server.h"
 #include "base/words.h"
 #include "input/point.h"
+#include "settings/length.h"
+#include "settings/region.h"
 #include "settings/settings.h"
 #include "window/begin.h"
 #include "window/window.h"
 #include "window/windows.h"
 
-struct length {
-	double value;
-	bool percent;
-};
-
-// Returns what comes after it, or NULL when this is no length.
-static const char *read_length(const char *text, struct length *length) {
-	char *end;
-	length->value = strtod(text, &end);
-	if (end == text || !(length->value >= -100000 && length->value <= 100000)) {
-		return NULL;
-	}
-	length->percent = *end == '%';
-	return end + (length->percent ? 1 : 0);
-}
-
 static bool read_two(const char *text, char between, struct length *one, struct length *other) {
-	const char *rest = read_length(text, one);
+	const char *rest = length_read(text, one);
 	if (rest == NULL || *rest != between) {
 		return false;
 	}
-	rest = read_length(rest + 1, other);
+	rest = length_read(rest + 1, other);
 	return rest != NULL && *rest == '\0';
-}
-
-static int points(struct length length, int whole) {
-	return (int)(length.percent ? length.value * whole / 100 : length.value);
 }
 
 // The one that is meant, when its place is its own.
@@ -76,8 +58,8 @@ void bounds_size(struct server *server, const char *text) {
 	}
 	const struct wlr_box room = room_of(window);
 	struct wlr_box box = window_outside(window, window->wanted);
-	box.width = points(width, room.width);
-	box.height = points(height, room.height);
+	box.width = length_points(width, room.width);
+	box.height = length_points(height, room.height);
 	put(window, box, 0);
 }
 
@@ -124,8 +106,8 @@ void bounds_place(struct server *server, const char *text) {
 		const struct wlr_box room = room_of(window);
 		struct wlr_box box = window_outside(window, window->wanted);
 		// 100% is at the other edge, and not beyond it.
-		box.x = room.x + points(x, room.width - box.width);
-		box.y = room.y + points(y, room.height - box.height);
+		box.x = room.x + length_points(x, room.width - box.width);
+		box.y = room.y + length_points(y, room.height - box.height);
 		put(window, box, 0);
 	}
 }
@@ -162,6 +144,10 @@ static const struct {
 };
 
 uint32_t bounds_part(const char *text) {
+	const char *name;
+	if (words_begin(text, "region", &name)) {
+		return region_named(name);
+	}
 	for (size_t at = 0; at < sizeof(sides) / sizeof(sides[0]); at++) {
 		if (strcasecmp(sides[at].name, text) == 0) {
 			return sides[at].edges;
@@ -197,7 +183,7 @@ static bool read_change(const char *text, struct change *change) {
 			change->side = sides[at].edges;
 			change->far = strcasecmp(rest, "far") == 0;
 			change->by_length = rest[0] != '\0' && !change->far;
-			const char *end = change->by_length ? read_length(rest, &change->length) : "";
+			const char *end = change->by_length ? length_read(rest, &change->length) : "";
 			return end != NULL && *end == '\0';
 		}
 	}
@@ -279,7 +265,7 @@ static int way_to_edge(const struct window *window, struct wlr_box box, uint32_t
 
 static int length_of(const struct window *window, const struct change *change) {
 	const struct wlr_box room = room_of(window);
-	return points(change->length, is_across(change->side) ? room.width : room.height);
+	return length_points(change->length, is_across(change->side) ? room.width : room.height);
 }
 
 static bool begin(const struct server *server, const char *text, struct window **window, struct change *change) {
@@ -349,7 +335,7 @@ bool bounds_can_point(const char *text) {
 }
 
 static double point(struct length length, int begin, int whole) {
-	const int at = points(length, whole);
+	const int at = length_points(length, whole);
 	return begin + between(length.value < 0 ? whole + at : at, 0, whole - 1);
 }
 
