@@ -101,6 +101,7 @@ sources = files(
 	'src/programs/xdg.c',
 	'src/screen/arrange.c',
 	'src/screen/away.c',
+	'src/screen/card.c',
 	'src/screen/extra.c',
 	'src/screen/mode.c',
 	'src/screen/pace.c',

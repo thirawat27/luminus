@@ -37,14 +37,22 @@ static const char *const outside[] = {
 	"zwlr_output_power_manager_v1",
 	"wp_security_context_manager_v1",
 };
+// What only a graphics card can do. The tests have none, so nobody may be offered it.
+static const char *const rare[] = {
+	"zwlr_export_dmabuf_manager_v1",
+	"wp_drm_lease_device_v1",
+	"wp_linux_drm_syncobj_manager_v1",
+};
 
 enum {
 	GUARDED = sizeof(guarded) / sizeof(guarded[0]),
 	OUTSIDE = sizeof(outside) / sizeof(outside[0]),
+	RARE = sizeof(rare) / sizeof(rare[0]),
 };
 
 struct view {
 	int guarded, outside;
+	bool has_no_card;
 	struct wp_security_context_manager_v1 *contexts;
 };
 
@@ -56,6 +64,9 @@ static void on_global(void *data, struct wl_registry *registry, uint32_t name, c
 	for (int at = 0; at < OUTSIDE; at++) {
 		view->outside += strcmp(interface, outside[at]) == 0;
 	}
+	for (int at = 0; at < RARE; at++) {
+		CHECK(!view->has_no_card || strcmp(interface, rare[at]) != 0);
+	}
 	if (strcmp(interface, wp_security_context_manager_v1_interface.name) == 0) {
 		view->contexts = wl_registry_bind(registry, name, &wp_security_context_manager_v1_interface, 1);
 	}
@@ -65,7 +76,8 @@ static void on_global_remove(void *data, struct wl_registry *registry, uint32_t 
 static const struct wl_registry_listener listener = {.global = on_global, .global_remove = on_global_remove};
 
 static struct view look(struct wl_display *display) {
-	struct view view = {0};
+	const char *renderer = getenv("WLR_RENDERER");
+	struct view view = {.has_no_card = renderer != NULL && strcmp(renderer, "pixman") == 0};
 	CHECK(display != NULL);
 	struct wl_registry *registry = wl_display_get_registry(display);
 	wl_registry_add_listener(registry, &listener, &view);

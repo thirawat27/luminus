@@ -54,6 +54,7 @@ static const struct {
 	{"ext_output_image_capture_source_manager_v1", FOR_TRUSTED},
 	{"ext_foreign_toplevel_image_capture_source_manager_v1", FOR_TRUSTED},
 	{"ext_image_copy_capture_manager_v1", FOR_TRUSTED},
+	{"zwlr_export_dmabuf_manager_v1", FOR_TRUSTED},
 	// They type and click.
 	{"zwp_virtual_keyboard_manager_v1", FOR_TRUSTED},
 	{"zwlr_virtual_pointer_manager_v1", FOR_TRUSTED},
@@ -62,6 +63,7 @@ static const struct {
 	{"zwlr_gamma_control_manager_v1", FOR_DESKTOP},
 	{"wp_security_context_manager_v1", FOR_FREE},
 	{"ext_session_lock_manager_v1", FOR_FREE},
+	{"wp_drm_lease_device_v1", FOR_FREE},
 	{"zwlr_layer_shell_v1", FOR_FREE},
 	{"zwlr_data_control_manager_v1", FOR_FREE},
 	{"ext_data_control_manager_v1", FOR_FREE},

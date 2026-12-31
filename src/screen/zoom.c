@@ -150,6 +150,8 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 		// The light for the night has just changed.
 		wlr_output_state_set_color_transform(&state, usual->color_transform);
 	}
+	// The picture without the glass may not be ready yet.
+	const bool waits = (usual->committed & WLR_OUTPUT_STATE_WAIT_TIMELINE) != 0;
 	struct wlr_render_pass *pass = wlr_output_begin_render_pass(output, &state, NULL);
 	bool done = pass != NULL;
 	if (done) {
@@ -159,6 +161,8 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 			.dst_box = {0, 0, output->width, output->height},
 			.filter_mode = WLR_SCALE_FILTER_BILINEAR,
 			.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
+			.wait_timeline = waits ? usual->wait_timeline : NULL,
+			.wait_point = waits ? usual->wait_point : 0,
 		});
 		done = wlr_render_pass_submit(pass) && wlr_output_commit_state(output, &state);
 	}

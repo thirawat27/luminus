@@ -42,6 +42,8 @@ These have changed since the first code. Nothing that was there has gone:
 - `SIGHUP` reads the settings again. Before, it ended Luminus. Without a file of settings nothing happens.
 - `wp_tearing_control_manager_v1` is new for all programs, once the setting `tearing` is `fullscreen`. Each screen in
   `luminus get screens` has `adaptive` and `tearing`.
+- Where the graphics card can do it, `wp_linux_drm_syncobj_manager_v1` is new for all programs, `wp_drm_lease_device_v1`
+  for all outside a sandbox, and `zwlr_export_dmabuf_manager_v1` for trusted ones. Glasses for games are no screen now.
 - `-Dsession=false` also leaves out the files for the desktop portal.
 
 What it cannot do yet, and what nobody has tried, is in [Problems](docs/problems.md#what-does-not-work-yet).

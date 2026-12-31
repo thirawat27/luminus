@@ -13,6 +13,7 @@
 #include "base/server.h"
 #include "draw/scene.h"
 #include "screen/away.h"
+#include "screen/card.h"
 #include "screen/wanted.h"
 #include "screen/zoom.h"
 #include "settings/settings.h"
@@ -260,6 +261,9 @@ static void on_new_output(struct wl_listener *listener, void *data) {
 	struct server *server = parts.server;
 	struct wlr_output *output = data;
 
+	if (cards_offer(output)) {
+		return;
+	}
 	if (!wlr_output_init_render(output, server->allocator, server->renderer)) {
 		wlr_log(WLR_ERROR, "Cannot draw on the screen %s", output->name);
 		return;

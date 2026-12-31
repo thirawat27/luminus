@@ -45,6 +45,7 @@
 #include "programs/x11.h"
 #include "programs/xdg.h"
 #include "screen/arrange.h"
+#include "screen/card.h"
 #include "screen/screen.h"
 #include "screen/space.h"
 #include "screen/stage.h"
@@ -225,6 +226,7 @@ static bool start(struct server *server, const char *config) {
 		return false;
 	}
 	layouts_start(server);
+	cards_start(server);
 	screens_start(server);
 	effects_start(server);
 	background_start(server);
@@ -350,6 +352,7 @@ static void finish(struct server *server) {
 	programs_finish(server);
 	layouts_finish(server);
 	screens_finish(server);
+	cards_finish(server);
 	wl_list_remove(&parts.backend_destroy.link);
 	// The keyboards and screens leave with it, while what they lie in is still there.
 	wlr_backend_destroy(server->backend);
