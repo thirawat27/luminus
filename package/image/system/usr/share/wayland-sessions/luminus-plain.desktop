@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Luminus without effects
+Comment=The same without a graphics card: no blur and no shadows
+Exec=luminus-plain
+Type=Application
+DesktopNames=Luminus;wlroots

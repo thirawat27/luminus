@@ -7,7 +7,9 @@
 #   run.sh <distribution> install <folder>   does with it what package/install.sh does with a release, and looks at that
 #   run.sh <distribution> programs <folder> [trial]...  uses it there with real programs: see tests/real/programs.py
 #   run.sh <distribution> load <folder> [seconds]       opens, closes and changes much in it, and watches its memory
-# The last two are for debian and arch. LUMINUS_KEPT names a folder for the logs and pictures of what went wrong.
+#   run.sh debian image <folder>             makes an image for a USB stick with the package there, to try Luminus
+#   run.sh debian machine <folder> [word]... starts that image in a virtual machine and tests it: see machine.sh
+# `programs` and `load` are for debian and arch. LUMINUS_KEPT names a folder for the logs and pictures of what went wrong.
 # The distributions are debian, ubuntu, fedora and arch. The libraries that Luminus brings along are kept in a volume of
 # Docker, or in the folder that LUMINUS_LIBRARIES names. LUMINUS_CARD names the graphics card where this script cannot see
 # it, such as /dev/dri/card0 for Docker on Windows, and LUMINUS_DOCKER has more words for `docker run`, such as
@@ -79,5 +81,15 @@ programs | load)
     # shellcheck disable=SC2086
     start $kept --volume "$made:/out:ro" "$system" sh -c "exec sh $inside/package/programs.sh /out/luminus* $what.py \"\$@\"" \
         sh "$@" ;;
+image | machine)
+    [ "$name" = debian ] && [ $# -ge 1 ] || usage
+    folder=$(where "$1")
+    shift
+    # Without it the virtual machine is many times slower.
+    fast=
+    [ ! -e /dev/kvm ] || fast="--device /dev/kvm"
+    docker pull --quiet "$system" > /dev/null
+    # shellcheck disable=SC2086
+    start $fast --volume "$folder:/out" "$system" sh "$inside/package/$what.sh" /out "$@" ;;
 *) usage ;;
 esac

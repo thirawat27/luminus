@@ -251,7 +251,8 @@ With `move` and `resize` the arrows go by 16 points, or with Shift by one.
 
 ## Menus
 
-- **Super+X** opens a menu with your programs, a picture of the screen, the lock, and how to leave.
+- **Super+X**, or a click with the right button beside all windows, opens a menu with your programs, a picture of the
+  screen, the lock, and how to leave.
 - **Super+Tab** opens a list of all windows. Type a part of a title and press Enter to go there.
 - **Alt+Space**, or a click with the right button on a title, opens the menu of a window.
 
@@ -339,6 +340,7 @@ They are there without being written down. This table is written by the program 
 | `super+shift+1` to `super+shift+9` | `workspace take 1` to `workspace take 9` |
 | `mouse super+left` | `move` |
 | `mouse super+right` | `resize` |
+| `mouse desktop right` | `menu desktop` |
 | `swipe 3 left` | `workspace next` |
 | `swipe 3 right` | `workspace previous` |
 <!-- end -->

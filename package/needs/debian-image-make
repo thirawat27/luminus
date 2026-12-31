@@ -1,0 +1,7 @@
+dosfstools
+grub-common
+grub-pc-bin
+mmdebstrap
+mtools
+squashfs-tools
+xorriso

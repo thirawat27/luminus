@@ -40,6 +40,7 @@ static const struct {
 } usual[] = {
 	{"mouse super+left", "move"},
 	{"mouse super+right", "resize"},
+	{"mouse desktop right", "menu desktop"},
 	{"swipe 3 left", "workspace next"},
 	{"swipe 3 right", "workspace previous"},
 };
