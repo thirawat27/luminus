@@ -35,7 +35,7 @@ The first one.
 - Light for the night.
 - A magnifier, for the whole screen or as a lens, screens that only programs see, and actions that ask what a window is
   like: `if` and `each`.
-- Plain titles, or those of another program, with the protocol `luminus-shell-v1`.
+- Plain titles, or those of another program, with the protocol `luminus-shell`.
 - Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
 - Games can hold the pointer.
 - Keys that work while the screens are locked, that act when they go up, or that count by their place on the keyboard.
@@ -49,8 +49,11 @@ The first one.
 
 ### For desktops that build on Luminus
 
-These have changed since the first code. Nothing that was there has gone:
+These have changed since the first code. Only names of files are others, and nothing else that was there has gone:
 
+- The files of the protocols are now `protocol/luminus-shell.xml` and `protocol/luminus-trial.xml`, without `-v1` at the
+  end. What is in them is the same, also the names of the interfaces, such as `luminus_desktop_v1`. So programs that are
+  already built go on working, and only what copies or names these files has to follow.
 - A program that is trusted through the socket of `--trusted` now also gets `wlr-screencopy`, `ext-image-copy-capture`,
   `virtual-keyboard`, `wlr-virtual-pointer`, `input-method` and `wlr-gamma-control`. No other program sees these.
 - Programs that come through `security-context` get only what a usual window needs.

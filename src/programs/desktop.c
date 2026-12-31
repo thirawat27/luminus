@@ -9,7 +9,7 @@
 
 #include "base/hear.h"
 #include "base/server.h"
-#include "luminus-shell-v1-protocol.h"
+#include "luminus-shell-protocol.h"
 #include "programs/trust.h"
 #include "screen/screen.h"
 #include "window/adjust.h"

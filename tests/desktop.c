@@ -2,7 +2,7 @@
 #include <linux/input-event-codes.h>
 #include <string.h>
 
-#include "luminus-shell-v1-client.h"
+#include "luminus-shell-client.h"
 #include "program.h"
 #include "told.h"
 #include "virtual-keyboard-unstable-v1-client.h"

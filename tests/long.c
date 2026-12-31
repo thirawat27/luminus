@@ -8,7 +8,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "luminus-shell-v1-client.h"
+#include "luminus-shell-client.h"
 #include "program.h"
 #include "virtual-keyboard-unstable-v1-client.h"
 #include "wlr-foreign-toplevel-management-unstable-v1-client.h"

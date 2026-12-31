@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 #include "finger.h"
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "pointer-gestures-unstable-v1-client.h"
 #include "program.h"
 

@@ -1,6 +1,6 @@
 #include "finger.h"
 
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "program.h"
 
 static void on_down(void *data, struct wl_touch *touch, uint32_t serial, uint32_t time, struct wl_surface *surface,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Starts Luminus as a desktop does, together with programs that it trusts: desktop.py <luminus> <program>...
 
-Only trusted programs see luminus-shell-v1. Each of them gets a connection of its own, so that nobody else can say that
+Only trusted programs see luminus-shell. Each of them gets a connection of its own, so that nobody else can say that
 it is one of them. docs/protocol.md explains it.
 """
 

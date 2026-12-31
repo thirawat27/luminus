@@ -11,7 +11,7 @@
 #include "base/server.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
-#include "luminus-shell-v1-protocol.h"
+#include "luminus-shell-protocol.h"
 #include "programs/trust.h"
 #include "screen/screen.h"
 #include "settings/settings.h"

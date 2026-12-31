@@ -107,7 +107,7 @@ After the installation `man luminus` and `man luminus.conf` have the short form.
 
 **To make a desktop with it**
 
-- [The protocol luminus-shell-v1](docs/protocol.md)
+- [The protocol luminus-shell](docs/protocol.md)
 - [Draw the titles yourself](docs/titles.md)
 
 **To change it**

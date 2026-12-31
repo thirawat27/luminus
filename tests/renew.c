@@ -4,7 +4,7 @@
 #include <signal.h>
 #include <time.h>
 
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "program.h"
 #include "xdg-shell-client.h"
 

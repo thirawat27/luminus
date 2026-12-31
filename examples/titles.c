@@ -9,7 +9,7 @@
 #include <unistd.h>
 #include <wayland-client.h>
 
-#include "luminus-shell-v1-client.h"
+#include "luminus-shell-client.h"
 
 enum {
 	HEIGHT = 32, // points, as all sizes here

@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 #include "finger.h"
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "program.h"
 #include "virtual-keyboard-unstable-v1-client.h"
 #include "wlr-virtual-pointer-unstable-v1-client.h"

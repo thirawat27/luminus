@@ -5,7 +5,7 @@
 #include <unistd.h>
 
 #include "ext-session-lock-v1-client.h"
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "program.h"
 
 enum {

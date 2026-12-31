@@ -1,11 +1,11 @@
-# The protocol luminus-shell-v1
+# The protocol luminus-shell
 
 ```sh
 python3 examples/desktop.py luminus ./titles ./my-bar
 ```
 
 This starts Luminus as a desktop does, with two programs that it trusts. Only such programs see the protocol
-[luminus-shell-v1](../protocol/luminus-shell-v1.xml). It has what no protocol has that others know as well:
+[luminus-shell](../protocol/luminus-shell.xml). It has what no protocol has that others know as well:
 
 | Interface | What it is for |
 |---|---|

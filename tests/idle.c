@@ -5,7 +5,7 @@
 
 #include "ext-idle-notify-v1-client.h"
 #include "idle-inhibit-unstable-v1-client.h"
-#include "luminus-trial-v1-client.h"
+#include "luminus-trial-client.h"
 #include "program.h"
 #include "wlr-output-power-management-unstable-v1-client.h"
 #include "xdg-shell-client.h"

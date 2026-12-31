@@ -4,7 +4,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "luminus-shell-v1-client.h"
+#include "luminus-shell-client.h"
 #include "program.h"
 #include "xdg-shell-client.h"
 

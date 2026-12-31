@@ -16,7 +16,7 @@
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/util/log.h>
 
-#include "luminus-trial-v1-protocol.h"
+#include "luminus-trial-protocol.h"
 
 #include "base/server.h"
 #include "screen/screen.h"

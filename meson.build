@@ -37,8 +37,8 @@ server_code = []
 background_effect = wayland_protocols / 'staging/ext-background-effect/ext-background-effect-v1.xml'
 # It lies beside this folder as long as Luminus is a part of the repository of the desktop Plumora.
 protocol = import('fs').is_dir('protocol') ? 'protocol' : '../protocol'
-shell = files(protocol / 'luminus-shell-v1.xml')
-trial = files(protocol / 'luminus-trial-v1.xml')
+shell = files(protocol / 'luminus-shell.xml')
+trial = files(protocol / 'luminus-trial.xml')
 power = files(protocol / 'wlr-output-power-management-unstable-v1.xml')
 foreach file : [files(protocol / 'wlr-layer-shell-unstable-v1.xml'), power, background_effect, shell, trial]
 	server_code += custom_target(
@@ -216,8 +216,8 @@ test_code = []
 protocols = {
 	'xdg-shell': wayland_protocols / 'stable/xdg-shell/xdg-shell.xml',
 	'ext-background-effect-v1': background_effect,
-	'luminus-shell-v1': shell,
-	'luminus-trial-v1': trial,
+	'luminus-shell': shell,
+	'luminus-trial': trial,
 	'ext-data-control-v1': wayland_protocols / 'staging/ext-data-control/ext-data-control-v1.xml',
 	'ext-foreign-toplevel-list-v1': wayland_protocols / 'staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml',
 	'ext-idle-notify-v1': wayland_protocols / 'staging/ext-idle-notify/ext-idle-notify-v1.xml',

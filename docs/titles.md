@@ -1,9 +1,9 @@
 # Draw the titles yourself
 
 ```sh
-wayland-scanner client-header protocol/luminus-shell-v1.xml luminus-shell-v1-client.h
-wayland-scanner private-code protocol/luminus-shell-v1.xml luminus-shell-v1.c
-cc -o titles examples/titles.c luminus-shell-v1.c -I. $(pkg-config --cflags --libs wayland-client)
+wayland-scanner client-header protocol/luminus-shell.xml luminus-shell-client.h
+wayland-scanner private-code protocol/luminus-shell.xml luminus-shell.c
+cc -o titles examples/titles.c luminus-shell.c -I. $(pkg-config --cflags --libs wayland-client)
 python3 examples/desktop.py luminus ./titles
 ```
 

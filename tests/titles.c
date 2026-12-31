@@ -4,7 +4,7 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-#include "luminus-shell-v1-client.h"
+#include "luminus-shell-client.h"
 #include "program.h"
 #include "wlr-virtual-pointer-unstable-v1-client.h"
 #include "xdg-shell-client.h"
