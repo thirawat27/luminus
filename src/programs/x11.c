@@ -115,6 +115,9 @@ static uint32_t place(struct window *window, const struct wlr_box *box) {
 
 static uint32_t tell(struct window *window) {
 	struct wlr_xwayland_surface *surface = surface_of(window);
+	if (surface->override_redirect) {
+		return 0; // It has just become a menu, which no window manager may touch.
+	}
 	wlr_xwayland_surface_set_minimized(surface, window->minimized);
 	wlr_xwayland_surface_set_maximized(surface, window->maximized, window->maximized);
 	wlr_xwayland_surface_set_fullscreen(surface, window->fullscreen);
