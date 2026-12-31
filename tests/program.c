@@ -68,6 +68,7 @@ static const struct wl_pointer_listener pointer_listener = {
 };
 
 static void on_keymap(void *data, struct wl_keyboard *keyboard, uint32_t format, int32_t file, uint32_t size) {
+	CHECK(format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1); // Programs such as swaylock end otherwise.
 	close(file);
 }
 static void on_keyboard_enter(void *data, struct wl_keyboard *keyboard, uint32_t serial, struct wl_surface *surface,

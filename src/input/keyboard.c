@@ -177,5 +177,7 @@ void keyboards_add(struct server *server, struct wlr_input_device *device) {
 	keyboard->destroy.notify = on_destroy;
 	wl_signal_add(&device->events.destroy, &keyboard->destroy);
 	wl_list_insert(&server->keyboards, &keyboard->link);
-	wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
+	if (keyboard->keyboard->keymap != NULL) {
+		wlr_seat_set_keyboard(server->seat, keyboard->keyboard);
+	} // Otherwise it is one of a program, which says later what its keys are. Until then no program hears of it.
 }
