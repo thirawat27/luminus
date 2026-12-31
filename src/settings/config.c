@@ -19,6 +19,7 @@
 #include "base/words.h"
 #include "programs/trust.h"
 #include "screen/wanted.h"
+#include "settings/absence.h"
 #include "settings/rule.h"
 #include "settings/settings.h"
 #include "settings/shortcut.h"
@@ -69,7 +70,7 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 }
 
 static void complain(const char *what, char wrong[]) {
-	static const char *const words[] = {"key", "window", "screen", "start", "environment", "mouse", "swipe", "pinch", "corner",
+	static const char *const words[] = {"key", "window", "screen", "start", "environment", "away", "mouse", "swipe", "pinch", "corner",
 		"touch"};
 	const char *room = strchr(what, ' ');
 	char first[32];
@@ -106,6 +107,8 @@ static void read_line(char *line, char wrong[]) {
 		rule_add(rest, value, wrong);
 	} else if (words_begin(what, "screen", &rest)) {
 		wanted_add(rest, value, wrong);
+	} else if (words_begin(what, "away", &rest)) {
+		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
 		set_variable(rest, value, wrong);
 	} else if (strcasecmp(what, "start") == 0 || strcasecmp(what, "start trusted") == 0) {
@@ -121,6 +124,7 @@ bool config_read(const char *path, config_say say) {
 	triggers_reset();
 	rules_reset();
 	wanted_reset();
+	absences_reset();
 	forget_programs();
 	FILE *file = path != NULL ? fopen(path, "re") : NULL;
 	if (file == NULL) {
@@ -322,6 +326,10 @@ void config_print_example(FILE *file) {
 		"#start = waybar\n"
 		"# The same for one that may see the screen, type for you and hear every key, such as an input method\n"
 		"#start trusted = fcitx5\n"
+		"\n"
+		"# What happens when nobody has typed or moved anything for so long, and no film is seen\n"
+		"#away 5 minutes = lock\n"
+		"#away 10 minutes = screens off\n"
 		"\n"
 		"# Variables for all programs\n"
 		"#environment MOZ_ENABLE_WAYLAND = 1\n"

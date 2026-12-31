@@ -30,6 +30,8 @@ static const struct {
 	{"super+space", "layout next"},
 	{"super+shift+space", "layout previous"},
 	{"print", "picture"},
+	{"shift+print", "picture area"},
+	{"super+l", "lock"},
 	{"volume-up repeat", "volume up"},
 	{"volume-down repeat", "volume down"},
 	{"volume-mute", "volume mute"},

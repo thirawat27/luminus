@@ -316,6 +316,9 @@ Add a screen that only programs see, to send its picture away, such as "screen a
 \fBscreen remove\fR
 Remove the one that was added last.
 .TP
+\fBscreens [on|off]\fR
+Switch all screens on or off. They are on again as soon as somebody types or moves something.
+.TP
 \fBstage\fR
 Make the screen a stage for others to look at, or no longer.
 .TP
@@ -412,6 +415,12 @@ Open a terminal: that of $TERMINAL, or the first one that is installed.
 \fBlauncher\fR
 Open a list of all programs.
 .TP
+\fBlock\fR
+Lock the screens. This needs a program such as swaylock.
+.TP
+\fBpicture area\fR
+The same with a part of it, that you choose with the mouse. This needs slurp as well.
+.TP
 \fBpicture\fR
 Keep a picture of the screen in the folder Pictures. This needs grim.
 .TP
@@ -441,6 +450,9 @@ Play what comes next.
 .TP
 \fBplay previous\fR
 Or what was before.
+.TP
+\fBrun trusted\fR
+Start a program that may see the screen, type for you and hear every key.
 .TP
 \fBrun\fR
 Start a program: everything to the end of the line belongs to it.

@@ -300,6 +300,7 @@ They are there without being written down. This table is written by the program 
 | `screen take` | Take the window there, such as "screen take right" |
 | `screen add` | Add a screen that only programs see, to send its picture away, such as "screen add 1280x720" |
 | `screen remove` | Remove the one that was added last |
+| `screens [on\|off]` | Switch all screens on or off. They are on again as soon as somebody types or moves something |
 | `stage` | Make the screen a stage for others to look at, or no longer |
 | `stage hold` | Hold the picture of the stage still, or no longer |
 | `maximize [on\|off]` | Let the window fill the screen, or not |
@@ -332,6 +333,8 @@ They are there without being written down. This table is written by the program 
 | `layout previous` | With the one before |
 | `terminal` | Open a terminal: that of $TERMINAL, or the first one that is installed |
 | `launcher` | Open a list of all programs |
+| `lock` | Lock the screens. This needs a program such as swaylock |
+| `picture area` | The same with a part of it, that you choose with the mouse. This needs slurp as well |
 | `picture` | Keep a picture of the screen in the folder Pictures. This needs grim |
 | `volume up` | Make it louder |
 | `volume down` | Less loud |
@@ -342,6 +345,7 @@ They are there without being written down. This table is written by the program 
 | `play` | Let the music play, or pause |
 | `play next` | Play what comes next |
 | `play previous` | Or what was before |
+| `run trusted` | Start a program that may see the screen, type for you and hear every key |
 | `run` | Start a program: everything to the end of the line belongs to it |
 | `ask` | Ask the programs of the desktop for something that they know, such as Plumora |
 | `reload` | Read the settings again, which also happens whenever they are saved |

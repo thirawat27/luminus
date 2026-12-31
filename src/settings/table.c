@@ -12,6 +12,7 @@
 #include "programs/desktop.h"
 #include "programs/trust.h"
 #include "screen/extra.h"
+#include "screen/power.h"
 #include "screen/space.h"
 #include "screen/stage.h"
 #include "screen/zoom.h"
@@ -81,6 +82,7 @@ static void do_nothing(struct server *server, uint32_t value) {
 #define TERMINAL FIRST "h $TERMINAL; h foot; h kitty; h alacritty; h ghostty; h wezterm; h konsole; h ptyxis; h kgx; " \
 	"h gnome-terminal; h xfce4-terminal; h xterm"
 #define LAUNCHER FIRST "h fuzzel; h wofi --show drun; h rofi -show drun; h wmenu-run; h bemenu-run"
+#define LOCK FIRST "h swaylock -f; h hyprlock; h gtklock; h waylock"
 // Into the folder, and where there is something for it also to the clipboard.
 #define KEEP(what) \
 	"f=$(xdg-user-dir PICTURES 2>/dev/null || echo ~/Pictures); mkdir -p \"$f\"; f=$f/$(date +%Y-%m-%d-%H%M%S).png; " \
@@ -181,6 +183,8 @@ const struct action table[] = {
 	{"screen add", .says = do_add_screen, .can_say = can_add_screen,
 		.help = "Add a screen that only programs see, to send its picture away, such as \"screen add 1280x720\""},
 	{"screen remove", .does = extra_remove, .help = "Remove the one that was added last"},
+	{"screens", .turns = power_change,
+		.help = "Switch all screens on or off. They are on again as soon as somebody types or moves something"},
 	{"stage", .does = stage_change, .value = 0, .help = "Make the screen a stage for others to look at, or no longer"},
 	{"stage hold", .does = stage_hold, .value = 0, .help = "Hold the picture of the stage still, or no longer"},
 	{"maximize", .turns = deed_maximize, .help = "Let the window fill the screen, or not"},
@@ -225,9 +229,10 @@ const struct action table[] = {
 	{"layout previous", .does = layout_go, .value = 0, .help = "With the one before"},
 	{"terminal", .line = TERMINAL, .help = "Open a terminal: that of $TERMINAL, or the first one that is installed"},
 	{"launcher", .line = LAUNCHER, .help = "Open a list of all programs"},
+	{"lock", .line = LOCK, .help = "Lock the screens. This needs a program such as swaylock"},
+	{"picture", .line = PICTURE, .trusted = true, .help = "Keep a picture of the screen in the folder Pictures. This needs grim"},
 	{"picture area", .line = PICTURE_AREA, .trusted = true,
 		.help = "The same with a part of it, that you choose with the mouse. This needs slurp as well"},
-	{"picture", .line = PICTURE, .trusted = true, .help = "Keep a picture of the screen in the folder Pictures. This needs grim"},
 	{"volume up", .line = "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", .help = "Make it louder"},
 	{"volume down", .line = "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", .help = "Less loud"},
 	{"volume mute", .line = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", .help = "Turn the sound off or on"},

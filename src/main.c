@@ -48,6 +48,7 @@
 #include "screen/stage.h"
 #include "screen/zoom.h"
 #include "session.h"
+#include "settings/absence.h"
 #include "settings/command.h"
 #include "settings/config.h"
 #include "settings/layout.h"
@@ -243,6 +244,7 @@ static bool start(struct server *server, const char *config) {
 	arrange_start(server);
 	stage_start(server);
 	lock_start(server);
+	absences_start(server);
 	idle_start(server);
 	watch_start(server);
 	trusted_start(server);
@@ -303,6 +305,7 @@ static void finish(struct server *server) {
 	talk_finish(server);
 	watch_finish(server);
 	idle_finish(server);
+	absences_finish(server);
 	lock_finish(server);
 	stage_finish(server);
 	arrange_finish(server);

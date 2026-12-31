@@ -9,6 +9,8 @@
 
 #include "base/run.h"
 #include "base/server.h"
+#include "programs/trust.h"
+#include "settings/settings.h"
 
 void session_become_plain(char *words[]) {
 	static const char ending[] = "-plain";
@@ -32,4 +34,7 @@ void session_tell(const struct server *server) {
 	// What D-Bus and systemd start otherwise knows nothing of this display.
 	run("if command -v dbus-update-activation-environment > /dev/null; then exec dbus-update-activation-environment "
 		"--systemd WAYLAND_DISPLAY DISPLAY LUMINUS_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE; fi");
+	if (settings()->sharing) {
+		trust_run("[ ! -e " LUMINUS_SHARE "/share.sh ] || exec sh " LUMINUS_SHARE "/share.sh");
+	}
 }

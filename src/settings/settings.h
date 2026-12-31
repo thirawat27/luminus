@@ -19,6 +19,7 @@ enum trust {
 
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
+	bool sharing; // programs may ask for the picture of a screen, through the desktop portal
 
 	// Windows
 	int workspaces; // of each screen at the beginning

@@ -48,6 +48,9 @@ static const struct row {
 	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox"},
+	{"sharing", TYPE_YES, offsetof(struct settings, sharing), "yes", 0, 0, {0},
+		"Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts "
+			"when Luminus starts"},
 	{"usual keys", TYPE_YES, offsetof(struct settings, usual_keys), "yes", 0, 0, {0},
 		"Whether the keys, buttons and swipes at the end of this file are there without being written down"},
 	{"keyboard layout", TYPE_TEXT, offsetof(struct settings, layouts), "", 0, 0, {0},

@@ -101,12 +101,14 @@ sources = files(
 	'src/screen/away.c',
 	'src/screen/extra.c',
 	'src/screen/mode.c',
+	'src/screen/power.c',
 	'src/screen/screen.c',
 	'src/screen/space.c',
 	'src/screen/stage.c',
 	'src/screen/wanted.c',
 	'src/screen/zoom.c',
 	'src/session.c',
+	'src/settings/absence.c',
 	'src/settings/action.c',
 	'src/settings/bounds.c',
 	'src/settings/command.c',
@@ -140,10 +142,16 @@ sources = files(
 	'src/window/windows.c',
 )
 
+# What lets programs ask for the picture of a screen.
+share = get_option('prefix') / get_option('datadir') / 'luminus'
 # A desktop that starts Luminus itself keeps it to itself.
 place = get_option('session') ? get_option('bindir') : get_option('libexecdir') / 'plumora'
 if get_option('session')
 	install_data('data/luminus.desktop', install_dir: get_option('datadir') / 'wayland-sessions')
+	install_data('data/luminus-portals.conf', install_dir: get_option('datadir') / 'xdg-desktop-portal')
+	install_data('data/share.sh', 'data/choose.sh', install_dir: share)
+	configure_file(input: 'data/share.conf', output: 'share.conf', configuration: {'folder': share}, format: 'cmake@',
+		install_dir: share)
 	install_man('data/luminus.1', 'data/luminus.conf.5')
 	pages = get_option('datadir') / 'doc/luminus'
 	install_data('README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', install_dir: pages)
@@ -161,7 +169,7 @@ foreach name, effects : {'luminus': 1, 'luminus-plain': 0}
 			sources,
 			server_code,
 			include_directories: 'src',
-			c_args: '-DLUMINUS_EFFECTS=@0@'.format(effects),
+			c_args: ['-DLUMINUS_EFFECTS=@0@'.format(effects), '-DLUMINUS_SHARE="@0@"'.format(share)],
 			# SceneFX comes first: it takes the place of the scene in wlroots.
 			dependencies: [effects == 1 ? [scenefx] : [], wlroots, wayland_server, pixman, open_gl, xkbcommon, libinput, math],
 			install: true,
@@ -212,7 +220,7 @@ endforeach
 
 # Without a graphics card, and with one where there is one: that of the module vgem is enough.
 card = import('fs').exists('/dev/dri/renderD128')
-foreach name : ['adjust', 'aside', 'attention', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
+foreach name : ['adjust', 'aside', 'attention', 'away', 'choice', 'config', 'deeds', 'desktop', 'drag', 'effects', 'idle', 'lock', 'long', 'may', 'plain', 'roll', 'rules', 'screens', 'setup', 'snap', 'spaces', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
