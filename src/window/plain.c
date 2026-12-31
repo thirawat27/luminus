@@ -1,8 +1,11 @@
 #include "window/plain.h"
 
 #include <stddef.h>
+#include <string.h>
 
+#include "base/text.h"
 #include "draw/canvas.h"
+#include "draw/letters.h"
 
 enum {
 	PADDING = 8, // at both ends
@@ -10,6 +13,7 @@ enum {
 	BETWEEN = 2,
 	HOLD = 36, // beside the tabs there is always a place to hold the whole window
 	TAB = 160, // none is wider, and with more of them each one gets less
+	ROOM = 4096, // for the name, however wide the window is
 };
 
 static const uint32_t CLOSE = 0xe5484d, CALLS = 0x8576ea;
@@ -28,7 +32,7 @@ bool plain_same(const struct plain_look *one, const struct plain_look *other) {
 		same_end(&one->ends[0], &other->ends[0]) && same_end(&one->ends[1], &other->ends[1]) &&
 		one->calls == other->calls && one->tabs == other->tabs && one->own == other->own &&
 		one->calling == other->calling && one->button == other->button && one->tab == other->tab &&
-		one->down == other->down;
+		one->down == other->down && one->place == other->place;
 }
 
 static const double THICK = 1.75, HALF = 5.25; // from the middle to the end of a sign
@@ -125,6 +129,38 @@ static void draw_tabs(struct canvas *canvas, const struct plain_look *look, cons
 	}
 }
 
+// The next one of the names, up to the end of its line.
+static const char *next_words(const char **words, char name[], size_t size) {
+	const size_t length = strcspn(*words, "\n"), taken = length < size ? length : size - 1;
+	memcpy(name, *words, taken);
+	name[taken] = '\0';
+	*words += length + ((*words)[length] == '\n' ? 1 : 0);
+	return name;
+}
+
+static void draw_words(struct canvas *canvas, const struct plain_look *look, const struct plain_picture *picture) {
+	const struct paint paint = {look->signs, look->dim ? 0.65 : 1};
+	const char *words = look->words;
+	char name[TEXT_SHORT + 1];
+	struct letters_place place = {picture->left + PADDING, 0, picture->name - 2 * PADDING, look->height, 0};
+	if (look->tabs == 0 && look->place == TITLE_TEXT_MIDDLE) {
+		// In the middle of the window, as long as the buttons leave it there.
+		const double room = place.width - letters_width(next_words(&words, name, sizeof(name)), look->font);
+		const double wanted = look->width / 2.0 - picture->left - picture->name / 2.0;
+		place.along = room <= 0 ? 0 : wanted > room / 2 ? 1 : wanted < -room / 2 ? 0 : 0.5 + wanted / room;
+		words = look->words;
+	}
+	for (int at = 0; at < (look->tabs > 0 ? look->tabs : 1); at++) {
+		if (look->tabs > 0) {
+			// The sign of one that calls lies in the middle, so its name is before it.
+			place.x = picture->left + at * picture->tab + PADDING;
+			place.width = (look->calling >> at & 1) != 0 ? picture->tab / 2.0 - 2 * PADDING :
+				picture->tab - BETWEEN - 2 * PADDING;
+		}
+		letters_draw(canvas, place, next_words(&words, name, sizeof(name)), look->font, paint);
+	}
+}
+
 struct plain_picture plain_draw(const struct plain_look *look) {
 	const int ends[2] = {look->ends[0].count * (BUTTON + BETWEEN), look->ends[1].count * (BUTTON + BETWEEN)};
 	const int mark = PADDING + ends[0]; // where something can be seen of a window that calls
@@ -136,6 +172,10 @@ struct plain_picture plain_draw(const struct plain_look *look) {
 	} else if (look->calls) {
 		picture.left += PADDING;
 	}
+	if (look->tabs == 0 && look->place != TITLE_TEXT_NO && look->words[0] != '\0') {
+		const int room = look->width - picture.left - picture.right;
+		picture.name = room > ROOM ? ROOM : room > 2 * PADDING ? room : 0;
+	}
 	struct canvas *canvas = canvas_create(picture.left + picture.name + picture.right, look->height, look->scale);
 	if (canvas == NULL) {
 		return picture;
@@ -144,6 +184,9 @@ struct plain_picture plain_draw(const struct plain_look *look) {
 		canvas_round(canvas, mark, look->height / 2.0 - 4, 8, 8, 4, 0, (struct paint){CALLS, 1});
 	}
 	draw_tabs(canvas, look, &picture);
+	if (look->place != TITLE_TEXT_NO && picture.name > 0) {
+		draw_words(canvas, look, &picture);
+	}
 	draw_buttons(canvas, look, false, &picture);
 	draw_buttons(canvas, look, true, &picture);
 	picture.buffer = canvas_finish(canvas);

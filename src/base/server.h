@@ -85,6 +85,7 @@ struct server {
 		struct wl_signal renewed; // everything draws with another renderer and allocator, and the last ones go now
 		struct wl_signal lock_change; // the screens were locked or unlocked
 		struct wl_signal choice_change; // somebody chooses another window, or no longer
+		struct wl_signal asked; // const char: somebody has chosen these actions in a menu
 		struct wl_signal let_go; // the pointer holds nothing any more, without a button that went up
 		struct wl_signal settings_change; // somebody has written other ones: see settings.h
 		struct wl_signal reload; // somebody wants them to be read again

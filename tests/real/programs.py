@@ -126,32 +126,47 @@ def try_launcher():
     window("foot")
 
 
-def choose(what, line):
-    """Types a part of a line into the list that the action shows, and takes it."""
+def choose(what, line, launcher):
+    """Types a part of a line into the menu that the action shows, and takes it."""
+    before = Picture().dots
     do(what)
-    wait("the list is there", lambda: running("fuzzel"))
+    if launcher:
+        wait("the list is there", lambda: running("fuzzel"))
+    else:
+        wait("the menu is there", lambda: Picture().dots != before)
     time.sleep(1)
     write(line)
     time.sleep(0.5)
     write("-k", "Return")
-    wait("the list is gone", lambda: not running("fuzzel"))
+    if launcher:
+        wait("the list is gone", lambda: not running("fuzzel"))
+    else:
+        check(not running("fuzzel"), "another program has shown the menu")
 
 
 def try_menu():
+    """Those of Luminus itself, and the same lines in the list of another program."""
+    for launcher in (False, True):
+        use_menus(launcher)
+
+
+def use_menus(launcher):
+    kind = f"menus = {'launcher' if launcher else 'own'}\n"
+    settings(kind)
     begin("foot")
     foot = window("foot")
     begin("xterm")
     window("xterm")
-    choose("menu windows", "foot")
+    choose("menu windows", "foot", launcher)
     wait("the window of the list is used", lambda: windows("foot")[0]["active"])
     for right in (True, False):
-        choose("menu", "Fill the" if right else "As large")
+        choose("menu", "Fill the" if right else "As large", launcher)
         wait("the menu changes the window", lambda: windows("foot")[0]["maximized"] == right)
-    settings("menu A line of my own = use foot, on-top on")
-    choose("menu desktop", "line of my own")
+    settings(kind + "menu A line of my own = use foot, on-top on")
+    choose("menu desktop", "line of my own", launcher)
     wait("a line of the settings", lambda: windows("foot")[0]["on-top"])
-    choose("menu end", "Stay")
-    choose("menu", "Close")
+    choose("menu end", "Stay", launcher)
+    choose("menu", "Close", launcher)
     wait("the menu closes the window", lambda: foot["id"] not in [one["id"] for one in windows()])
 
 

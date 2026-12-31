@@ -34,6 +34,8 @@ wlroots = dependency('wlroots-0.20', version: ['>=0.20.3', '<0.21'])
 pixman = dependency('pixman-1')
 open_gl = [dependency('egl'), dependency('gbm'), dependency('glesv2')]
 xkbcommon = dependency('xkbcommon')
+# Letters: the names of windows, and menus.
+pango = dependency('pangocairo', include_type: 'system')
 libinput = dependency('libinput', version: '>=1.28')
 math = compiler.find_library('m')
 
@@ -75,6 +77,7 @@ sources = files(
 	'src/draw/canvas.c',
 	'src/draw/card.c',
 	'src/draw/effects.c',
+	'src/draw/letters.c',
 	'src/draw/picture.c',
 	'src/draw/renew.c',
 	'src/draw/shape.c',
@@ -138,6 +141,7 @@ sources = files(
 	'src/session.c',
 	'src/settings/absence.c',
 	'src/settings/action.c',
+	'src/settings/asked.c',
 	'src/settings/bounds.c',
 	'src/settings/command.c',
 	'src/settings/config.c',
@@ -162,6 +166,7 @@ sources = files(
 	'src/window/aside.c',
 	'src/window/attention.c',
 	'src/window/begin.c',
+	'src/window/board.c',
 	'src/window/choice.c',
 	'src/window/desk.c',
 	'src/window/frame.c',
@@ -172,6 +177,7 @@ sources = files(
 	'src/window/plain.c',
 	'src/window/pull.c',
 	'src/window/rearrange.c',
+	'src/window/roster.c',
 	'src/window/slide.c',
 	'src/window/snap.c',
 	'src/window/strip.c',
@@ -213,7 +219,7 @@ foreach name, effects : {'luminus': 1, 'luminus-plain': 0}
 			include_directories: 'src',
 			c_args: ['-DLUMINUS_EFFECTS=@0@'.format(effects), '-DLUMINUS_SHARE="@0@"'.format(share)],
 			# SceneFX comes first: it takes the place of the scene in wlroots.
-			dependencies: [effects == 1 ? [scenefx] : [], wlroots, wayland_server, pixman, open_gl, xkbcommon, libinput, math],
+			dependencies: [effects == 1 ? [scenefx] : [], wlroots, wayland_server, pixman, open_gl, xkbcommon, libinput, pango, math],
 			install: true,
 			install_dir: place,
 		),
@@ -307,7 +313,8 @@ driver = shared_module(
 	dependencies: [libinput, wlroots.partial_dependency(compile_args: true, includes: true)],
 	override_options: ['b_sanitize=none'],
 )
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'x11', 'x11odd', 'xwayland']
+leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'effects', 'files', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -328,7 +335,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'clai
 	}
 	needs = name != 'devices' ? [] : [driver]
 	if name != 'effects'
-		plain = {'WLR_RENDERER': 'pixman'} + before
+		plain = {'WLR_RENDERER': 'pixman'} + leaks + before
 		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
 	endif
 	if card
@@ -336,8 +343,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'clai
 			'WLR_RENDERER_ALLOW_SOFTWARE': '1',
 			# The Mesa of Debian 13 refuses LIBGL_ALWAYS_SOFTWARE with a card.
 			'MESA_LOADER_DRIVER_OVERRIDE': 'kms_swrast',
-			'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path()),
-		}
+		} + leaks
 		test(name, program, args: wms['luminus'], env: software + before, depends: needs, timeout: 60)
 	endif
 	if name == 'x11'
@@ -354,7 +360,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'choice', 'clai
 			# The memory checkers want to be loaded before everything else.
 			'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
 		}
-		test('x11 ahead', program, args: wms['luminus-plain'], env: early, depends: ahead, timeout: 60)
+		test('x11 ahead', program, args: wms['luminus-plain'], env: early + leaks, depends: ahead, timeout: 60)
 	endif
 endforeach
 

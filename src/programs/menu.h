@@ -1,5 +1,5 @@
-// Menus. A desktop shows them where there is one. Luminus itself draws no text, so otherwise a program such as fuzzel shows
-// them as a list: see data/menu.sh.
+// Menus. A desktop shows them where there is one. Otherwise Luminus does it itself, or, when the settings say so, a program
+// such as fuzzel shows them as a list: see data/menu.sh. Both have the same lines.
 #ifndef LUMINUS_MENU_H
 #define LUMINUS_MENU_H
 

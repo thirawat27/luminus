@@ -38,6 +38,8 @@ struct title {
 	int told_tab;
 	bool told_down;
 	struct plain_look look; // of the picture that is our own, with a height of 0 for none
+	char *words; // in it
+	struct wl_event_source *later; // only the words are others, or NULL
 };
 
 static struct {
@@ -89,7 +91,28 @@ static uint32_t lit_of(struct window *window) {
 		(window_root(window)->everywhere ? 1u << TITLE_EVERYWHERE : 0) | (window->on_top ? 1u << TITLE_ON_TOP : 0);
 }
 
-static void draw(struct title *title) {
+// The name of the window, or that of each tab.
+static char *words_of(const struct window *window) {
+	struct text words = {0};
+	const struct window *other = tabs_window(window, 0);
+	text_add_short(&words, other == NULL ? window->kind->title(window) : "");
+	for (int tab = 0; other != NULL; other = tabs_window(window, ++tab)) {
+		text_add(&words, "%s", tab > 0 ? "\n" : "");
+		text_add_short(&words, other->kind->title(other));
+	}
+	return words.bytes != NULL ? words.bytes : strdup("");
+}
+
+static void draw(struct title *title, bool words_now);
+
+static void draw_later(void *data) {
+	struct title *title = data;
+	title->later = NULL;
+	draw(title, true);
+}
+
+// A program may change its name as often as it likes, so other words alone wait until all that it says has been read.
+static void draw(struct title *title, bool words_now) {
 	const struct settings *now = settings();
 	struct window *window = title->window;
 	const struct window *other;
@@ -103,13 +126,24 @@ static void draw(struct title *title) {
 		.dim = !window->active && !window->calls && !own_signs,
 		.ends = {now->title_left, now->title_right}, .lit = lit_of(window),
 		.tabs = tabs_count(window), .own = tabs_number(window), .button = title->told_button, .tab = title->told_tab,
-		.down = title->told_down};
+		.down = title->told_down, .place = now->title_text, .font = now->font};
 	for (int tab = 0; (other = tabs_window(window, tab)) != NULL; tab++) {
 		look.calling |= other->calls ? 1u << tab : 0;
 	}
-	if (plain_same(&look, &title->look)) {
+	const bool same = plain_same(&look, &title->look);
+	char *words = !same || look.place != TITLE_TEXT_NO ? words_of(window) : NULL;
+	if (words == NULL || (same && strcmp(words, title->words) == 0)) {
+		free(words);
 		return;
 	}
+	if (same && !words_now) {
+		title->later = title->later != NULL ? title->later :
+			wl_event_loop_add_idle(parts.server->loop, draw_later, title);
+		free(words);
+		return;
+	}
+	free(title->words);
+	look.words = title->words = words;
 	title->look = look;
 	const struct plain_picture picture = plain_draw(&look);
 	if (picture.buffer == NULL) {
@@ -230,7 +264,7 @@ void title_point(struct title *title, enum title_button button, int tab, bool do
 		luminus_frame_v1_send_pointer(title->resource, button, down ? 1 : 0, (uint32_t)tab);
 		luminus_frame_v1_send_done(title->resource);
 	}
-	draw(title);
+	draw(title, false);
 }
 
 // What the program says about one title
@@ -370,6 +404,10 @@ static void use_own_style(void) {
 }
 
 static void on_settings_change(struct wl_listener *listener, void *data) {
+	struct title *title;
+	wl_list_for_each(title, &parts.titles, link) {
+		title->look.height = 0; // The font may be another one.
+	}
 	use_own_style();
 }
 
@@ -432,6 +470,10 @@ void title_destroy(struct title *title) {
 	}
 	wlr_scene_node_destroy(&title->tree->node);
 	wl_list_remove(&title->link);
+	if (title->later != NULL) {
+		wl_event_source_remove(title->later);
+	}
+	free(title->words);
 	free(title->told_title);
 	free(title->told_program);
 	free(title->told_tabs);
@@ -450,6 +492,6 @@ void title_update(struct title *title, int above, int below) {
 	wlr_scene_rect_set_size(title->ground, width, height);
 	effects_round_rect(title->ground, (struct corners){above, above, below, below});
 	strip_put(&title->strip, width);
-	draw(title);
+	draw(title, false);
 	tell(title);
 }

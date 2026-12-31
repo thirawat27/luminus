@@ -50,7 +50,7 @@ an older one.
 ## The first five minutes
 
 1. Press **Super+Enter** for a terminal. It opens the first one that you have, such as `foot` or `kitty`.
-2. Tap **Super** alone for a list of all programs. This needs a launcher. `fuzzel` comes along with the installation.
+2. Tap **Super** alone for a list of all programs. That is the launcher. `fuzzel` comes along with the installation.
 3. Press **Super+Left** and **Super+Right** to put windows side by side, and **Super+Up** to fill the screen.
 4. Press **Super+T**. Now the windows arrange themselves. Press it again for the next way.
 5. Open `~/.config/luminus/luminus.conf`. Luminus has written it for you, with every setting and every key in it. Take
@@ -86,7 +86,7 @@ luminus watch                      # a line of JSON whenever something changes
 - Settings for all mice and touchpads, or for a single one.
 - [Menus](docs/keys.md#menus) for windows, for programs and to leave, with lines of your own.
 
-Titles have buttons and no text, unless [another program](docs/titles.md) draws them.
+Titles show the name of the window and the buttons that you want. [Another program](docs/titles.md) can draw them too.
 
 ## Documents
 

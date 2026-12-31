@@ -1,4 +1,4 @@
-// Tells on the screen what is wrong with the settings: through notify-send, as Luminus itself draws no text.
+// Tells on the screen what is wrong with the settings: through notify-send, where all other messages are as well.
 #ifndef LUMINUS_NOTICE_H
 #define LUMINUS_NOTICE_H
 

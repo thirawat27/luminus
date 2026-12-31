@@ -22,6 +22,7 @@ Once there is a release you do not have to build anything: [installing](install.
 - SceneFX 0.5, with its patches
 - Wayland 1.24 and wayland-protocols 1.47 or newer
 - xkbcommon, libinput, pixman, EGL, GBM and OpenGL ES
+- Pango and Cairo, for the letters of titles and menus, and at least one font
 - Xwayland, if you use programs for X11
 
 wlroots of your distribution is not enough: without the patches the round corners of `luminus-plain` cannot be built.

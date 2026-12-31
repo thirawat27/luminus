@@ -1,12 +1,15 @@
 #include "window/outline.h"
 
 #include "base/server.h"
+#include "base/text.h"
 #include "draw/effects.h"
 #include "draw/scene.h"
 #include "programs/desktop.h"
 #include "screen/screen.h"
 #include "settings/settings.h"
+#include "window/board.h"
 #include "window/choice.h"
+#include "window/roster.h"
 #include "window/window.h"
 
 enum {
@@ -78,9 +81,33 @@ static void show(struct window *window) {
 	effects_line_place(line, around, radius, WIDTH, violet);
 }
 
+// The names of all that can be chosen.
+static void list(struct server *server, const struct window *chosen) {
+	struct text lines = {0};
+	struct window *window;
+	int count = 0, number = -1;
+	wl_list_for_each(window, &server->windows, link) {
+		if (count < ROSTER_MOST && window->identifier != NULL && choice_has(window)) {
+			number = window == chosen ? count : number;
+			roster_add_window(&lines, window);
+			count++;
+		}
+	}
+	if (count > 0 && !lines.failed) {
+		board_show(server, lines.bytes, number);
+	}
+	text_finish(&lines);
+}
+
 static void on_change(struct wl_listener *listener, void *data) {
 	struct window *window = choice_window();
 	clear();
+	if (!board_is_open()) {
+		board_close();
+	}
+	if (window != NULL && settings()->choice_list && !desktop_is_there()) {
+		list(window->server, window);
+	}
 	if (window != NULL && settings()->choice_outline && !desktop_is_there()) {
 		show(window);
 	}

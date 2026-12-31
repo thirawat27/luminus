@@ -247,8 +247,9 @@ Put a player or your notes aside. Then `aside show` calls them on whatever works
 
 As long as you hold Alt after Alt+Tab, the arrows, Tab and Shift+Tab go on to other windows. Enter takes the one that is
 chosen, F4 closes it, and Escape leaves all as it was. The chosen window is shown in front, with a line around it. Of
-one that was put away you see the place. A list of windows comes from a [desktop](protocol.md), and then there is no
-line. Without one `choice outline = no` takes the line away, and Super+Tab shows [a list with the titles](#menus).
+one that was put away you see the place. A list with the names of all windows is there as well, and a
+click on a name takes that window. `choice list = no` takes the list away, and `choice outline = no` the line. A
+[desktop](protocol.md) shows a list of its own instead of both.
 
 With `move` and `resize` the arrows go by 16 points, or with Shift by one.
 
@@ -266,8 +267,24 @@ menu My files   = run thunar
 menu Two halves = snap left, look next, snap right
 ```
 
-Luminus draws no text, so the program that `launcher` uses shows these lists, such as `fuzzel`. A desktop shows menus of
-its own instead. A line of the menu cannot use `run trusted`, unless [you trust all programs](share.md).
+With ` > ` between names there is a menu in the menu, as deep as you like:
+
+```conf
+menu Office > Letters = run libreoffice --writer
+menu Office > Tables  = run libreoffice --calc
+```
+
+| In a menu | What it does |
+|---|---|
+| Up, Down, Home, End, Page Up, Page Down | Go to another line |
+| Enter, or a click | Does what the line says |
+| Letters | Leave only the lines that have them, also those of menus in the menu |
+| Backspace | Takes the last letter back |
+| Right and Left | Go into a menu and out of it |
+| Escape, or a click beside the menu | Closes it |
+
+Luminus draws these menus itself, with the colors and the `font` of the titles. With `menus = launcher` the program that
+`launcher` uses shows them as a list, such as `fuzzel`. A desktop shows menus of its own instead. A line of the menu cannot use `run trusted`, unless [you trust all programs](share.md).
 
 ## The usual keys
 

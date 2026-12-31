@@ -17,6 +17,14 @@ struct canvas *canvas_create(int width, int height, double scale);
 // The picture that has become of it. Whoever gets it drops it.
 struct wlr_buffer *canvas_finish(struct canvas *canvas);
 
+// What others draw into: each dot has its strength already in its colors, as Cairo wants it.
+struct canvas_dots {
+	uint32_t *pixels;
+	int width, height;
+	double scale;
+};
+struct canvas_dots canvas_dots(struct canvas *canvas);
+
 // All lengths are in points. With a line only the edge is drawn, this thick, and with 0 the whole shape is filled.
 void canvas_round(struct canvas *canvas, double x, double y, double width, double height, double round, double line,
 	struct paint paint);

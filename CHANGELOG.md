@@ -35,8 +35,10 @@ The first one.
 - Light for the night.
 - A magnifier, for the whole screen or as a lens, screens that only programs see, and actions that ask what a window is
   like: `if` and `each`.
-- Plain titles, or those of another program, with the protocol `luminus-shell`.
-- Menus for windows, for programs and to leave, and a list of all windows, shown by a program such as `fuzzel`.
+- Titles with the name of the window in any language, or those of another program, with the protocol `luminus-shell`.
+- Menus for windows, for programs and to leave, with menus in them, and a list of all windows that Alt+Tab shows as well.
+  Luminus draws them itself, or a program such as `fuzzel` does.
+- Whoever builds Luminus needs Pango and Cairo.
 - Games can hold the pointer.
 - Keys that work while the screens are locked, that act when they go up, or that count by their place on the keyboard.
 - Lines with `device` for one mouse, touchpad, touchscreen or tablet, and more choices for all of them.

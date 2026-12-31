@@ -28,6 +28,17 @@ enum tearing {
 	TEARING_FULLSCREEN, // for a window that fills its screen and asks for it
 };
 
+enum title_text {
+	TITLE_TEXT_NO,
+	TITLE_TEXT_LEFT,
+	TITLE_TEXT_MIDDLE,
+};
+
+enum menus {
+	MENUS_OWN,
+	MENUS_LAUNCHER, // shown as a list by a program such as fuzzel
+};
+
 enum x11 {
 	X11_NEEDED, // Xwayland runs as long as there is a program that needs it
 	X11_ALWAYS,
@@ -147,7 +158,9 @@ struct settings {
 	int gap; // around windows that share a screen
 	int corners; // how round they are
 	bool animations; // ask settings_animated()
-	bool choice_outline; // while somebody chooses with Alt+Tab
+	bool choice_outline, choice_list; // while somebody chooses with Alt+Tab
+	enum menus menus; // while no desktop shows them
+	char *font; // of all letters
 	int region_key; // enum region_key
 	int edge_pull, edge_snap; // points
 	int pull_off; // points that a window which fills something is pulled until it comes along
@@ -161,6 +174,7 @@ struct settings {
 	unsigned shadow_color;
 	bool titles; // as long as no program of a desktop draws them
 	int title_height;
+	enum title_text title_text; // the name of the window
 	bool title_filled; // also windows that fill the screen have one
 	struct title_end title_left, title_right;
 	unsigned title_color, title_signs, line_color; // 0xrrggbb

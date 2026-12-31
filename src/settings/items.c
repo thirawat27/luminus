@@ -6,7 +6,6 @@
 
 #include "base/text.h"
 #include "base/words.h"
-#include "settings/action.h"
 
 enum {
 	MOST = 64, // lines
@@ -28,14 +27,6 @@ void items_add(const char *name, const char *value, char wrong[]) {
 		snprintf(wrong, WORDS_MESSAGE, "\"menu\" needs a name without tabs, such as \"menu My files\"");
 		return;
 	}
-	// The program that shows the menu asks for it as a script does.
-	orders_by_script(true);
-	struct orders *orders = orders_read(value, wrong);
-	orders_by_script(false);
-	if (orders == NULL) {
-		return;
-	}
-	orders_free(orders);
 	parts.lines[parts.count].name = strdup(name);
 	parts.lines[parts.count++].value = strdup(value);
 }

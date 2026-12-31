@@ -63,6 +63,7 @@
 #include "screen/zoom.h"
 #include "session.h"
 #include "settings/absence.h"
+#include "settings/asked.h"
 #include "settings/command.h"
 #include "settings/config.h"
 #include "settings/layout.h"
@@ -71,6 +72,7 @@
 #include "settings/start.h"
 #include "settings/trigger.h"
 #include "window/attention.h"
+#include "window/board.h"
 #include "window/glide.h"
 #include "window/memory.h"
 #include "window/outline.h"
@@ -200,6 +202,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.renewed);
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
+	wl_signal_init(&server->events.asked);
 	wl_signal_init(&server->events.let_go);
 	wl_signal_init(&server->events.settings_change);
 	wl_signal_init(&server->events.reload);
@@ -288,7 +291,9 @@ static bool start(struct server *server, const char *config) {
 	attention_start(server);
 	list_start(server);
 	desktop_start(server);
+	board_start(server);
 	outline_start(server);
+	asked_start(server);
 	rules_start(server);
 	spaces_start(server);
 	arrange_start(server);
@@ -364,7 +369,9 @@ static void finish(struct server *server) {
 	arrange_finish(server);
 	spaces_finish(server);
 	rules_finish(server);
+	asked_finish(server);
 	outline_finish(server);
+	board_finish(server);
 	desktop_finish(server);
 	list_finish(server);
 	attention_finish(server);

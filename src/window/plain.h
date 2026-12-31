@@ -1,5 +1,5 @@
 // A title without a program that draws it: the buttons that the settings want at both ends, and the tabs of windows that
-// share a place. It has no names, since letters need more than a window manager has.
+// share a place, with the names of the windows.
 #ifndef LUMINUS_PLAIN_H
 #define LUMINUS_PLAIN_H
 
@@ -24,6 +24,9 @@ struct plain_look {
 	uint32_t calling; // a bit for each tab whose window calls
 	int button, tab; // below the pointer: the number of the button, and that of the tab from 1 on
 	bool down;
+	const char *words; // the name of the window, or that of each tab, with \n between them
+	enum title_text place; // of the name
+	const char *font;
 };
 
 struct plain_picture {
@@ -33,6 +36,7 @@ struct plain_picture {
 	int tab; // the width of each
 };
 
+// Whether they are the same, but for the words and their font.
 bool plain_same(const struct plain_look *one, const struct plain_look *other);
 struct plain_picture plain_draw(const struct plain_look *look);
 

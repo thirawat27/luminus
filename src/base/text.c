@@ -99,6 +99,15 @@ void text_add_plain(struct text *text, const char *value) {
 	}
 }
 
+void text_add_short(struct text *text, const char *value) {
+	const size_t before = text->length;
+	text_add_plain(text, value);
+	if (text->length > before) {
+		text->length = before + (size_t)text_short(text->bytes + before);
+		text->bytes[text->length] = '\0';
+	}
+}
+
 int text_short(const char *value) {
 	const int most = TEXT_SHORT;
 	int length = (int)strnlen(value, most);

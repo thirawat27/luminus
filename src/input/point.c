@@ -10,6 +10,7 @@
 #include "input/cursor.h"
 #include "input/follow.h"
 #include "input/grab.h"
+#include "window/board.h"
 #include "window/frame.h"
 
 static double origin_x, origin_y; // of the surface that has the pointer
@@ -33,6 +34,12 @@ static void pass(struct server *server, uint32_t time, bool by_hand) {
 	// their own.
 	if (state->button_count > 0 && state->focused_surface != NULL && !wlr_seat_pointer_has_grab(seat)) {
 		wlr_seat_pointer_notify_motion(seat, time, server->cursor->x - origin_x, server->cursor->y - origin_y);
+		return;
+	}
+	if (board_is_open() && !grab_is_on()) {
+		cursor_show(server, frame_point(NULL, 0, 0));
+		wlr_seat_pointer_notify_clear_focus(seat);
+		board_point(server->cursor->x, server->cursor->y);
 		return;
 	}
 	struct below below = below_at(server, server->cursor->x, server->cursor->y);

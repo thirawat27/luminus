@@ -71,7 +71,7 @@ static bool becomes(struct program *program, uint32_t color, bool there) {
 }
 
 static const char usual[] = "title color = #203040\ntitle buttons = #00ffff\nline color = #ff00ff\ncorners = 0\n"
-	"shadows = no\n";
+	"shadows = no\ntitle text = no\n";
 
 static void buttons(struct program *program) {
 	struct sheet *red = window_open(program, 400, 300, RED, "Red");

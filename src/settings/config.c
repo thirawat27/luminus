@@ -15,6 +15,7 @@
 #include "screen/label.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
+#include "settings/action.h"
 #include "settings/items.h"
 #include "settings/files.h"
 #include "settings/lines.h"
@@ -42,6 +43,17 @@ static struct {
 } parts;
 
 // Reading
+
+// The program that shows the menu asks for it as a script does.
+static void add_item(const char *name, const char *value, char wrong[]) {
+	orders_by_script(true);
+	struct orders *orders = orders_read(value, wrong);
+	orders_by_script(false);
+	if (orders != NULL) {
+		orders_free(orders);
+		items_add(name, value, wrong);
+	}
+}
 
 static void set_variable(const char *name, const char *value, char wrong[]) {
 	if (name[0] == '\0' || strchr(name, ' ') != NULL || setenv(name, value, 1) != 0) {
@@ -97,7 +109,7 @@ static void read_line(char *line, char wrong[]) {
 	} else if (words_begin(what, "away", &rest)) {
 		absences_add(rest, value, wrong);
 	} else if (words_begin(what, "menu", &rest)) {
-		items_add(rest, value, wrong);
+		add_item(rest, value, wrong);
 	} else if (words_begin(what, "environment", &rest)) {
 		set_variable(rest, value, wrong);
 	} else if (!starts_add(what, value, wrong) && !settings_set(what, value, wrong) && !trigger_set(what, value, wrong)) {
@@ -344,6 +356,8 @@ void config_print_example(FILE *file) {
 		"\n"
 		"# More lines in the menu of Super+X\n"
 		"#menu My files = run thunar\n"
+		"# With > between names there is a menu in it\n"
+		"#menu Office > Letters = run libreoffice --writer\n"
 		"\n"
 		"# Another file with such lines, in the place of this one. A name alone lies beside this file\n"
 		"#include = other.conf\n"

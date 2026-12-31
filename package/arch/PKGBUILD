@@ -6,7 +6,7 @@ pkgdesc='A Wayland window manager that is easy to set up'
 arch=(x86_64)
 url='https://github.com/thirawat27/luminus'
 license=(Apache-2.0 MIT)
-depends=(glibc hwdata lcms2 libdisplay-info libdrm libglvnd libinput libliftoff libxcb libxkbcommon mesa pixman polkit
+depends=(glibc hwdata lcms2 libdisplay-info libdrm libglvnd libinput libliftoff libxcb libxkbcommon mesa pango pixman polkit
     seatd systemd-libs vulkan-icd-loader wayland xcb-util-errors xcb-util-renderutil xcb-util-wm xkeyboard-config)
 # pacman does not install these by itself. package/install.sh does.
 optdepends=('adwaita-cursors: a pointer that looks the same everywhere'
@@ -16,6 +16,7 @@ optdepends=('adwaita-cursors: a pointer that looks the same everywhere'
     'grim: pictures of the screen'
     'slurp: pictures of a part of the screen'
     'swaylock: locks the screen'
+    'ttf-dejavu: letters, when there is no other font'
     'wireplumber: sharing the screen, and the keys for sound'
     'wl-clipboard: pictures of the screen in the clipboard'
     'xdg-desktop-portal: sharing the screen'

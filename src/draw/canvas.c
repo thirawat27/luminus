@@ -51,6 +51,10 @@ struct wlr_buffer *canvas_finish(struct canvas *canvas) {
 	return &canvas->buffer;
 }
 
+struct canvas_dots canvas_dots(struct canvas *canvas) {
+	return (struct canvas_dots){canvas->pixels, canvas->buffer.width, canvas->buffer.height, canvas->scale};
+}
+
 // Lays the color over the pixel. The strength of it is from 0 to 1.
 static void put(uint32_t *pixel, uint32_t color, double strength) {
 	uint32_t mixed = 0;

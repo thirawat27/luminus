@@ -20,7 +20,7 @@ enum {
 };
 
 #define COLORS "title color = #203040\ntitle buttons = #00ffff\nline color = #ff00ff\ncorners = 0\nshadows = no\n" \
-	"edge pull = 0\n"
+	"edge pull = 0\ntitle text = no\n"
 
 static char path[] = "/tmp/luminus-looks-XXXXXX";
 

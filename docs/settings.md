@@ -93,10 +93,11 @@ This table is written by the program itself.
 | `title height` | 20 to 80 | `36` | How high they are |
 | `title color` | a color | `#42434e` | What they are made of |
 | `title color unused` | a color | empty | The same for windows that are not used now. Empty is as above |
-| `title buttons` | a color | `#f7f7fa` | The color of the buttons and tabs on them |
+| `title buttons` | a color | `#f7f7fa` | The color of the buttons, the names and the tabs on them |
 | `title buttons unused` | a color | empty | The same for windows that are not used now. Empty is as above, but a little weaker |
 | `title left` | a list of hide, fill, close, menu, roll, everywhere and on-top | empty | Which buttons are at the left end of a title |
 | `title right` | a list of hide, fill, close, menu, roll, everywhere and on-top | `hide, fill, close` | Which ones are at the right end |
+| `title text` | no, left or middle | `middle` | Where the name of the window is on its title, or no for none |
 | `title filled` | yes or no | `yes` | Whether windows that fill the screen keep their title. Those with tabs always do |
 | `line color` | a color | `#565866` | The color of the thin line around windows with a title |
 | `line color unused` | a color | empty | The same for windows that are not used now. Empty is as above |
@@ -107,6 +108,9 @@ This table is written by the program itself.
 | `x11` | needed, always or no | `needed` | Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when Luminus starts |
 | `animations` | yes or no | `yes` | Whether anything moves by itself: windows that go to their new place, and workspaces when the fingers let go |
 | `choice outline` | yes or no | `yes` | Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list |
+| `choice list` | yes or no | `yes` | Whether Alt+Tab shows a list with the names of the windows, when no desktop does |
+| `menus` | own or launcher | `own` | Who shows menus when no desktop does: Luminus itself, or the program that shows the list of all programs |
+| `font` | text | `Sans 10` | The letters of titles and menus: a name, perhaps a word such as Bold, and a size in points from 4 to 40 |
 | `trust` | chosen or all | `chosen` | Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox |
 | `sharing` | yes or no | `yes` | Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts when Luminus starts |
 | `session` | console, yes or no | `console` | Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a console or a login screen and not in a window, always, or never. It counts when Luminus starts |
@@ -171,9 +175,18 @@ title buttons = #ffffff
 line color    = #3a3a3a
 ```
 
-Luminus draws a title for each window that does not draw one itself, with three buttons: hide, fill and close. The
-titles have no text. A desktop can [draw them in another way](titles.md), and then these colors and buttons do not
-count.
+Luminus draws a title for each window that does not draw one itself, with the name of
+the window and three buttons: hide, fill and close. A desktop can [draw them in another way](titles.md), and then these
+colors and buttons do not count.
+
+The name is in the middle. Put it at the left, take it away, or choose other letters, which menus have as well:
+
+```conf
+title text = left
+font       = Noto Sans Bold 11
+```
+
+`fc-list : family` in a terminal shows the fonts that you have. Without the one that you name, a similar one is taken.
 
 Other buttons, or at the other end, and other colors for the windows that are not used now:
 

@@ -22,6 +22,7 @@
 #include "screen/screen.h"
 #include "settings/trigger.h"
 #include "window/frame.h"
+#include "window/board.h"
 #include "window/glide.h"
 
 enum {
@@ -119,7 +120,7 @@ static void land(struct finger *finger, uint32_t time, bool alone) {
 	const double x = finger->from_x, y = finger->from_y;
 	const struct below below = below_at(server, x, y);
 	finger->role = ROLE_NONE;
-	if (below.surface != NULL && wlr_surface_accepts_touch(below.surface, server->seat)) {
+	if (below.surface != NULL && !board_is_open() && wlr_surface_accepts_touch(below.surface, server->seat)) {
 		if (alone) {
 			press_use(server, &below);
 		}

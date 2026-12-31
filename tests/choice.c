@@ -45,7 +45,7 @@ static void outline(const char *manager, bool wanted) {
 	enum { RED = 0xffff0000, GREEN = 0xff00ff00, VIOLET = 0xff8576ea };
 	char path[] = "/tmp/luminus-choice-XXXXXX";
 	const int file = mkstemp(path);
-	const char *text = wanted ? "titles = no\n" : "titles = no\nchoice outline = no\n";
+	const char *text = wanted ? "titles = no\nchoice list = no\n" : "titles = no\nchoice list = no\nchoice outline = no\n";
 	CHECK(file >= 0 && write(file, text, strlen(text)) == (ssize_t)strlen(text) && close(file) == 0);
 	struct program *program = program_start_with(manager, path);
 	const uint32_t ground = dot(program, 5, 5);

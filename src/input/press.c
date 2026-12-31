@@ -14,6 +14,7 @@
 #include "settings/settings.h"
 #include "settings/trigger.h"
 #include "window/adjust.h"
+#include "window/board.h"
 #include "window/choice.h"
 #include "window/desk.h"
 #include "window/frame.h"
@@ -149,6 +150,9 @@ static bool hold(struct server *server, struct trigger trigger, struct window *w
 bool press(struct server *server, uint32_t button, uint32_t time, bool held) {
 	glides_stop(); // so that it hits what it is about
 	const double x = server->cursor->x, y = server->cursor->y;
+	if (board_click(x, y)) {
+		return true;
+	}
 	struct below below = below_at(server, x, y);
 	if (hold_is_still()) {
 		// Nobody sees where the pointer is, so what came over it was not meant.
@@ -174,6 +178,13 @@ bool press(struct server *server, uint32_t button, uint32_t time, bool held) {
 bool press_scroll(struct server *server, const struct wlr_pointer_axis_event *event) {
 	const bool across = event->orientation == WL_POINTER_AXIS_HORIZONTAL_SCROLL;
 	const double steps = event->delta_discrete != 0 ? (double)event->delta_discrete / TURN : event->delta / FINGERS;
+	if (board_is_open()) {
+		static double turned;
+		turned = across ? 0 : turned + fmax(-STEPS, fmin(STEPS, steps));
+		board_scroll(server->cursor->x, server->cursor->y, (int)turned);
+		turned -= trunc(turned);
+		return true;
+	}
 	const struct below below = below_at(server, server->cursor->x, server->cursor->y);
 	struct trigger trigger = {TRIGGER_MOUSE, .modifiers = held_keys(server), .place = place_of(server, &below, true),
 		.which = across ? (steps < 0 ? MOUSE_TO_LEFT : MOUSE_TO_RIGHT) : (steps < 0 ? MOUSE_UP : MOUSE_DOWN)};

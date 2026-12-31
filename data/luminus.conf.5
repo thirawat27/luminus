@@ -215,7 +215,7 @@ The same for windows that are not used now. Empty is as above.
 Without it: empty.
 .TP
 \fBtitle buttons\fR = a color
-The color of the buttons and tabs on them.
+The color of the buttons, the names and the tabs on them.
 Without it: #f7f7fa.
 .TP
 \fBtitle buttons unused\fR = a color
@@ -229,6 +229,10 @@ Without it: empty.
 \fBtitle right\fR = \fIa list of hide, fill, close, menu, roll, everywhere and on\-top\fR
 Which ones are at the right end.
 Without it: hide, fill, close.
+.TP
+\fBtitle text\fR = \fIno, left or middle\fR
+Where the name of the window is on its title, or no for none.
+Without it: middle.
 .TP
 \fBtitle filled\fR = \fIyes or no\fR
 Whether windows that fill the screen keep their title. Those with tabs always do.
@@ -269,6 +273,18 @@ Without it: yes.
 \fBchoice outline\fR = \fIyes or no\fR
 Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list.
 Without it: yes.
+.TP
+\fBchoice list\fR = \fIyes or no\fR
+Whether Alt+Tab shows a list with the names of the windows, when no desktop does.
+Without it: yes.
+.TP
+\fBmenus\fR = \fIown or launcher\fR
+Who shows menus when no desktop does: Luminus itself, or the program that shows the list of all programs.
+Without it: own.
+.TP
+\fBfont\fR = text
+The letters of titles and menus: a name, perhaps a word such as Bold, and a size in points from 4 to 40.
+Without it: Sans 10.
 .TP
 \fBtrust\fR = \fIchosen or all\fR
 Which programs may see the screen, type for you and hear every key: those behind "start trusted" and "run trusted", or all that are not in a sandbox.

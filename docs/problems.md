@@ -16,13 +16,18 @@ Ask `luminus check`. It reads the same file, and says which line is wrong. If it
 - Is the same setting there again further below? The last one counts.
 - `start` only counts when Luminus begins, and `environment` for programs that start afterwards.
 
+## Names and menus are boxes in the place of letters
+
+There is no font for this language, or none at all. Install one, such as `fonts-noto` on Debian and Ubuntu,
+`google-noto-sans-fonts` on Fedora, or `noto-fonts` on Arch, and start Luminus again.
+
 ## A key does nothing
 
 - It may start a program that is not installed. Super alone needs a launcher, and the keys for sound and light need
   other programs: see [the end of the list](keys.md#all-actions).
 - Try the action by itself: `luminus do terminal`.
 - A menu or a program that keeps the whole keyboard gets all keys first.
-- Menus and the list of windows need a program such as `fuzzel`, as the launcher does.
+- With `menus = launcher` menus need a program such as `fuzzel`, as the launcher does. `menus = own` needs none.
 - A program with another computer in it, such as a virtual machine, may have all keys while you use its window.
   **Super+Escape** takes them back. `programs take keys = no` keeps them from all programs.
 
