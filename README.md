@@ -77,6 +77,7 @@ luminus watch                      # a line of JSON whenever something changes
 - Workspaces for each screen, and a screen for others to look at, whose picture can be held.
 - Blur, shadows, round corners and a magnifier. Without a graphics card it goes on without blur and shadows.
 - Pictures of the screen and sharing it, only for programs that you name.
+- [HDR and profiles](docs/screens.md#hdr-and-colors) for the colors of a screen, together with blur and shadows.
 - Input methods for Chinese, Japanese and more, keyboards on the screen, and light for the night.
 - Locking and switching the screens off when nobody is there, and programs for X11.
 - [Help for hands](docs/settings.md#help-for-hands) that find a keyboard or a mouse hard: sticky, slow and bounce keys,
