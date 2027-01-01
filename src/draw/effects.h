@@ -17,6 +17,8 @@ struct wlr_scene_tree;
 bool effects_exist(void);
 // NULL when this window manager cannot draw on this computer, or only too slowly.
 struct wlr_renderer *effects_renderer(struct wlr_backend *backend);
+// Whether it can change the colors of programs and of the finished picture.
+bool effects_colors(const struct wlr_renderer *renderer);
 void effects_start(struct server *server);
 
 struct corners {

@@ -7,6 +7,8 @@
 struct setup;
 struct wlr_output;
 
+enum { PROFILE_PATH = 1024 };
+
 void wanted_reset(void);
 // `which` is the name of a socket such as HDMI-A-1, or what the screen says about itself, with * for any letters. What is
 // wrong with it is in `wrong`, or it is empty.
@@ -15,5 +17,8 @@ void wanted_add(const char *which, const char *what, char wrong[]);
 void wanted_apply(const struct wlr_output *output, const char *name, struct setup *setup);
 // What is left of this part of the screen without the margins that somebody wants.
 struct wlr_box wanted_room(const struct wlr_output *output, const char *name, struct wlr_box box);
+
+// The file with the profile of its colors, or "" without one.
+const char *wanted_profile(const struct wlr_output *output, const char *name);
 
 #endif

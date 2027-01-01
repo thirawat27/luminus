@@ -43,10 +43,11 @@ static void on_failed(void *data, struct zwlr_output_power_v1 *power) {
 static const struct zwlr_output_power_v1_listener power_listener = {.mode = on_mode, .failed = on_failed};
 
 static void on_size(void *data, struct zwlr_gamma_control_v1 *control, uint32_t size) {
-	CHECK(!"this screen has a table of colors");
+	CHECK(size > 1);
+	*(int *)data = 1;
 }
 static void on_refused(void *data, struct zwlr_gamma_control_v1 *control) {
-	*(bool *)data = true;
+	*(int *)data = -1;
 }
 static const struct zwlr_gamma_control_v1_listener gamma_listener = {.gamma_size = on_size, .failed = on_refused};
 
@@ -80,14 +81,15 @@ int main(int count, char *words[]) {
 	zwlr_output_power_v1_add_listener(power, &power_listener, NULL);
 	struct sheet *red = window_open(program, 400, 300, RED, "Red");
 
-	// A program for the light at night hears that the screens of a test cannot do that.
-	bool refused = false;
+	// A program for the light at night hears whether that can be done. The screens of a test have no table of colors, so
+	// it has to be drawn.
+	int answer = 0;
 	CHECK(colors != NULL);
 	struct zwlr_gamma_control_v1 *control =
 		zwlr_gamma_control_manager_v1_get_gamma_control(colors, program->output);
-	zwlr_gamma_control_v1_add_listener(control, &gamma_listener, &refused);
+	zwlr_gamma_control_v1_add_listener(control, &gamma_listener, &answer);
 	program_settle(program);
-	CHECK(refused);
+	CHECK(answer == (program->effects != NULL ? 1 : -1));
 	zwlr_gamma_control_v1_destroy(control);
 
 	// Each one in its turn, counted from the last key.

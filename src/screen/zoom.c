@@ -14,6 +14,7 @@
 #include "base/server.h"
 #include "draw/scene.h"
 #include "screen/meter.h"
+#include "screen/pace.h"
 #include "settings/settings.h"
 
 static const double largest = 16;
@@ -44,15 +45,6 @@ static void on_gone(struct wl_listener *listener, void *data) {
 	let_go();
 }
 
-// Every dot of it changes, and whoever takes pictures of this screen hears of it.
-static void draw_again(struct wlr_output *output) {
-	pixman_region32_t all;
-	pixman_region32_init_rect(&all, 0, 0, (unsigned)output->width, (unsigned)output->height);
-	struct wlr_output_event_damage event = {.output = output, .damage = &all};
-	wl_signal_emit_mutable(&output->events.damage, &event);
-	pixman_region32_fini(&all);
-}
-
 // The card would draw the pointer as small as ever. And while one window fills the screen, its own picture would come in
 // place of that of the screen, in a size of its own.
 static void hold(struct wlr_output *output, bool on) {
@@ -65,7 +57,7 @@ static void lay_down(void) {
 	if (output != NULL) {
 		let_go();
 		hold(output, false);
-		draw_again(output);
+		pace_again(output);
 	}
 }
 
@@ -81,7 +73,7 @@ static void follow(void) {
 	parts.gone.notify = on_gone;
 	wl_signal_add(&output->events.destroy, &parts.gone);
 	hold(output, true);
-	draw_again(output);
+	pace_again(output);
 }
 
 bool zoom_is_on(void) {
@@ -95,7 +87,7 @@ static void on_move(struct wl_listener *listener, void *data) {
 	}
 	follow();
 	if (parts.output != NULL) {
-		draw_again(parts.output);
+		pace_again(parts.output);
 	}
 }
 
@@ -164,7 +156,8 @@ static struct glass find_glass(struct wlr_output *output) {
 // Without its first picture nobody knows yet what a picture of this screen is like.
 static bool find_pictures(const struct wlr_output *output) {
 	if (parts.pictures != NULL &&
-			(parts.pictures->width != output->width || parts.pictures->height != output->height)) {
+			(parts.pictures->width != output->width || parts.pictures->height != output->height ||
+			(output->swapchain != NULL && parts.pictures->format.format != output->swapchain->format.format))) {
 		wlr_swapchain_destroy(parts.pictures);
 		parts.pictures = NULL;
 	}
@@ -176,8 +169,10 @@ static bool find_pictures(const struct wlr_output *output) {
 }
 
 // All beside the lens, and its rim. What the lens hides is left out, for a large one would be as much work as the screen.
-static void draw_around(struct wlr_render_pass *pass, struct wlr_render_texture_options picture, const struct glass *glass) {
-	const unsigned color = settings()->line_color;
+static void draw_around(const struct wlr_output *output, struct wlr_render_pass *pass, struct wlr_render_texture_options picture, const struct glass *glass) {
+	const unsigned line = settings()->line_color;
+	float color[3] = {(float)(line >> 16 & 255) / 255, (float)(line >> 8 & 255) / 255, (float)(line & 255) / 255};
+	pace_fit(output, color);
 	const struct wlr_box *place = &glass->place;
 	pixman_region32_t rest, hidden;
 	pixman_region32_init_rect(&rest, 0, 0, picture.texture->width, picture.texture->height);
@@ -190,7 +185,7 @@ static void draw_around(struct wlr_render_pass *pass, struct wlr_render_texture_
 		wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options){
 			.box = {place->x - glass->rim, place->y - glass->rim, place->width + 2 * glass->rim,
 				place->height + 2 * glass->rim},
-			.color = {(float)(color >> 16 & 255) / 255, (float)(color >> 8 & 255) / 255, (float)(color & 255) / 255, 1},
+			.color = {color[0], color[1], color[2], 1},
 			.clip = &rest,
 			.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
 		});
@@ -224,7 +219,7 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 			.wait_point = waits ? usual->wait_point : 0,
 		};
 		if (glass.rim > 0) {
-			draw_around(pass, picture, &glass);
+			draw_around(output, pass, picture, &glass);
 		}
 		picture.src_box = glass.part;
 		picture.dst_box = glass.place;
@@ -236,7 +231,7 @@ static bool enlarge(struct wlr_output *output, const struct wlr_output_state *us
 	return done;
 }
 
-bool zoom_draw(struct wlr_scene_output *scene_output, struct meter *meter) {
+bool zoom_draw(struct wlr_scene_output *scene_output, const struct pace *pace, struct meter *meter) {
 	struct wlr_output *output = scene_output->output;
 	if (parts.output == output) {
 		follow(); // The pointer has left it, and that is why it is drawn.
@@ -249,7 +244,11 @@ bool zoom_draw(struct wlr_scene_output *scene_output, struct meter *meter) {
 	}
 	struct wlr_output_state state;
 	wlr_output_state_init(&state);
-	const struct wlr_scene_output_state_options options = {.swapchain = parts.pictures, .timer = meter_begin(meter, output)};
+	const struct wlr_scene_output_state_options options = {
+		.swapchain = parts.pictures,
+		.timer = meter_begin(meter, output),
+		.color_transform = pace_colors(output, pace),
+	};
 	const bool done = wlr_scene_output_build_state(scene_output, &state, &options) && state.buffer != NULL &&
 		enlarge(output, &state);
 	meter_end(meter, output, &state, true);

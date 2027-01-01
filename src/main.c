@@ -58,6 +58,7 @@
 #include "screen/again.h"
 #include "screen/arrange.h"
 #include "screen/card.h"
+#include "screen/color.h"
 #include "screen/screen.h"
 #include "screen/space.h"
 #include "screen/stage.h"
@@ -280,6 +281,7 @@ static bool start(struct server *server, const char *config) {
 	asked_start(server);
 	rules_start(server);
 	spaces_start(server);
+	color_start(server);
 	arrange_start(server);
 	stage_start(server);
 	lock_start(server);
@@ -354,6 +356,7 @@ static void finish(struct server *server) {
 	lock_finish(server);
 	stage_finish(server);
 	arrange_finish(server);
+	color_finish(server);
 	spaces_finish(server);
 	rules_finish(server);
 	asked_finish(server);

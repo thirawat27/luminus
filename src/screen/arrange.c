@@ -102,7 +102,9 @@ static bool set_all(struct wlr_output_configuration_v1 *all) {
 	for (int on = 0; on < 2; on++) {
 		wl_list_for_each(head, &all->heads, link) {
 			struct screen *screen = screens_any(parts.server, head->state.output);
-			const struct setup setup = setup_of(&head->state);
+			struct setup setup = setup_of(&head->state);
+			// The protocol does not know it, so it stays as the settings say.
+			setup.hdr = screen != NULL && screen->wanted.hdr;
 			if (setup.on == (on == 1) && (screen == NULL || !screens_set(screen, &setup))) {
 				return false;
 			}

@@ -8,6 +8,7 @@
 #include "screen/meter.h"
 #include "screen/mode.h"
 #include "screen/pace.h"
+#include "screen/wanted.h"
 #include "screen/workspace.h"
 
 struct server;
@@ -38,6 +39,7 @@ struct screen {
 	bool stage; // others look at it: see stage.h
 	enum held held;
 	struct pace pace;
+	char profile_path[PROFILE_PATH]; // of its colors, or empty
 	struct meter meter;
 	int strain; // how many more pictures with blur came late than in time: see ease.c
 	double pointer_x, pointer_y; // where the pointer was last, as parts of the size

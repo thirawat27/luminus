@@ -6,6 +6,7 @@
 #include <time.h>
 #include <wlr/backend.h>
 #include <wlr/backend/wayland.h>
+#include <wlr/render/color.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_gamma_control_v1.h>
 #include <wlr/types/wlr_output_layout.h>
@@ -82,7 +83,7 @@ static void on_frame(struct wl_listener *listener, void *data) {
 		wl_signal_emit_mutable(&screen->server->events.screen_drawn, screen);
 	}
 	wl_signal_emit_mutable(&screen->server->events.screen_draws, screen);
-	if (zoom_draw(screen->scene_output, &screen->meter)) {
+	if (zoom_draw(screen->scene_output, &screen->pace, &screen->meter)) {
 		screen->pace.torn = false;
 	} else {
 		pace_draw(screen->scene_output, &screen->pace, &screen->meter);
@@ -204,6 +205,7 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	}
 	wl_list_remove(&screen->link);
 	away_keep(screen->name, &screen->setup, &screen->spaces, screens_number(screen->space));
+	wlr_color_transform_unref(screen->pace.profile);
 	free(screen);
 	turn_one_on(server);
 	wl_signal_emit_mutable(&server->events.screens_change, NULL);

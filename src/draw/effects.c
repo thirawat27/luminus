@@ -20,6 +20,10 @@ struct wlr_renderer *effects_renderer(struct wlr_backend *backend) {
 	return card_draws(backend) ? fx_renderer_create(backend) : NULL;
 }
 
+bool effects_colors(const struct wlr_renderer *renderer) {
+	return renderer->features.input_color_transform && renderer->features.output_color_transform;
+}
+
 void effects_start(struct server *server) {
 	// Soft enough that no letter behind it can be read, and with a little grain against stripes.
 	wlr_scene_set_blur_data(server->scene, 3, 6, 0.02f, 1.0f, 1.0f, 1.2f);
@@ -100,6 +104,10 @@ struct wlr_renderer *effects_renderer(struct wlr_backend *backend) {
 		return wlr_pixman_renderer_create();
 	}
 	return wlr_renderer_autocreate(backend);
+}
+
+bool effects_colors(const struct wlr_renderer *renderer) {
+	return false;
 }
 
 void effects_start(struct server *server) {

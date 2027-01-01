@@ -20,13 +20,14 @@ struct wanted {
 	struct wl_list link;
 	char *which;
 	// Only what the line names counts.
-	bool names_on, names_scale, names_turn, names_adaptive, names_place, names_margin;
-	bool on, adaptive, adaptive_fullscreen;
+	bool names_on, names_scale, names_turn, names_adaptive, names_place, names_margin, names_hdr, names_profile;
+	bool on, adaptive, adaptive_fullscreen, hdr;
 	int width, height, refresh; // or 0
 	float scale;
 	enum wl_output_transform transform;
 	int x, y;
 	int margin[4]; // above, on the right, below and on the left, in points
+	char profile[PROFILE_PATH]; // with its whole path, or empty
 };
 
 static struct wl_list all;
@@ -126,6 +127,20 @@ static bool read_margin(struct wanted *wanted, const char *text) {
 	return wanted->names_margin = *text == '\0' && (count == 1 || count == 4);
 }
 
+static bool read_hdr(struct wanted *wanted, const char *text) {
+	return wanted->names_hdr = words_yes(text, &wanted->hdr);
+}
+
+static bool read_profile(struct wanted *wanted, const char *text) {
+	const char *home = getenv("HOME");
+	const bool at_home = strncmp(text, "~/", 2) == 0 && home != NULL;
+	int length = 0;
+	if (at_home || text[0] == '/') {
+		length = snprintf(wanted->profile, PROFILE_PATH, "%s%s", at_home ? home : "", text + at_home);
+	}
+	return wanted->names_profile = (length > 0 && length < PROFILE_PATH) || strcasecmp(text, "none") == 0;
+}
+
 static const struct word {
 	const char *name;
 	bool (*read)(struct wanted *wanted, const char *text);
@@ -138,6 +153,8 @@ static const struct word {
 	{"place", read_place, "1920 0"},
 	{"adaptive", read_adaptive, "on, off or fullscreen"},
 	{"margin", read_margin, "20, or 0 0 40 0 for above, right, below and left"},
+	{"hdr", read_hdr, "on or off"},
+	{"profile", read_profile, "~/.config/luminus/screen.icc, or none"},
 };
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
@@ -164,8 +181,8 @@ static void read_word(struct wanted *wanted, const char *text, char wrong[]) {
 	if (near.best != NULL) {
 		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\". Perhaps it is \"%s\"", text, near.best);
 	} else {
-		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\", but off, size, rate, scale, turn, place, adaptive and margin",
-			text);
+		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\", but off, size, rate, scale, turn, place, adaptive, "
+			"margin, hdr and profile", text);
 	}
 }
 
@@ -228,12 +245,22 @@ void wanted_apply(const struct wlr_output *output, const char *name, struct setu
 			setup->adaptive = wanted->adaptive;
 			setup->adaptive_fullscreen = wanted->adaptive_fullscreen;
 		}
+		setup->hdr = wanted->names_hdr ? wanted->hdr : setup->hdr;
 		if (wanted->names_place) {
 			setup->placed = true;
 			setup->x = wanted->x;
 			setup->y = wanted->y;
 		}
 	}
+}
+
+const char *wanted_profile(const struct wlr_output *output, const char *name) {
+	const struct wanted *wanted;
+	const char *path = "";
+	wl_list_for_each(wanted, &all, link) {
+		path = wanted->names_profile && fits(wanted, output, name) ? wanted->profile : path;
+	}
+	return path;
 }
 
 struct wlr_box wanted_room(const struct wlr_output *output, const char *name, struct wlr_box box) {

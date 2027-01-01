@@ -6,6 +6,17 @@
 #include "draw/scene.h"
 #include "screen/meter.h"
 
+struct wlr_color_transform *pace_colors(const struct wlr_output *output, const struct pace *pace) {
+	return output->image_description == NULL ? pace->profile : NULL;
+}
+
+void pace_fit(const struct wlr_output *output, float color[3]) {
+	const float white = 0.58f; // What HDR calls the white of a usual window. It has room for much brighter ones.
+	for (int part = 0; part < 3 && output->image_description != NULL; part++) {
+		color[part] *= white;
+	}
+}
+
 static bool commit(struct wlr_scene_output *scene_output, struct pace *pace, struct meter *meter, bool changes) {
 	struct wlr_output *output = scene_output->output;
 	struct wlr_output_state state;
@@ -13,7 +24,10 @@ static bool commit(struct wlr_scene_output *scene_output, struct pace *pace, str
 	if (changes) {
 		wlr_output_state_set_adaptive_sync_enabled(&state, pace->adapts);
 	}
-	const struct wlr_scene_output_state_options options = {.timer = meter_begin(meter, output)};
+	const struct wlr_scene_output_state_options options = {
+		.timer = meter_begin(meter, output),
+		.color_transform = pace_colors(output, pace),
+	};
 	bool done = wlr_scene_output_build_state(scene_output, &state, &options);
 	if (done) {
 		meter_end(meter, output, &state, false);
@@ -31,6 +45,14 @@ static bool commit(struct wlr_scene_output *scene_output, struct pace *pace, str
 	}
 	wlr_output_state_finish(&state);
 	return done;
+}
+
+void pace_again(struct wlr_output *output) {
+	pixman_region32_t all;
+	pixman_region32_init_rect(&all, 0, 0, (unsigned)output->width, (unsigned)output->height);
+	struct wlr_output_event_damage event = {.output = output, .damage = &all};
+	wl_signal_emit_mutable(&output->events.damage, &event);
+	pixman_region32_fini(&all);
 }
 
 void pace_draw(struct wlr_scene_output *scene_output, struct pace *pace, struct meter *meter) {

@@ -131,6 +131,7 @@ sources = files(
 	'src/screen/arrange.c',
 	'src/screen/away.c',
 	'src/screen/card.c',
+	'src/screen/color.c',
 	'src/screen/extra.c',
 	'src/screen/label.c',
 	'src/screen/mode.c',
