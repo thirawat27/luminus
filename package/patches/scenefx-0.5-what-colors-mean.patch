@@ -10,6 +10,8 @@ renderer ignores all of it. Now it does what the scene asks for:
   to what the screen wants when it is complete.
 - The scene finds out by itself that the transform is another one, also when the
   light for the night ends or the screen got its image description before.
+- A scene that goes no longer waits for the end of the color manager, which then
+  wrote into memory that was free already.
 
 Both only when the card can draw into half floats. License: MIT, as SceneFX.
 ---
@@ -888,7 +890,23 @@ diff --git a/render/fx_renderer/shaders/tex.frag b/render/fx_renderer/shaders/te
 diff --git a/types/scene/wlr_scene.c b/types/scene/wlr_scene.c
 --- a/types/scene/wlr_scene.c
 +++ b/types/scene/wlr_scene.c
-@@ -3055,6 +3055,8 @@ static bool scene_output_combine_color_transforms(
+@@ -176,6 +176,7 @@ void wlr_scene_node_destroy(struct wlr_scene_node *node) {
+ 
+ 			wl_list_remove(&scene->linux_dmabuf_v1_destroy.link);
+ 			wl_list_remove(&scene->gamma_control_manager_v1_destroy.link);
++			wl_list_remove(&scene->color_manager_v1_destroy.link);
+ 			wl_list_remove(&scene->gamma_control_manager_v1_set_gamma.link);
+ 		} else {
+ 			assert(node->parent);
+@@ -217,6 +218,7 @@ struct wlr_scene *wlr_scene_create(void) {
+ 	wl_list_init(&scene->linux_dmabuf_v1_destroy.link);
+ 	wl_list_init(&scene->gamma_control_manager_v1_destroy.link);
+ 	wl_list_init(&scene->gamma_control_manager_v1_set_gamma.link);
++	wl_list_init(&scene->color_manager_v1_destroy.link);
+ 
+ 	scene->restack_xwayland_surfaces = true;
+ 
+@@ -3055,6 +3057,8 @@ static bool scene_output_combine_color_transforms(
  	scene_output->prev_supplied_color_transform = supplied ? wlr_color_transform_ref(supplied) : NULL;
  	wlr_color_transform_unref(scene_output->combined_color_transform);
  	scene_output->combined_color_transform = combined;
@@ -897,7 +915,7 @@ diff --git a/types/scene/wlr_scene.c b/types/scene/wlr_scene.c
  
  	result = true;
  
-@@ -3098,6 +3100,20 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
+@@ -3098,6 +3102,20 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
  		}
  	}
  
@@ -918,7 +936,7 @@ diff --git a/types/scene/wlr_scene.c b/types/scene/wlr_scene.c
  	struct render_data render_data = {
  		.transform = output->transform,
  		.scale = output->scale,
-@@ -3262,12 +3278,7 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
+@@ -3262,12 +3280,7 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
  		timer->pre_render_duration = timespec_to_nsec(&duration);
  	}
  
