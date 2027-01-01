@@ -5,7 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Newer ones take the points as const, and older ones do not. What is below fits both.
+#define libinput_config_accel_set_points libinput_config_accel_set_points_of_the_library
 #include <libinput.h>
+#undef libinput_config_accel_set_points
 #include <wlr/backend/libinput.h>
 #include <wlr/types/wlr_input_device.h>
 
@@ -78,7 +81,7 @@ struct libinput_config_accel *libinput_config_accel_create(enum libinput_config_
 void libinput_config_accel_destroy(struct libinput_config_accel *made) {
 }
 enum libinput_config_status libinput_config_accel_set_points(struct libinput_config_accel *made,
-		enum libinput_config_accel_type type, double step, size_t count, double *points) {
+		enum libinput_config_accel_type type, double step, size_t count, const double *points) {
 	made->sums[type] = step * 100;
 	for (size_t at = 0; at < count; at++) {
 		made->sums[type] += points[at];
