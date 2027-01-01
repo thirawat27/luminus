@@ -25,6 +25,7 @@
 #include "settings/bounds.h"
 #include "settings/deed.h"
 #include "settings/layout.h"
+#include "settings/moving.h"
 #include "settings/start.h"
 #include "window/adjust.h"
 #include "window/aside.h"
@@ -293,6 +294,8 @@ const struct action table[] = {
 		.help = "Start a program: everything to the end of the line belongs to it"},
 	{"ask", .locked = LOCKED_ASKED, .says = do_ask,
 		.help = "Ask the programs of the desktop for something that they know, such as Plumora"},
+	{"animation", .says = moving_show, .can_say = moving_can_show, .complains = moving_complain,
+		.help = "Show on the window what is seen for an event, such as \"animation minimize\". Nothing else happens to it"},
 	{"reload", .does = reload, .help = "Read the settings again, which also happens whenever they are saved"},
 	{"end", .does = end, .help = "End Luminus and all programs in it"},
 	{"none", .locked = LOCKED_ASKED, .does = do_nothing, .help = "Nothing: this takes a usual key away"},

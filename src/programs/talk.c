@@ -19,6 +19,7 @@
 #include "programs/watch.h"
 #include "settings/action.h"
 #include "settings/items.h"
+#include "settings/moving.h"
 
 enum {
 	LONGEST = 4096, // that somebody may ask
@@ -144,6 +145,9 @@ static void ask(struct guest *guest, const char *line) {
 		items_tell(&guest->answer);
 	} else if (words_begin(line, "get", &what) && strcmp(what, "devices") == 0) {
 		devices_tell(&guest->answer);
+		text_add(&guest->answer, "\n");
+	} else if (words_begin(line, "get", &what) && strcmp(what, "animations") == 0) {
+		moving_tell(&guest->answer);
 		text_add(&guest->answer, "\n");
 	} else if (strcmp(line, "watch") == 0) {
 		guest->ends = false;

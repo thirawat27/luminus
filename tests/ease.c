@@ -1,5 +1,6 @@
-// Blur goes while it is too much for the card, and the programs hear of it: ease <luminus>
+// Blur and animations go while they are too much for the card, and come back: ease <luminus> blur|animations
 #define _GNU_SOURCE
+#include <string.h>
 #include <unistd.h>
 
 #include "ext-background-effect-v1-client.h"
@@ -37,11 +38,62 @@ static void play(struct program *program, struct sheet *sheet, int count) {
 	program_settle(program);
 }
 
+static bool moves(struct program *program, const char *manager) {
+	char line[256], said[32];
+	snprintf(line, sizeof(line), "%s get animations", manager);
+	FILE *pipe = popen(line, "r");
+	CHECK(pipe != NULL && fgets(said, sizeof(said), pipe) != NULL);
+	while (fgetc(pipe) != EOF) {
+	}
+	CHECK(pclose(pipe) == 0);
+	program_settle(program);
+	return strncmp(said, "{\"on\":true", strlen("{\"on\":true")) == 0;
+}
+
+// Opens windows until nothing moves any more, and says how many there were.
+static int open_until_still(struct program *program, const char *manager, int most) {
+	int count = 0;
+	while (count < most && moves(program, manager)) {
+		struct sheet *sheet = window_open(program, 300, 200, 0xffff0000, "red");
+		usleep(400000);
+		program_settle(program);
+		sheet_close(sheet);
+		count++;
+	}
+	return count;
+}
+
+static void animations(const char *manager, const char *path) {
+	enum { MANY = 8 };
+	CHECK(setenv("LUMINUS_STILL", "0", 1) == 0);
+	struct program *program = program_start_with(manager, path);
+	struct luminus_trial_v1 *trial =
+		wl_registry_bind(program->registry, program->trial_name, &luminus_trial_v1_interface, 4);
+	luminus_trial_v1_slow(trial, 100);
+	change(program, path, "animations = yes\nanimation open = fade, 400 ms\n");
+	CHECK(open_until_still(program, manager, MANY) == MANY);
+	change(program, path, "animations = auto\nanimation open = fade, 400 ms\n");
+	const int slow = open_until_still(program, manager, MANY);
+	CHECK(slow > 0 && slow < MANY);
+	luminus_trial_v1_slow(trial, 0);
+	usleep(5000000);
+	CHECK(!moves(program, manager));
+	usleep(6000000);
+	CHECK(moves(program, manager));
+	CHECK(open_until_still(program, manager, MANY) == MANY);
+	program_end(program);
+}
+
 int main(int count, char *words[]) {
-	CHECK(count == 2);
+	CHECK(count == 3);
 	enum { LEFT = ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT, TOP = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP };
 	char path[] = "/tmp/luminus-ease-XXXXXX";
 	close(mkstemp(path));
+	if (strcmp(words[2], "animations") == 0) {
+		animations(words[1], path);
+		unlink(path);
+		return EXIT_SUCCESS;
+	}
 	struct program *program = program_start_with(words[1], path);
 	change(program, path, "titles = no\nblur = yes\n");
 	struct luminus_trial_v1 *trial =

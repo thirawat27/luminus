@@ -114,6 +114,21 @@ are [for games](screens.md#games), `hdr` and `profile` are [for colors](screens.
 [{"name": "ELAN Touchscreen", "kind": "touchscreen", "screen": "eDP-1"}]
 ```
 
+`luminus get animations` tells all about [animations](settings.md#animations): what is seen for each event now, in the
+words of the settings, and every motion, option and curve that can stand there. A program that lets somebody choose them
+needs no list of its own. `on` is false while nothing moves, which is also so while `auto` lets a slow card rest.
+
+```json
+{"on": true, "speed": 100,
+ "events": [{"event": "open", "shows": "pop, 160 ms, curve soft, from 94%", "motion": "pop", "time": 160, "curve": "soft",
+   "usual": "pop, 160 ms, curve soft, from 94%", "help": "A window opens", "can": ["off", "fade", "pop"]}],
+ "motions": [{"motion": "pop", "help": "It grows", "options": [{"option": "from", "type": "percent", "least": 0,
+   "most": 200, "usual": "94%", "help": "How large it is at first"}]}],
+ "curves": [{"curve": "calm", "is": "0.2 0.8 0.2 1", "help": "Fast first"}]}
+```
+
+`luminus do animation minimize` shows one of them on the window that is used, which stays where it is.
+
 `luminus get frames` tells how long each screen needs to draw a picture, and whether a window that fills the screen goes
 to it directly. Ask as often as you like: it changes nothing, and `luminus watch` does not tell it.
 

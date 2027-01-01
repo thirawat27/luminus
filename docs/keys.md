@@ -511,6 +511,7 @@ They are there without being written down. This table is written by the program 
 | `run trusted` | Start a program that may see the screen, type for you and hear every key |
 | `run` | Start a program: everything to the end of the line belongs to it |
 | `ask` | Ask the programs of the desktop for something that they know, such as Plumora |
+| `animation` | Show on the window what is seen for an event, such as "animation minimize". Nothing else happens to it |
 | `reload` | Read the settings again, which also happens whenever they are saved |
 | `end` | End Luminus and all programs in it |
 | `none` | Nothing: this takes a usual key away |

@@ -166,6 +166,7 @@ sources = files(
 	'src/settings/keys.c',
 	'src/settings/layout.c',
 	'src/settings/lines.c',
+	'src/settings/moving.c',
 	'src/settings/notice.c',
 	'src/settings/length.c',
 	'src/settings/own.c',
@@ -333,7 +334,7 @@ driver = shared_module(
 	override_options: ['b_sanitize=none'],
 )
 leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'colors', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'nested', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'colors', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'motions', 'named', 'nested', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -356,6 +357,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 	# One that waits for much that moves does its parts at the same time.
 	parts = {
 		'ease': ['blur', 'animations'],
+		'motions': ['all', 'come', 'back', 'lock', 'levels', 'crowd', 'screens', 'spaces'],
 	}.get(name, [''])
 	foreach part : parts
 		if name not in ['colors', 'ease', 'effects']
