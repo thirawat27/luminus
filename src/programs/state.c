@@ -116,6 +116,8 @@ void state_add_screens(struct text *text, struct server *server) {
 		add_flag(text, "stage", screen->stage);
 		add_flag(text, "adaptive", screen->output->adaptive_sync_status == WLR_OUTPUT_ADAPTIVE_SYNC_ENABLED);
 		add_flag(text, "tearing", screen->pace.torn);
+		add_flag(text, "hdr", screen->output->image_description != NULL);
+		add_flag(text, "profile", pace_colors(screen->output, &screen->pace) != NULL);
 		add_spaces(text, screen);
 		text_add(text, "}");
 		between = ",";
