@@ -12,6 +12,7 @@ enum {
 	RED = 0xffff0000,
 	BLUE = 0xff0000ff,
 	GREEN = 0xff00ff00,
+	ALT = 8,
 	SUPER = 64,
 };
 
@@ -159,6 +160,29 @@ static void write_here(struct zwp_text_input_v3 *input, int y) {
 	zwp_text_input_v3_commit(input);
 }
 
+// It hears Alt as well and tells of its own keyboard, which knows nothing of the one that somebody holds. That ends no
+// choice with Alt+Tab.
+static void chooses(struct program *program, struct program *other, struct sheet *red) {
+	struct sheet *blue = window_open(program, 300, 200, BLUE, "blue");
+	settle(program, other);
+	CHECK(blue->active && !red->active);
+	zwp_virtual_keyboard_v1_key(program->keys, 0, KEY_LEFTALT, 1);
+	zwp_virtual_keyboard_v1_modifiers(program->keys, ALT, 0, 0, 0);
+	zwp_virtual_keyboard_v1_key(program->keys, 0, KEY_TAB, 1);
+	zwp_virtual_keyboard_v1_key(program->keys, 0, KEY_TAB, 0);
+	settle(program, other);
+	zwp_virtual_keyboard_v1_modifiers(other->keys, 0, 0, 2, 0);
+	zwp_virtual_keyboard_v1_modifiers(other->keys, 0, 0, 0, 0);
+	settle(other, program);
+	CHECK(blue->active && !red->active);
+	zwp_virtual_keyboard_v1_key(program->keys, 0, KEY_LEFTALT, 0);
+	zwp_virtual_keyboard_v1_modifiers(program->keys, 0, 0, 0, 0);
+	settle(program, other);
+	CHECK(red->active);
+	sheet_close(blue);
+	settle(program, other);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	struct program *program = program_start(words[1]), *other = program_join(program);
@@ -233,6 +257,10 @@ int main(int count, char *words[]) {
 	settle(program, other);
 	shot = shot_screen(program);
 	CHECK(shot_find(&shot, GREEN, box) && box[3] == 720 - 20 - 1);
+
+	chooses(program, other, red);
+	write_here(input, red->height - 20);
+	settle(program, other);
 
 	// Another window has no text, and the same one gets it back.
 	struct sheet *blue = window_open(program, 300, 200, BLUE, "blue");

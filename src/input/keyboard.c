@@ -175,7 +175,8 @@ static void on_modifiers(struct wl_listener *listener, void *data) {
 		wlr_seat_set_keyboard(keyboard->server->seat, keyboard->keyboard);
 		wlr_seat_keyboard_notify_modifiers(keyboard->server->seat, &keyboard->keyboard->modifiers);
 	}
-	if ((wlr_keyboard_get_modifiers(keyboard->keyboard) & WLR_MODIFIER_ALT) == 0) {
+	// The keyboard of an input method does not know what somebody holds.
+	if (!method_owns(keyboard->keyboard) && (wlr_keyboard_get_modifiers(keyboard->keyboard) & WLR_MODIFIER_ALT) == 0) {
 		choice_end();
 	}
 }
