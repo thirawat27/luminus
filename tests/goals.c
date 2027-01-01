@@ -301,6 +301,23 @@ static void bad_numbers(struct program *program, struct sheet *sheet) {
 	CHECK(!sheet->closed);
 }
 
+// Its program ends while the window is on its way, and only the picture of it gets there.
+static void gone_on_the_way(struct program *program, struct luminus_desktop_v1 *desktop, struct sheet *sheet) {
+	int box[4];
+	struct sheet *bar = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_TOP, TOP | LEFT, 300, 40, 0, GREY);
+	luminus_window_v1_use(all.window);
+	change(program, "");
+	luminus_window_v1_set_goal(all.window, bar->surface, 10, 10, 40, 20);
+	all.landings = 0;
+	CHECK(act(program, desktop, "hide on")[0] == '\0');
+	usleep(200000);
+	sheet_close(sheet);
+	usleep(1300000);
+	program_settle(program);
+	CHECK(all.landings == 0 && !finds(program, box));
+	sheet_close(bar);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2 && setenv("LUMINUS_STILL", "0", 1) == 0);
 	close(mkstemp(path));
@@ -329,6 +346,7 @@ int main(int count, char *words[]) {
 	change(program, own);
 	abilities(program, desktop);
 	bad_numbers(program, sheet);
+	gone_on_the_way(program, desktop, sheet);
 	program_end(program);
 	unlink(path);
 	return EXIT_SUCCESS;

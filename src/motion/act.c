@@ -198,7 +198,8 @@ void act_follow(const void *key, struct wlr_box here) {
 void act_forget(const void *key) {
 	struct act *act = act_of(key);
 	if (act != NULL && act->goes) {
-		act->subject.key = NULL;
+		act->subject.key = act->subject.data = NULL;
+		act->subject.lands = NULL; // Only the copy gets there, and nobody is left to hear of it.
 	} else {
 		act_end(key);
 	}
