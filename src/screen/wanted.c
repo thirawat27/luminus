@@ -13,6 +13,7 @@
 #include "base/near.h"
 #include "base/words.h"
 #include "screen/mode.h"
+#include "settings/own.h"
 
 enum { LEAST = 100 }; // points of a screen that margins leave
 
@@ -28,9 +29,16 @@ struct wanted {
 	int x, y;
 	int margin[4]; // above, on the right, below and on the left, in points
 	char profile[PROFILE_PATH]; // with its whole path, or empty
+	struct own *own; // settings that are different on this screen
 };
 
 static struct wl_list all;
+
+static void drop(struct wanted *wanted) {
+	own_drop(&wanted->own);
+	free(wanted->which);
+	free(wanted);
+}
 
 void wanted_reset(void) {
 	if (all.next == NULL) {
@@ -39,8 +47,7 @@ void wanted_reset(void) {
 	struct wanted *wanted, *next;
 	wl_list_for_each_safe(wanted, next, &all, link) {
 		wl_list_remove(&wanted->link);
-		free(wanted->which);
-		free(wanted);
+		drop(wanted);
 	}
 }
 
@@ -159,10 +166,13 @@ static const struct word {
 
 enum { WORDS = sizeof(words) / sizeof(words[0]) };
 
-static void read_word(struct wanted *wanted, const char *text, char wrong[]) {
+static void read_word(struct wanted *wanted, const char *text, char **others, char wrong[]) {
 	const char *rest;
 	if (words_yes(text, &wanted->on)) {
 		wanted->names_on = true;
+		return;
+	}
+	if (own_take(&wanted->own, LEVEL_SCREEN, text, others, wrong)) {
 		return;
 	}
 	char first[32];
@@ -182,7 +192,7 @@ static void read_word(struct wanted *wanted, const char *text, char wrong[]) {
 		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\". Perhaps it is \"%s\"", text, near.best);
 	} else {
 		snprintf(wrong, WORDS_MESSAGE, "A screen has no \"%.60s\", but off, size, rate, scale, turn, place, adaptive, "
-			"margin, hdr and profile", text);
+			"margin, hdr, profile and animation", text);
 	}
 }
 
@@ -194,11 +204,14 @@ void wanted_add(const char *which, const char *what, char wrong[]) {
 		snprintf(wrong, WORDS_MESSAGE, "It does not say which screen. \"luminus get screens\" has their names");
 	}
 	while (wanted != NULL && wrong[0] == '\0' && rest != NULL) {
-		read_word(wanted, words_tidy(words_next(&rest)), wrong);
+		read_word(wanted, words_tidy(words_next(&rest)), &rest, wrong);
 	}
 	free(copy);
-	if (wanted == NULL || wrong[0] != '\0' || (wanted->which = strdup(which)) == NULL) {
-		free(wanted);
+	if (wanted == NULL) {
+		return;
+	}
+	if (wrong[0] != '\0' || (wanted->which = strdup(which)) == NULL) {
+		drop(wanted);
 		return;
 	}
 	wl_list_insert(all.prev, &wanted->link);
@@ -261,6 +274,15 @@ const char *wanted_profile(const struct wlr_output *output, const char *name) {
 		path = wanted->names_profile && fits(wanted, output, name) ? wanted->profile : path;
 	}
 	return path;
+}
+
+void wanted_own(const struct wlr_output *output, const char *name, struct settings *settings) {
+	const struct wanted *wanted;
+	wl_list_for_each(wanted, &all, link) {
+		if (wanted->own != NULL && fits(wanted, output, name)) {
+			own_put(wanted->own, LEVEL_SCREEN, settings);
+		}
+	}
 }
 
 struct wlr_box wanted_room(const struct wlr_output *output, const char *name, struct wlr_box box) {

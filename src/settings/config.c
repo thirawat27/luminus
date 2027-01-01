@@ -12,6 +12,8 @@
 #include "base/near.h"
 #include "base/server.h"
 #include "base/words.h"
+#include "motion/course.h"
+#include "motion/keys.h"
 #include "screen/label.h"
 #include "screen/wanted.h"
 #include "settings/absence.h"
@@ -63,7 +65,8 @@ static void set_variable(const char *name, const char *value, char wrong[]) {
 
 static void complain(const char *what, char wrong[]) {
 	static const char *const words[] = {"key", "window", "screen", "environment", "away", "include", "menu",
-		"device", "workspace", "mouse", "swipe", "pinch", "corner", "touch", "region"};
+		"device", "workspace", "mouse", "swipe", "pinch", "corner", "touch", "region", "curve", "motion",
+		"animation"};
 	const char *room = strchr(what, ' ');
 	char first[32];
 	snprintf(first, sizeof(first), "%.*s", room != NULL ? (int)(room - what) : 31, what);
@@ -96,6 +99,10 @@ static void read_line(char *line, char wrong[]) {
 	const char *what = words_tidy(line), *value = words_trim(equal + 1), *rest;
 	if (words_begin(what, "region", &rest) && strcasecmp(rest, "key") != 0) {
 		region_add(rest, words_tidy(equal + 1), wrong);
+	} else if (words_begin(what, "curve", &rest)) {
+		courses_add(rest, words_tidy(equal + 1), wrong);
+	} else if (words_begin(what, "motion", &rest)) {
+		keys_add(rest, value, wrong);
 	} else if (words_begin(what, "key", &rest)) {
 		shortcut_set(rest, value, wrong);
 	} else if (words_begin(what, "window", &rest)) {
@@ -153,17 +160,22 @@ bool config_base_path(char path[], size_t size) {
 	return false;
 }
 
-static bool is_name(const char *text) {
+// What others name has to be known first, wherever it stands: a motion names curves, a workspace can have motions of its
+// own, and a key may go to any workspace or region.
+enum { PASSES = 4 };
+
+static int pass_of(const char *text) {
 	const char *rest;
 	text += strspn(text, " \t");
-	return words_begin(text, "workspace", &rest) || words_begin(text, "region", &rest);
+	return words_begin(text, "curve", &rest) ? 0 : words_begin(text, "motion", &rest) ? 1 :
+		words_begin(text, "workspace", &rest) || words_begin(text, "region", &rest) ? 2 : 3;
 }
 
-static void read_lines(const struct lines *lines, bool names, config_say say) {
+static void read_lines(const struct lines *lines, int pass, config_say say) {
 	for (int at = 0; at < lines->count; at++) {
 		const struct line *line = &lines->all[at];
 		char wrong[WORDS_MESSAGE] = "";
-		if (line->text[0] == '\0' || is_name(line->text) != names) {
+		if (line->text[0] == '\0' || pass_of(line->text) != pass) {
 			continue;
 		}
 		read_line(line->text, wrong);
@@ -177,6 +189,8 @@ static void read_lines(const struct lines *lines, bool names, config_say say) {
 bool config_read(const char *path, bool usual, config_say say) {
 	char base[PATH_MAX];
 	struct lines lines = {0};
+	courses_reset();
+	keys_reset();
 	settings_reset();
 	regions_reset();
 	shortcuts_reset();
@@ -194,9 +208,9 @@ bool config_read(const char *path, bool usual, config_say say) {
 		lines_read(&lines, base, say);
 	}
 	const bool good = path == NULL || lines_read(&lines, path, say);
-	// The names of workspaces and regions first, as a key may use one that stands below it.
-	read_lines(&lines, true, say);
-	read_lines(&lines, false, say);
+	for (int pass = 0; pass < PASSES; pass++) {
+		read_lines(&lines, pass, say);
+	}
 	lines_free(&lines);
 	main_file = NULL;
 	if (!settings()->usual_keys) {
@@ -328,6 +342,12 @@ void config_print_example(FILE *file) {
 		"# there while Shift is held.\n"
 		"#region wide = 0% 0% 67% 100%\n"
 		"#region beside = 67% 0% 33% 100%\n"
+		"\n"
+		"# How fast something goes on its way, and a motion of your own. \"animation minimize = leap, 400 ms\" uses it\n"
+		"#curve bounce = spring 300 20 1\n"
+		"#motion leap = 0%: at window\n"
+		"#motion leap = 40%: at window 0 -60, size 70%, corners 24\n"
+		"#motion leap = 100%: at goal, size 10%, clear 100%\n"
 		"\n"
 		"# How a screen is: off, size, rate, scale, turn (left, right, over or none), place and adaptive.\n"
 		"# \"luminus get screens\" has their names, and what stands here for all of them is *.\n"

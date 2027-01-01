@@ -16,6 +16,7 @@
 #include "programs/trust.h"
 #include "screen/space.h"
 #include "settings/action.h"
+#include "settings/own.h"
 #include "window/desk.h"
 #include "window/window.h"
 #include "window/windows.h"
@@ -45,6 +46,7 @@ struct rule {
 	char *screen; // its name, or NULL
 	int space; // the number of the workspace, or 0
 	bool stays_behind; // it does not get the keyboard
+	struct own *own; // settings that are different for it
 	struct orders *orders; // everything else, or NULL
 };
 
@@ -56,6 +58,7 @@ static void drop(struct rule *rule) {
 	free(rule->title);
 	free(rule->sandbox);
 	free(rule->screen);
+	own_drop(&rule->own);
 	orders_free(rule->orders);
 	free(rule);
 }
@@ -168,11 +171,11 @@ void rule_add(const char *which, const char *orders, char wrong[]) {
 			break;
 		}
 		char *order = words_tidy(words_next(&rest));
-		if (!read_own(rule, order)) {
+		if (!read_own(rule, order) && !own_take(&rule->own, LEVEL_WINDOW, order, &rest, wrong)) {
 			strcat(strcat(others, others[0] != '\0' ? "," : ""), order);
 		}
 	}
-	const bool has_own = rule->space != 0 || rule->screen != NULL || rule->stays_behind;
+	const bool has_own = rule->space != 0 || rule->screen != NULL || rule->stays_behind || rule->own != NULL;
 	if (wrong[0] == '\0' && (others[0] != '\0' || !has_own)) {
 		rule->orders = orders_read(others, wrong);
 	}
@@ -290,6 +293,15 @@ static void on_window_ready(struct wl_listener *listener, void *data) {
 		struct window *before = one_before(window);
 		if (before != NULL) {
 			desk_use(server, before);
+		}
+	}
+}
+
+void rules_own(const struct window *window, struct settings *settings) {
+	const struct rule *rule;
+	wl_list_for_each(rule, &all, link) {
+		if (rule->own != NULL && is_meant(rule, window)) {
+			own_put(rule->own, LEVEL_WINDOW, settings);
 		}
 	}
 }

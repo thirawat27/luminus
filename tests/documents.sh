@@ -45,6 +45,7 @@ awk -F '\t' '
     FNR == NR { if (match($0, /^Line [0-9]+: /)) said[substr($0, 6, RLENGTH - 7) + 0] = substr($0, RLENGTH + 1); next }
     {
         takes = FNR in said ? said[FNR] : "text"
+        if (takes ~ /^There is no motion /) takes = "\"" $1 "\" has to be a motion"
         if (FNR in said ? index(takes, "\"" $1 "\" ") != 1 : $1 ~ /^(start$|environment )/) next
         sub(/^"[^"]*" (is either|has to be) /, "", takes)
         sub(/^a number from /, "", takes)

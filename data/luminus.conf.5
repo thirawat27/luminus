@@ -76,6 +76,16 @@ A part of the screen that windows can fill, in points or with a %, such as
 .B fill region wide
 puts a window there, and so does the mouse while Shift is held.
 .TP
+.B curve \fIname\fR = bezier \fInumbers\fR or spring \fInumbers\fR
+How fast something goes on its way, such as
+.B curve bounce = spring 300 20 1
+with how stiff, how braked and how heavy the spring is. A bezier has the four numbers that CSS has.
+.TP
+.B motion \fIname\fR = \fImoment\fR%: \fIwhat\fR
+One moment of a motion for what comes or goes, such as
+.BR "motion leap = 40%: at window 0 \-60, size 70%, corners 24" .
+It takes at, size, clear, corners, shadow, tint, color and curve.
+.TP
 .B screen \fIname\fR = \fIwhat\fR
 How a screen is, such as
 .BR "screen HDMI\-A\-1 = size 2560x1440, rate 144, scale 1.5, turn left, place 1280 0, adaptive on" .
@@ -278,9 +288,101 @@ Without it: no.
 Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when Luminus starts.
 Without it: needed.
 .TP
-\fBanimations\fR = \fIyes or no\fR
-Whether anything moves by itself: windows that go to their new place, and workspaces when the fingers let go.
-Without it: yes.
+\fBanimations\fR = \fIno, yes or auto\fR
+Whether anything moves by itself. "auto" does without while the graphics card is too slow for it.
+Without it: auto.
+.TP
+\fBanimation speed\fR = \fI10 to 1000\fR
+How fast all of it is, in percent. 200 is twice as fast.
+Without it: 100.
+.TP
+\fBanimation open\fR = \fIa motion\fR
+A window opens.
+Without it: pop, 160 ms, curve soft, from 94%.
+.TP
+\fBanimation close\fR = \fIa motion\fR
+A window closes.
+Without it: fade, 120 ms, curve calm.
+.TP
+\fBanimation minimize\fR = \fIa motion\fR
+A window is put away.
+Without it: shrink, 260 ms, curve soft.
+.TP
+\fBanimation restore\fR = \fIa motion\fR
+A window comes back from there.
+Without it: shrink, 240 ms, curve soft.
+.TP
+\fBanimation maximize\fR = \fIa motion\fR
+A window fills the screen.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation unmaximize\fR = \fIa motion\fR
+A window does not fill it any more.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation fullscreen\fR = \fIa motion\fR
+A window takes all of the screen, or ends to do so.
+Without it: off, 160 ms, curve calm.
+.TP
+\fBanimation snap\fR = \fIa motion\fR
+A window goes to a half, a quarter or a region, or comes back from there.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation move\fR = \fIa motion\fR
+A window goes somewhere else without the mouse, such as with a key or when others arrange themselves.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation resize\fR = \fIa motion\fR
+A window gets another size without the mouse.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation workspace\fR = \fIa motion\fR
+A screen shows another workspace.
+Without it: slide, 200 ms, curve calm, way sideways.
+.TP
+\fBanimation swipe\fR = \fIa motion\fR
+Fingers on a touchpad let go of a workspace that they have moved, and it goes the rest of the way.
+Without it: glide, 180 ms, curve calm.
+.TP
+\fBanimation space\-move\fR = \fIa motion\fR
+A window is sent to a workspace that is not seen.
+Without it: fade, 120 ms, curve calm.
+.TP
+\fBanimation focus\fR = \fIa motion\fR
+Another window is used.
+Without it: off, 120 ms, curve calm.
+.TP
+\fBanimation dialog\fR = \fIa motion\fR
+A dialog opens or closes.
+Without it: pop, 120 ms, curve soft, from 96%.
+.TP
+\fBanimation menu\fR = \fIa motion\fR
+A menu opens or closes.
+Without it: off, 90 ms, curve calm.
+.TP
+\fBanimation layer\fR = \fIa motion\fR
+A bar, a launcher or something like it comes or goes.
+Without it: off, 160 ms, curve soft.
+.TP
+\fBanimation tab\fR = \fIa motion\fR
+Another tab is shown, and this is the last one.
+Without it: off, 120 ms, curve calm.
+.TP
+\fBanimation roll\fR = \fIa motion\fR
+A window is rolled up into its title, or down.
+Without it: off, 120 ms, curve calm.
+.TP
+\fBanimation show\-desktop\fR = \fIa motion\fR
+All windows are put away to show the desktop, or come back.
+Without it: fade, 140 ms, curve calm.
+.TP
+\fBanimation zoom\fR = \fIa motion\fR
+The magnifier shows everything larger or smaller, by a step.
+Without it: glide, 120 ms, curve calm.
+.TP
+\fBanimation lock\fR = \fIa motion\fR
+The picture of the lock comes or goes. The windows are hidden and the keyboard is locked at once.
+Without it: off, 200 ms, curve calm.
 .TP
 \fBchoice outline\fR = \fIyes or no\fR
 Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list.

@@ -40,6 +40,8 @@ writes one with everything in it, and `luminus example` shows the same at any ti
 | `device Logitech* = speed -20` | [One mouse, touchpad, touchscreen or tablet](#one-device) alone |
 | `screen HDMI-A-1 = scale 1.5` | [Size, scale and place](screens.md#size-scale-and-place) of a screen |
 | `workspace 2 = Mail` | [A name for a workspace](screens.md#workspaces). It stands for that number on every screen |
+| `curve bounce = spring 300 20 1` | [How fast something goes](#curves) on its way |
+| `motion leap = 100%: at goal, size 10%` | One moment of [a motion of your own](#your-own-motions) |
 | `start = waybar` | A program that begins together with Luminus. It does not begin again when you save the file |
 | `start trusted = fcitx5` | The same for one that [may see the screen and type](share.md#who-may-see-the-screen) |
 | `start x11 = xrdb ~/.Xresources` | A command that runs each time when Xwayland has started, for programs that only know X11 |
@@ -108,7 +110,30 @@ This table is written by the program itself.
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
 | `tearing` | no or fullscreen | `no` | Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little sooner then, and can be torn in two |
 | `x11` | needed, always or no | `needed` | Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when Luminus starts |
-| `animations` | yes or no | `yes` | Whether anything moves by itself: windows that go to their new place, and workspaces when the fingers let go |
+| `animations` | no, yes or auto | `auto` | Whether anything moves by itself. "auto" does without while the graphics card is too slow for it |
+| `animation speed` | 10 to 1000 | `100` | How fast all of it is, in percent. 200 is twice as fast |
+| `animation open` | a motion | `pop, 160 ms, curve soft, from 94%` | A window opens |
+| `animation close` | a motion | `fade, 120 ms, curve calm` | A window closes |
+| `animation minimize` | a motion | `shrink, 260 ms, curve soft` | A window is put away |
+| `animation restore` | a motion | `shrink, 240 ms, curve soft` | A window comes back from there |
+| `animation maximize` | a motion | `glide, 120 ms, curve calm` | A window fills the screen |
+| `animation unmaximize` | a motion | `glide, 120 ms, curve calm` | A window does not fill it any more |
+| `animation fullscreen` | a motion | `off, 160 ms, curve calm` | A window takes all of the screen, or ends to do so |
+| `animation snap` | a motion | `glide, 120 ms, curve calm` | A window goes to a half, a quarter or a region, or comes back from there |
+| `animation move` | a motion | `glide, 120 ms, curve calm` | A window goes somewhere else without the mouse, such as with a key or when others arrange themselves |
+| `animation resize` | a motion | `glide, 120 ms, curve calm` | A window gets another size without the mouse |
+| `animation workspace` | a motion | `slide, 200 ms, curve calm, way sideways` | A screen shows another workspace |
+| `animation swipe` | a motion | `glide, 180 ms, curve calm` | Fingers on a touchpad let go of a workspace that they have moved, and it goes the rest of the way |
+| `animation space-move` | a motion | `fade, 120 ms, curve calm` | A window is sent to a workspace that is not seen |
+| `animation focus` | a motion | `off, 120 ms, curve calm` | Another window is used |
+| `animation dialog` | a motion | `pop, 120 ms, curve soft, from 96%` | A dialog opens or closes |
+| `animation menu` | a motion | `off, 90 ms, curve calm` | A menu opens or closes |
+| `animation layer` | a motion | `off, 160 ms, curve soft` | A bar, a launcher or something like it comes or goes |
+| `animation tab` | a motion | `off, 120 ms, curve calm` | Another tab is shown, and this is the last one |
+| `animation roll` | a motion | `off, 120 ms, curve calm` | A window is rolled up into its title, or down |
+| `animation show-desktop` | a motion | `fade, 140 ms, curve calm` | All windows are put away to show the desktop, or come back |
+| `animation zoom` | a motion | `glide, 120 ms, curve calm` | The magnifier shows everything larger or smaller, by a step |
+| `animation lock` | a motion | `off, 200 ms, curve calm` | The picture of the lock comes or goes. The windows are hidden and the keyboard is locked at once |
 | `choice outline` | yes or no | `yes` | Whether Alt+Tab brings the chosen window to the front, with a line around it, when no desktop shows a list |
 | `choice list` | yes or no | `yes` | Whether Alt+Tab shows a list with the names of the windows, when no desktop does |
 | `menus` | own or launcher | `own` | Who shows menus when no desktop does: Luminus itself, or the program that shows the list of all programs |
@@ -255,15 +280,99 @@ between them. The larger `edge pull` is, the harder it holds, and with `0` nothi
 the edge of the screen the pointer has to come for a window to fill a half, and `pull off` how far you pull until such a
 window comes off again.
 
-## Nothing that moves by itself
+## Animations
 
 ```conf
-animations = no
+animations      = auto   # or yes, or no
+animation speed = 150    # percent, and 200 is twice as fast
+
+animation open      = pop, 180 ms, curve soft, from 92%
+animation minimize  = shrink, 300 ms
+animation workspace = slide, 250 ms, way sideways
+animation dialog    = off
 ```
 
-A window that goes to a half, fills the screen or comes back moves there within an eighth of a second, and a workspace
-goes the rest of the way when your fingers let go. With this line both are there at once. Nothing has to wait for them
-in any case: keys and clicks count for the new place from the beginning.
+Each line says what is seen when something happens: a motion, how long it takes, a curve, and what else this motion can
+be told. What you leave out is as usual. Nothing has to wait for an animation: keys and clicks count for the new place
+from the beginning, and a window that is put away is gone for them at once. When you change your mind halfway it goes
+back from where it is seen.
+
+`luminus get animations` has all events with what counts now, all motions with what they can be told, and all curves.
+`luminus do animation open` shows one on the window that you use, without really opening, closing or hiding anything.
+
+With `animations = no` nothing moves. With `auto` nothing moves while the graphics card is too slow for it, which is
+tried again later, as with [blur](#blur). The environment variable `LUMINUS_STILL=1` turns everything off as well.
+
+These motions come with Luminus:
+
+| Motion | What it does | It can be told |
+|---|---|---|
+| `off` | It is there or gone at once | |
+| `fade` | It gets clear until nothing of it is seen | |
+| `pop` | It grows a little as it comes, and gets smaller as it goes | `from 92%`: how large it is at the far end |
+| `slide` | It comes from an edge of the screen, and goes there | `way up`, `down`, `left`, `right`, `sideways` or `upright`; `far 200`: so many points instead of up to the edge; `clear 50%` |
+| `glide` | It goes from its last place to the new one | `size yes`: it also grows from its last size |
+| `shrink` | It gets smaller on its way to its button on a bar, and comes out of there | `clear 100%`: how clear it is there |
+
+Without a bar that says where its button is, a window goes to the middle of the lower edge of the screen. When more than
+four windows come or go at once, all after these only fade.
+
+### Curves
+
+```conf
+curve quick  = bezier 0.2 0 0 1
+curve bounce = spring 300 20 1
+
+animation restore = shrink, 300 ms, curve bounce
+```
+
+A curve says how fast something goes on its way. `bezier` has the two points that CSS has for `cubic-bezier`, and
+`spring` says how stiff it is, how much it is braked and how heavy. `calm`, `soft`, `linear` and `lively` are there
+without a line. There is room for 32 of your own.
+
+### Your own motions
+
+```conf
+motion leap = 0%: at window
+motion leap = 40%: at window 0 -60, size 70%, corners 24
+motion leap = 100%: at goal, size 10%, clear 100%
+
+animation minimize = leap, 400 ms
+animation restore  = leap, 400 ms
+```
+
+Each line is one moment of the way of something that goes. What comes does the same backwards. What a line does not say
+is as in the line before it.
+
+| Word | What it says |
+|---|---|
+| `at window 0 -60` | Where its middle is, and how many points to the right and down from there: `window` is its own place, `goal` its button on a bar, `pointer`, `center` the middle of the screen, and `left`, `right`, `top` and `bottom` the edges |
+| `size 70%` | How large it is, up to 400% |
+| `clear 50%` | How much one sees through it |
+| `corners 24` | How round its corners are |
+| `shadow 0%` | How much of its shadow is there |
+| `tint 30%`, `color #8576ea` | How much of a color lies over it, and which one |
+| `curve soft` | How fast it goes from the moment before to this one |
+
+A motion has up to 16 moments, and there can be 32 motions. They are for what comes or goes, and not for a window that
+only gets another place.
+
+### For one window, workspace or screen
+
+```conf
+window mpv     = animation off
+window foot    = animation open slide, way up
+workspace 2    = animation speed 50
+screen eDP-1   = animation workspace fade, 100 ms
+```
+
+What is said for a window counts more than what is said for its workspace, then comes its screen, and then the line for
+everything. Within one of these the last line counts. With `animations = no` nothing moves, whatever stands there.
+
+### What cannot move
+
+Luminus moves the place, the size, the corners, the shadow, a color over it, and how clear it is. It cannot turn or
+bend a window. `luminus-plain` has no shadows that could move. Everything else is the same there.
 
 ## Which window has the keyboard
 

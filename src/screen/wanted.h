@@ -4,6 +4,7 @@
 
 #include <wlr/util/box.h>
 
+struct settings;
 struct setup;
 struct wlr_output;
 
@@ -20,5 +21,7 @@ struct wlr_box wanted_room(const struct wlr_output *output, const char *name, st
 
 // The file with the profile of its colors, or "" without one.
 const char *wanted_profile(const struct wlr_output *output, const char *name);
+// Changes the settings that the lines for this screen name.
+void wanted_own(const struct wlr_output *output, const char *name, struct settings *settings);
 
 #endif

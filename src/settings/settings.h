@@ -5,6 +5,9 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "base/level.h"
+#include "motion/manner.h"
+
 struct near;
 
 enum focus {
@@ -160,6 +163,12 @@ enum {
 	COLOR_SAME = 0x1000000, // as that of the window that is used
 };
 
+enum animations {
+	ANIMATIONS_NO,
+	ANIMATIONS_YES,
+	ANIMATIONS_AUTO, // not while that is too much for the graphics card
+};
+
 struct settings {
 	enum trust trust; // who may see the screen, type for a person and hear every key
 	bool remember; // where the windows of each program were last
@@ -172,7 +181,9 @@ struct settings {
 	bool workspaces_around, workspaces_together;
 	int gap; // around windows that share a screen
 	int corners; // how round they are
-	bool animations; // ask settings_animated()
+	enum animations animations; // ask settings_animated()
+	int animation_speed; // percent
+	struct manner motions[EVENTS];
 	bool choice_outline, choice_list; // while somebody chooses with Alt+Tab
 	enum menus menus; // while no desktop shows them
 	char *font; // of all letters
@@ -239,10 +250,17 @@ struct settings {
 const struct settings *settings(void);
 // Whether anything may move by itself. The tests can do without, with LUMINUS_STILL=1.
 bool settings_animated(void);
+// The same with the settings that settings_for has found.
+bool settings_animate(const struct settings *settings);
+// It is too much for the graphics card, or not any more: see ease.h.
+void settings_rest(bool too_much);
 
 void settings_reset(void);
 // False when there is no setting of this name. Otherwise `wrong` says what is wrong with the value, or is empty.
 bool settings_set(const char *name, const char *value, char wrong[]);
+// "animation open slide, way up", for something that has a value of its own at this level. False when it is no setting that
+// can have one. A window, a workspace or a screen asks for what is right for it with settings_for in own.h.
+bool settings_put(struct settings *settings, enum level level, const char *text, char wrong[]);
 // Only what is behind "mouse " or "touchpad " in the names above, such as "speed -20", for one device.
 bool settings_feel(struct feel *feel, const char *text, char wrong[]);
 void settings_suggest_feel(struct near *near);
