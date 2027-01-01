@@ -313,6 +313,7 @@ These motions come with Luminus:
 | `pop` | It grows a little as it comes, and gets smaller as it goes | `from 92%`: how large it is at the far end |
 | `slide` | It comes from an edge of the screen, and goes there | `way up`, `down`, `left`, `right`, `sideways` or `upright`; `far 200`: so many points instead of up to the edge; `clear 50%` |
 | `glide` | It goes from its last place to the new one | `size yes`: it also grows from its last size |
+| `rise` | It comes up a little as it gets clear, and sinks as it goes | `far 24`: so many points |
 | `shrink` | It gets smaller on its way to its button on a bar, and comes out of there | `clear 100%`: how clear it is there |
 
 Without a bar that says where its button is, a window goes to the middle of the lower edge of the screen. When more than

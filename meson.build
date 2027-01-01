@@ -359,7 +359,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 	# One that waits for much that moves does its parts at the same time.
 	parts = {
 		'ease': ['blur', 'animations'],
-		'motions': ['all', 'come', 'back', 'lock', 'levels', 'crowd', 'screens', 'spaces'],
+		'motions': ['all', 'come', 'rise', 'back', 'lock', 'levels', 'crowd', 'screens', 'spaces'],
 	}.get(name, [''])
 	foreach part : parts
 		if name not in ['colors', 'ease', 'effects']

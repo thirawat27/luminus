@@ -10,6 +10,7 @@ The numbers follow [Semantic Versioning](https://semver.org).
 
 - Windows, dialogs, workspaces, menus and bars can move as you like: `animation open = pop, 180 ms, curve soft`. There is
   such a line for each [event](docs/settings.md#animations), also for one window, workspace or screen alone.
+- These motions are there: `fade`, `pop`, `slide`, `glide`, `shrink` and `rise`.
 - `curve` and `motion` add curves and motions of your own.
 - Windows are seen to open, close, go away and come back, and another workspace slides in. `animations = no` ends all
   of it as before.

@@ -78,6 +78,11 @@ static void shrink(const struct stage *stage, const double options[], struct pos
 	pose->parts[PART_SHADOW] = 0;
 }
 
+static void rise(const struct stage *stage, const double options[], struct pose *pose) {
+	pose->parts[PART_Y] += options[0];
+	pose->parts[PART_CLEAR] = 1;
+}
+
 enum { FLOW_ALL = FLOW_IN | FLOW_OUT | FLOW_BETWEEN | FLOW_VALUE };
 
 static const struct motion all[] = {
@@ -102,6 +107,10 @@ static const struct motion all[] = {
 	{"shrink", FLOW_IN | FLOW_OUT, shrink,
 		{{"clear", OPTION_PERCENT, 0, 100, "100%", "How clear it is when it is there"}},
 		"It gets smaller on its way to its button on a bar, and comes out of there",
+		false, NULL},
+	{"rise", FLOW_IN | FLOW_OUT, rise,
+		{{"far", OPTION_POINTS, 1, 10000, "24", "How many points it goes"}},
+		"It comes up a little as it gets clear, and sinks as it goes",
 		false, NULL},
 };
 

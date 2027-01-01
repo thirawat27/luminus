@@ -156,6 +156,20 @@ static void all_of_them(struct program *program) {
 
 // Coming and going
 
+// One that comes from below is not where it belongs yet, but its keys are.
+static void come_up(struct program *program) {
+	int box[4];
+	change(program, "animation open = rise, 1500 ms, curve linear, far 200\n");
+	struct sheet *red = window_open(program, 300, 200, RED, "red");
+	CHECK(program->typed == red->surface);
+	usleep(700000);
+	const uint32_t above = dot_at(program, 640, 262), below = dot_at(program, 640, 480);
+	CHECK(red_of(above) < 20 && red_of(below) > 40);
+	usleep(1100000);
+	CHECK(finds(program, RED, box) && box[1] < 262 && box[3] < 480);
+	sheet_close(red);
+}
+
 static void come_and_go(struct program *program) {
 	change(program, "animation open = fade, 1500 ms, curve linear\nanimation close = fade, 1500 ms, curve linear\n");
 	struct sheet *red = window_open(program, 300, 200, RED, "red");
@@ -384,7 +398,7 @@ int main(int count, char *words[]) {
 	static const struct {
 		const char *name;
 		void (*does)(struct program *program);
-	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"back", turn_back}, {"lock", lock}, {"levels", levels},
+	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"rise", come_up}, {"back", turn_back}, {"lock", lock}, {"levels", levels},
 		{"crowd", crowd}, {"screens", screens}, {"spaces", workspaces}};
 	const char *only = count > 2 ? words[2] : NULL;
 	for (size_t at = 0; at < sizeof(parts) / sizeof(parts[0]); at++) {
