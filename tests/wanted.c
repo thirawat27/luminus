@@ -80,6 +80,13 @@ int main(int count, char *words[]) {
 		"screen HEADLESS-1 = place 5\nscreen = off\nscreen HEADLESS-1 = scale 1.6\n");
 	CHECK(is("HEADLESS-1", "\"x\":0,\"y\":0,\"width\":800,\"height\":450,\"scale\":1.6,"));
 
+	// A screen without HDR stays as it is, and the rest of the line counts.
+	save(program, "screen HEADLESS-1 = hdr on, scale 1.25\nscreen HEADLESS-2 = hdr maybe, scale 2\n"
+		"screen HEADLESS-2 = profile screen.icc, scale 2\n");
+	CHECK(is("HEADLESS-1", "\"x\":0,\"y\":0,\"width\":1024,\"height\":576,\"scale\":1.25,"));
+	CHECK(is("HEADLESS-2", "\"x\":1024,\"y\":0,\"width\":1280,\"height\":720,\"scale\":1,"));
+	CHECK(strstr(said, "\"hdr\":false,\"profile\":false") != NULL && strstr(said, "\"hdr\":true") == NULL);
+
 	// Room that windows leave free
 	save(program, "titles = no\ngap = 0\nscreen HEADLESS-1 = margin 10 20 30 40\nscreen HEADLESS-2 = off\n");
 	struct sheet *red = window_open(program, 300, 200, 0xffff0000, "red");
