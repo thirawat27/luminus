@@ -108,5 +108,5 @@ A finger that comes from the bottom edge shows it, or takes it away.
 start = wlsunset -l 13.7 -L 100.5
 ```
 
-This is for Bangkok. `gammastep` works in the same way. No trust is needed for it. The screen has to know this too:
-those of most graphics cards do, and those of many virtual computers do not.
+This is for Bangkok. `gammastep` works in the same way. No trust is needed for it. Where the card
+cannot do it, as in many virtual computers, Luminus draws it. Only `luminus-plain` cannot do that.
