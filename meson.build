@@ -259,6 +259,7 @@ protocols = {
 	'idle-inhibit-unstable-v1': wayland_protocols / 'unstable/idle-inhibit/idle-inhibit-unstable-v1.xml',
 	'input-method-unstable-v2': files(protocol / 'input-method-unstable-v2.xml'),
 	'text-input-unstable-v3': wayland_protocols / 'unstable/text-input/text-input-unstable-v3.xml',
+	'color-management-v1': wayland_protocols / 'staging/color-management/color-management-v1.xml',
 	'cursor-shape-v1': wayland_protocols / 'staging/cursor-shape/cursor-shape-v1.xml',
 	'relative-pointer-unstable-v1': wayland_protocols / 'unstable/relative-pointer/relative-pointer-unstable-v1.xml',
 	'tablet-unstable-v2': wayland_protocols / 'unstable/tablet/tablet-unstable-v2.xml',
@@ -320,7 +321,7 @@ driver = shared_module(
 	override_options: ['b_sanitize=none'],
 )
 leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'nested', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'colors', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'nested', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',
@@ -340,7 +341,7 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 		'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
 	}
 	needs = name != 'devices' ? [] : [driver]
-	if name not in ['ease', 'effects']
+	if name not in ['colors', 'ease', 'effects']
 		plain = {'WLR_RENDERER': 'pixman'} + leaks + before
 		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
 	endif
