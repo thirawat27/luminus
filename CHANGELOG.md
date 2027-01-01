@@ -6,7 +6,7 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
-## Not released yet
+## 1.3.0
 
 - Windows, dialogs, workspaces, menus and bars can move as you like: `animation open = pop, 180 ms, curve soft`. There is
   such a line for each [event](docs/settings.md#animations), also for one window, workspace or screen alone.
