@@ -17,7 +17,7 @@
 #include "settings/rows.h"
 #include "settings/settings.h"
 
-enum { LIST = 256 }; // letters for some names with commas between them
+enum { LIST = 2048 }; // letters for all motions with commas between them, and there is room for some of a person
 
 static uint32_t levels_of(unsigned levels) {
 	return ((levels & LEVEL_SCREEN) != 0 ? LUMINUS_DESKTOP_V1_LEVEL_SCREEN : 0) |
