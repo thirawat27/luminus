@@ -363,6 +363,35 @@ static void screen(struct program *program, struct sheet *red) {
 	CHECK(program->pointed == red->surface);
 }
 
+// A program that gives the mouse to another computer does it from a thin layer at an edge, which takes the keyboard.
+static void layer(struct program *program, struct sheet *red) {
+	hand_move(program, 540, 360);
+	struct sheet *edge = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, 0, 200, 200, 0, BLUE);
+	CHECK(edge->surface == program->pointed || (hand_move(program, 640, 360), edge->surface == program->pointed));
+	struct zwp_locked_pointer_v1 *wish = lock(program, edge->surface, ALWAYS);
+	CHECK(!held); // It does not have the keyboard.
+	zwlr_layer_surface_v1_set_keyboard_interactivity(edge->layer, 1);
+	wl_surface_commit(edge->surface);
+	program_settle(program);
+	CHECK(held && program->typed == edge->surface);
+	const int x = program->pointed_x, y = program->pointed_y;
+	went(0, 0);
+	push(program, 500, 20);
+	CHECK(is_on(program, edge, x, y) && went(500, 20));
+	// It says where the pointer goes on.
+	zwp_locked_pointer_v1_set_cursor_position_hint(wish, wl_fixed_from_int(30), wl_fixed_from_int(40));
+	wl_surface_commit(edge->surface);
+	unlock(program, wish);
+	push(program, 1, 0);
+	CHECK(!held && is_on(program, edge, 31, 40));
+	// It goes while it holds the pointer.
+	lock(program, edge->surface, ALWAYS);
+	CHECK(held);
+	sheet_close(edge);
+	hand_move(program, 540, 360);
+	CHECK(program->pointed == red->surface && program->typed == red->surface);
+}
+
 int main(int count, char *words[]) {
 	CHECK(count == 2);
 	char path[] = "/tmp/luminus-hold-XXXXXX";
@@ -386,6 +415,7 @@ int main(int count, char *words[]) {
 	finger(program, red);
 	corner(program, red);
 	screen(program, red);
+	layer(program, red);
 
 	// The window goes while it holds the pointer, and so does the program.
 	hand_move(program, 640, 360);

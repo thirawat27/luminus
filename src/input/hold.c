@@ -27,9 +27,9 @@ static struct {
 	struct wl_event_source *later; // looks again once the library is done, or NULL
 
 	struct wlr_pointer_constraint_v1 *held; // what counts now, or NULL
-	const struct window *window; // that it belongs to
+	const struct window *window; // that it belongs to, or NULL for a layer
 	double x, y; // where the pointer stands in the surface
-	double beside_x, beside_y; // from the place of the window to that of the surface
+	double beside_x, beside_y; // from the place of the window to that of the surface. That of a layer is 0,0
 
 	struct wl_listener new_wish;
 	struct wl_listener pointer_change;
@@ -60,11 +60,13 @@ static struct wlr_pointer_constraint_v1 *find(void) {
 	struct wlr_seat *seat = server->seat;
 	const struct wlr_seat_pointer_state *state = &seat->pointer_state;
 	const struct window *window = server->active;
-	if (state->focused_surface == NULL || window == NULL || server->holder != NULL || server->locked || grab_is_on() ||
-			choice_is_open() || wlr_seat_pointer_has_grab(seat) || wlr_seat_keyboard_has_grab(seat)) {
+	if (state->focused_surface == NULL || server->locked || grab_is_on() || choice_is_open() ||
+			wlr_seat_pointer_has_grab(seat) || wlr_seat_keyboard_has_grab(seat)) {
 		return NULL;
 	}
-	const struct wlr_surface *surface = window->kind->surface(window);
+	// A layer that has the keyboard may do the same, such as one that gives the mouse to another computer.
+	const struct wlr_surface *surface = server->holder != NULL ? server->holder :
+		window != NULL ? window->kind->surface(window) : NULL;
 	if (surface == NULL || seat->keyboard_state.focused_surface != surface ||
 			wlr_surface_get_root_surface(state->focused_surface) != surface) {
 		return NULL;
@@ -93,6 +95,13 @@ static void look_later(void) {
 	}
 }
 
+// A place in the surface.
+static void go_to(double x, double y) {
+	const struct window *window = parts.window;
+	wlr_cursor_warp_closest(parts.server->cursor, NULL, (window != NULL ? window->box.x : 0) + parts.beside_x + x,
+		(window != NULL ? window->box.y : 0) + parts.beside_y + y);
+}
+
 // A game that opens its menu says where its own pointer is, and there ours comes out.
 static void come_out(const struct wlr_pointer_constraint_v1 *wish) {
 	const double x = wish->current.cursor_hint.x, y = wish->current.cursor_hint.y;
@@ -100,8 +109,7 @@ static void come_out(const struct wlr_pointer_constraint_v1 *wish) {
 	// Never outside of it, where it could be on something that no program may click.
 	if (wish->current.cursor_hint.enabled && !grab_is_on() && x >= 0 && y >= 0 && x < surface->current.width &&
 			y < surface->current.height) {
-		wlr_cursor_warp_closest(parts.server->cursor, NULL, parts.window->box.x + parts.beside_x + x,
-			parts.window->box.y + parts.beside_y + y);
+		go_to(x, y);
 	}
 }
 
@@ -133,22 +141,24 @@ static void on_placed(struct wl_listener *listener, void *data) {
 	if (is_locked(parts.held) && now->width > 0 && now->height > 0) {
 		parts.x = fmin(parts.x, now->width - 1);
 		parts.y = fmin(parts.y, now->height - 1);
-		wlr_cursor_warp_closest(parts.server->cursor, NULL, parts.window->box.x + parts.beside_x + parts.x,
-			parts.window->box.y + parts.beside_y + parts.y);
+		go_to(parts.x, parts.y);
 	}
 }
 
 static void begin(struct wlr_pointer_constraint_v1 *wish) {
 	const struct wlr_seat_pointer_state *state = &parts.server->seat->pointer_state;
-	struct window *window = parts.server->active;
+	struct window *window = parts.server->holder == NULL ? parts.server->active : NULL;
 	parts.held = wish;
 	parts.window = window;
 	parts.x = state->sx;
 	parts.y = state->sy;
-	parts.beside_x = parts.server->cursor->x - state->sx - window->box.x;
-	parts.beside_y = parts.server->cursor->y - state->sy - window->box.y;
+	parts.beside_x = parts.server->cursor->x - state->sx - (window != NULL ? window->box.x : 0);
+	parts.beside_y = parts.server->cursor->y - state->sy - (window != NULL ? window->box.y : 0);
 	wl_signal_add(&wish->events.destroy, &parts.destroy);
-	wl_signal_add(&window->events.placed, &parts.placed);
+	wl_list_init(&parts.placed.link);
+	if (window != NULL) {
+		wl_signal_add(&window->events.placed, &parts.placed);
+	}
 	if (is_locked(wish)) {
 		point_nail(true);
 	}
