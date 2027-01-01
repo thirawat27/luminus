@@ -2,7 +2,7 @@
 
 ```sh
 ./build/luminus actions | head      # these come from src/settings/action.c
-grep -n '"gap"' src/settings/settings.c
+grep -n '"gap"' src/settings/rows.c
 ```
 
 Everything that a person can do is in the first table, and everything that they can set is in the second one. The file
@@ -17,6 +17,7 @@ with all settings, `luminus check`, and the tables in these pages come from ther
 | `src/base` | `server.h` with the data that all parts share, and small tools that need nobody |
 | `src/settings` | The file of settings, keys, rules, and the table of actions |
 | `src/screen` | Screens, workspaces, and the stage |
+| `src/motion` | What moves and how: the tables of events, motions and curves, and the clock of each screen |
 | `src/window` | Windows: their places, arranging, tabs, frames and titles |
 | `src/input` | Mouse, keys, fingers and the pointer |
 | `src/draw` | Everything that calls SceneFX: shadows, blur, and pictures of windows |
@@ -75,10 +76,49 @@ It then works for keys, rules and scripts, and `luminus check` knows it.
 ## Add a setting
 
 1. Add a field to `struct settings` in `settings/settings.h`.
-2. Add a line to the table in `settings/settings.c`, with its name, its limits and its help.
+2. Add a line to the table in `settings/rows.c`, with its name, its limits and its help. The last word says where it can
+   have a value of its own: for a window, a workspace or a screen, or `FOR_ALL`. Then ask `settings_for(where)` and not
+   `settings()`, which knows all of these.
 3. Use `settings()->your_field` where it is needed. If something has to be done at once when it changes, listen to
    `server->events.settings_change`.
 4. Add a test, and write the tables again.
+
+It is then in the file with all settings, in `luminus check`, in the pages, and in what a desktop hears with
+`get_abilities`.
+
+## Motions
+
+Something happens, and is seen as a motion. Three parts do this, and none of them knows the others from the inside:
+
+| Part | What it knows |
+|---|---|
+| The event, in `motion/events.c` | What happened: a name, and whether something comes, goes or changes its place |
+| The motion, in `motion/motions.c` | Where a thing is and how it looks after a part of the time. Nothing of windows |
+| The drawing, in `draw/copy.c` | How to show a thing in such a pose. Nothing of time |
+
+`act` in `motion/act.c` brings them together, and `motion/drive.c` has the clock. It goes with the pictures of each screen,
+and asks for none while nothing moves. What really happens is done before: a window that is put away is hidden at once, and
+only its picture is still on its way. When something turns back, the new motion goes on from where the last one is seen, as
+fast as that was.
+
+### Add a motion
+
+1. Write a function in `motion/motions.c`. It gets the stage, its options and how much of the way is done, and changes the
+   pose.
+2. Add a line to the table there, with its name, what it can do, its options and its help.
+3. Write the tables again. The test `motions` tries it with every event by itself.
+
+Nothing else knows the names of motions. If you look for an `if` with one of them, there is none.
+
+Without any code somebody can also write one into the settings: see `motion` in [the settings](settings.md#animations).
+
+### Add an event
+
+1. Add it to `enum event` in `motion/events.h`, and a line to the table in `motion/events.c`, with the motion that it has
+   as long as nobody says anything.
+2. Call `act` where it happens, with a `struct subject` that says what moves. `programs/layer.c` shows that for a bar. For
+   a window there are `move_in`, `move_out` and `move_begin` in `window/moves.c`.
+3. Write the tables again. The setting `animation your-event` is there by itself.
 
 ## What comes from outside
 

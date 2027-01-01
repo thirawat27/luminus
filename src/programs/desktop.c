@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/util/edges.h>
 #include <wlr/util/log.h>
@@ -10,16 +11,22 @@
 #include "base/hear.h"
 #include "base/server.h"
 #include "luminus-shell-protocol.h"
-#include "programs/frames.h"
+#include "programs/able.h"
 #include "programs/trust.h"
 #include "screen/screen.h"
 #include "window/adjust.h"
 #include "window/aside.h"
 #include "window/choice.h"
 #include "window/desk.h"
+#include "window/goal.h"
 #include "window/rearrange.h"
 #include "window/window.h"
 #include "window/windows.h"
+
+enum {
+	VERSION = 3, // of luminus_desktop_v1
+	FARTHEST = UINT16_MAX, // points, which no surface has
+};
 
 // A program that shows windows.
 struct viewer {
@@ -35,7 +42,9 @@ struct sight {
 	const struct viewer *viewer; // or NULL once it hears of nothing new
 	uint32_t told_state, told_can, told_space;
 	char told_output[SCREEN_NAME];
+	struct wlr_box told_box;
 	struct wl_listener change;
+	struct wl_listener placed;
 	struct wl_listener hidden;
 };
 
@@ -48,6 +57,7 @@ static struct {
 	struct wl_listener spaces_change;
 	struct wl_listener titles_change;
 	struct wl_listener choice_change;
+	struct wl_listener landed;
 } parts;
 
 bool desktop_hides(const struct wl_client *client, const struct wl_global *global) {
@@ -74,6 +84,10 @@ static uint32_t can_of(const struct window *window) {
 		(window->tile.on || window->tile.loose ? LUMINUS_WINDOW_V1_CAN_LOOSEN : 0);
 }
 
+static bool knows_places(const struct sight *sight) {
+	return wl_resource_get_version(sight->resource) >= LUMINUS_WINDOW_V1_BOX_SINCE_VERSION;
+}
+
 static void tell(struct sight *sight) {
 	struct window *window = sight->window;
 	const uint32_t state = state_of(window), can = can_of(window);
@@ -91,6 +105,17 @@ static void tell(struct sight *sight) {
 		strncpy(sight->told_output, output, sizeof(sight->told_output) - 1);
 		luminus_window_v1_send_place(sight->resource, sight->told_output, space);
 		news = true;
+	}
+	if (knows_places(sight) && window->space != NULL) {
+		const struct wlr_box screen = screens_box(window->server, window->space->screen);
+		struct wlr_box box = window_outside(window, window->box);
+		box.x -= screen.x;
+		box.y -= screen.y;
+		if (!wlr_box_equal(&box, &sight->told_box)) {
+			sight->told_box = box;
+			luminus_window_v1_send_box(sight->resource, box.x, box.y, box.width, box.height);
+			news = true;
+		}
 	}
 	if (news) {
 		luminus_window_v1_send_done(sight->resource);
@@ -134,6 +159,19 @@ static void on_choice_change(struct wl_listener *listener, void *data) {
 	const struct viewer *viewer;
 	wl_list_for_each(viewer, &parts.viewers, link) {
 		tell_choice(viewer);
+	}
+}
+
+// The surface of one program means nothing to another one.
+static void on_landed(struct wl_listener *listener, void *data) {
+	const struct landing *landing = data;
+	struct wl_resource *surface = landing->surface->resource;
+	const struct sight *sight;
+	wl_list_for_each(sight, &parts.sights, link) {
+		if (sight->window == landing->window && knows_places(sight) &&
+				wl_resource_get_client(sight->resource) == wl_resource_get_client(surface)) {
+			luminus_window_v1_send_landed(sight->resource, surface);
+		}
 	}
 }
 
@@ -282,6 +320,18 @@ static void resize(struct wl_client *client, struct wl_resource *resource) {
 	adjust(resource, ADJUST_SIZE);
 }
 
+static void set_goal(struct wl_client *client, struct wl_resource *resource, struct wl_resource *surface, int32_t x,
+		int32_t y, int32_t width, int32_t height) {
+	struct window *window = window_of(resource);
+	if (x < 0 || y < 0 || width < 0 || height < 0 || x > FARTHEST || y > FARTHEST || width > FARTHEST ||
+			height > FARTHEST) {
+		wl_resource_post_error(resource, LUMINUS_WINDOW_V1_ERROR_BAD_GOAL, "nothing can be at %d %d with %d x %d", x, y,
+			width, height);
+	} else if (window != NULL) {
+		goal_set(window, wlr_surface_from_resource(surface), (struct wlr_box){x, y, width, height});
+	}
+}
+
 static const struct luminus_window_v1_interface window_impl = {
 	.destroy = destroy,
 	.use = use,
@@ -292,6 +342,7 @@ static const struct luminus_window_v1_interface window_impl = {
 	.go_to_output = go_to_output,
 	.move = move,
 	.resize = resize,
+	.set_goal = set_goal,
 };
 
 // Windows and programs that come and go
@@ -300,6 +351,7 @@ static void forget(struct sight *sight) {
 	wl_resource_set_user_data(sight->resource, NULL);
 	wl_list_remove(&sight->link);
 	wl_list_remove(&sight->change.link);
+	wl_list_remove(&sight->placed.link);
 	wl_list_remove(&sight->hidden.link);
 	free(sight);
 }
@@ -316,6 +368,11 @@ static void on_change(struct wl_listener *listener, void *data) {
 	tell(sight);
 }
 
+static void on_placed(struct wl_listener *listener, void *data) {
+	struct sight *sight = wl_container_of(listener, sight, placed);
+	tell(sight);
+}
+
 static void on_hidden(struct wl_listener *listener, void *data) {
 	struct sight *sight = wl_container_of(listener, sight, hidden);
 	luminus_window_v1_send_gone(sight->resource);
@@ -325,9 +382,9 @@ static void on_hidden(struct wl_listener *listener, void *data) {
 static void show(const struct viewer *viewer, struct window *window) {
 	struct wl_client *client = wl_resource_get_client(viewer->resource);
 	struct sight *sight = calloc(1, sizeof(*sight));
-	struct wl_resource *resource = sight != NULL
-		? wl_resource_create(client, &luminus_window_v1_interface, wl_resource_get_version(viewer->resource), 0)
-		: NULL;
+	const int version = wl_resource_get_version(viewer->resource) < 3 ? 1 : 2;
+	struct wl_resource *resource =
+		sight != NULL ? wl_resource_create(client, &luminus_window_v1_interface, version, 0) : NULL;
 	if (resource == NULL) {
 		wl_client_post_no_memory(client);
 		free(sight);
@@ -340,6 +397,8 @@ static void show(const struct viewer *viewer, struct window *window) {
 	wl_list_insert(&parts.sights, &sight->link);
 	sight->change.notify = on_change;
 	wl_signal_add(&window->events.change, &sight->change);
+	sight->placed.notify = on_placed;
+	wl_signal_add(&window->events.placed, &sight->placed);
 	sight->hidden.notify = on_hidden;
 	wl_signal_add(&window->events.hidden, &sight->hidden);
 	wl_resource_set_implementation(resource, &window_impl, sight, on_window_resource_destroy);
@@ -358,24 +417,25 @@ static void on_window_shown(struct wl_listener *listener, void *data) {
 	}
 }
 
-static uint32_t micro(float milliseconds) {
-	return (uint32_t)lroundf(milliseconds * 1000);
+static void get_frames(struct wl_client *client, struct wl_resource *resource) {
+	able_tell_frames(resource, parts.server);
 }
 
-static void get_frames(struct wl_client *client, struct wl_resource *resource) {
-	struct screen *screen;
-	wl_list_for_each(screen, &parts.server->screens, link) {
-		const struct meter *meter = &screen->meter;
-		const struct meter_sum sum = meter_sum(meter, screen->output);
-		luminus_desktop_v1_send_frames(resource, screen->output->name, (uint32_t)meter->count, micro(sum.room),
-			micro(meter->last), micro(sum.mean), micro(sum.longest), sum.late, frames_why(parts.server, screen));
-	}
-	luminus_desktop_v1_send_frames_done(resource);
+static void act(struct wl_client *client, struct wl_resource *resource, const char *line) {
+	struct wish wish = {.line = line};
+	wl_signal_emit_mutable(&parts.server->events.wished, &wish);
+	luminus_desktop_v1_send_acted(resource, wish.wrong);
+}
+
+static void get_abilities(struct wl_client *client, struct wl_resource *resource) {
+	able_tell(resource);
 }
 
 static const struct luminus_desktop_v1_interface desktop_impl = {
 	.destroy = destroy,
 	.get_frames = get_frames,
+	.act = act,
+	.get_abilities = get_abilities,
 };
 
 static void on_viewer_destroy(struct wl_resource *resource) {
@@ -413,7 +473,7 @@ void desktop_start(struct server *server) {
 	parts.server = server;
 	wl_list_init(&parts.viewers);
 	wl_list_init(&parts.sights);
-	parts.global = wl_global_create(server->display, &luminus_desktop_v1_interface, 2, NULL, on_bind);
+	parts.global = wl_global_create(server->display, &luminus_desktop_v1_interface, VERSION, NULL, on_bind);
 	if (parts.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot tell the desktop of windows");
 	}
@@ -421,6 +481,7 @@ void desktop_start(struct server *server) {
 	hear(&server->events.spaces_change, &parts.spaces_change, tell_all);
 	hear(&server->events.titles_change, &parts.titles_change, tell_all);
 	hear(&server->events.choice_change, &parts.choice_change, on_choice_change);
+	hear(&server->events.landed, &parts.landed, on_landed);
 }
 
 void desktop_finish(struct server *server) {
@@ -428,4 +489,5 @@ void desktop_finish(struct server *server) {
 	wl_list_remove(&parts.spaces_change.link);
 	wl_list_remove(&parts.titles_change.link);
 	wl_list_remove(&parts.choice_change.link);
+	wl_list_remove(&parts.landed.link);
 }

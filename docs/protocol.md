@@ -93,7 +93,33 @@ microseconds, and the words are those of [`luminus get frames`](scripts.md#get).
 
 An error ends the connection. It comes only for a number that has no meaning, so it is always a mistake in the program.
 
+## Buttons that windows go to
+
+Since version 3 of `luminus_desktop_v1` a bar can say where the button of a window is: `set_goal` on its
+`luminus_window_v1`, with the surface of the bar and a box in it. [The motions](settings.md#animations) of `minimize` and
+`restore` go there and come from there.
+
+1. Say it again when the button moves, and with a width of 0 when it goes. Nothing is to be said when the bar goes.
+2. A window takes the button that is seen on its screen, so a bar on each screen says it for its own surface.
+3. `landed` comes a little before the motion ends, so that the button can answer. It names the surface.
+4. The window itself is hidden at once, and does not wait for any of this. No `landed` comes when nothing moves.
+
+`box` says where a window is on its screen, with its title, such as for a small picture of the workspace. It changes with
+each step of the mouse while somebody moves the window.
+
+## Settings of the desktop
+
+`get_abilities` answers with all that can be set and all that can move: a `setting`, `motion`, `option`, `animation` or
+`curve` event for each, and then `abilities_done`. They come from the same tables as [the settings](settings.md), so that a
+window with switches for all of them needs no list of its own, and a new one is there by itself. A `type` that you do not
+know can still be shown as text.
+
+`act` does one line, as `luminus do` does, and answers with `acted`: empty when it was done, and otherwise what is wrong,
+for people. `animation minimize` shows a motion without doing anything else. A line that starts a program is refused, also
+inside of an `if`, because the desktop knows better which of them it trusts.
+
 ## Versions
 
-`luminus_desktop_v1` has version 2, and all others have version 1. Later versions add to it, and what is there stays as it is. Bind the lower one of
+`luminus_desktop_v1` has version 3, and all others have version 1. Only `luminus_window_v1` has version 2, for whoever has
+bound version 3 of `luminus_desktop_v1`. Later versions add to it, and what is there stays as it is. Bind the lower one of
 the version that you know and the version that Luminus says.

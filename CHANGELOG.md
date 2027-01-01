@@ -14,6 +14,11 @@ The numbers follow [Semantic Versioning](https://semver.org).
 - Windows are seen to open, close, go away and come back, and another workspace slides in. `animations = no` ends all
   of it as before.
 - `animations` also takes `auto`, which is the usual now: nothing moves while the graphics card is too slow for it.
+- `luminus get animations` tells what is seen for each event, and all motions, options and curves.
+  `luminus do animation minimize` shows one without doing anything.
+- A bar says where the button of a window is with `set_goal`, and the window goes there. `luminus_desktop_v1` has version 3
+  for this: it also does one line with `act`, tells all that can be set with `get_abilities`, and where windows are. See
+  [Buttons that windows go to](docs/protocol.md#buttons-that-windows-go-to).
 
 ## 1.2.0
 

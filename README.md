@@ -119,6 +119,7 @@ After the installation `man luminus` and `man luminus.conf` have the short form.
 ## Examples
 
 - [windows.conf](examples/windows.conf) for people who come from Windows
+- [animations.conf](examples/animations.conf) with windows and workspaces that move
 - [tiling.conf](examples/tiling.conf) with windows that arrange themselves, and only keys
 - [touchscreen.conf](examples/touchscreen.conf) for a laptop with a touchscreen
 - [status.py](examples/status.py), a script that follows what happens

@@ -48,9 +48,9 @@ static struct {
 
 // The program that shows the menu asks for it as a script does.
 static void add_item(const char *name, const char *value, char wrong[]) {
-	orders_by_script(true);
+	orders_from(ASKER_SCRIPT);
 	struct orders *orders = orders_read(value, wrong);
-	orders_by_script(false);
+	orders_from(ASKER_PERSON);
 	if (orders != NULL) {
 		orders_free(orders);
 		items_add(name, value, wrong);

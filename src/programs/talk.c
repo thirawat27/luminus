@@ -109,17 +109,17 @@ static void hear(const char *line) {
 
 static void do_it(struct guest *guest, const char *what) {
 	char wrong[WORDS_MESSAGE];
-	orders_by_script(true);
+	orders_from(ASKER_SCRIPT);
 	struct orders *orders = orders_read(what, wrong);
 	if (orders == NULL) {
-		orders_by_script(false);
+		orders_from(ASKER_PERSON);
 		text_add(&guest->answer, "wrong %s\n", wrong);
 		return;
 	}
 	// Whatever happens now, this one hears of it first.
 	text_add(&guest->answer, "done\n");
 	orders_do(parts.server, orders);
-	orders_by_script(false);
+	orders_from(ASKER_PERSON);
 	orders_free(orders);
 }
 

@@ -194,6 +194,7 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.lock_change);
 	wl_signal_init(&server->events.choice_change);
 	wl_signal_init(&server->events.asked);
+	wl_signal_init(&server->events.wished);
 	wl_signal_init(&server->events.let_go);
 	wl_signal_init(&server->events.screen_drawn);
 	wl_signal_init(&server->events.settings_change);

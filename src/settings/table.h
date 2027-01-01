@@ -32,6 +32,7 @@ struct action {
 	void (*complains)(const char *text, char wrong[]); // what to say when it makes none, or NULL
 	const char *line; // or this, for the shell, when no desktop knows the action
 	bool trusted; // it lets a program see the screen, so that no script may ask for it: see trust.h
+	bool starts; // it starts what somebody names
 	enum within within; // or one of these
 	enum locked locked;
 	void (*holds)(struct window *window); // what a button does instead, as long as it is held on a window

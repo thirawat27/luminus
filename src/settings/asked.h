@@ -1,4 +1,4 @@
-// Does what somebody has chosen in a menu: server.events.asked says which actions.
+// Does what somebody has chosen in a menu, as server.events.asked says, or what a desktop wants: server.events.wished.
 #ifndef LUMINUS_ASKED_H
 #define LUMINUS_ASKED_H
 

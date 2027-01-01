@@ -5,6 +5,8 @@
 
 #include <stdbool.h>
 
+#include "base/words.h"
+
 struct server;
 struct window;
 struct wl_client;
@@ -21,5 +23,11 @@ bool desktop_ask(const char *action);
 bool desktop_is_there(void);
 // Somebody wants the menu of this window at this point. False when nobody shows it.
 bool desktop_ask_menu(struct window *window, double x, double y);
+
+// What server->events.wished is about.
+struct wish {
+	const char *line; // such as "workspace next"
+	char wrong[WORDS_MESSAGE]; // what is wrong with it, or nothing once it is done
+};
 
 #endif

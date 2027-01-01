@@ -297,7 +297,8 @@ be told. What you leave out is as usual. Nothing has to wait for an animation: k
 from the beginning, and a window that is put away is gone for them at once. When you change your mind halfway it goes
 back from where it is seen.
 
-`luminus get animations` has all events with what counts now, all motions with what they can be told, and all curves.
+[animations.conf](../examples/animations.conf) has some lines to begin with. `luminus get animations` has all events with
+what counts now, all motions with what they can be told, and all curves.
 `luminus do animation open` shows one on the window that you use, without really opening, closing or hiding anything.
 
 With `animations = no` nothing moves. With `auto` nothing moves while the graphics card is too slow for it, which is

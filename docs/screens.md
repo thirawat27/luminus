@@ -63,6 +63,7 @@ screen DP-3     = off
 | `margin 20` | So much room at each edge stays free of windows, in points. `margin 0 0 40 0` is for above, right, below and left. Bars and a window that is fullscreen still go there |
 | `hdr on` | It shows [HDR](#hdr-and-colors), if it can |
 | `profile ~/screen.icc` | The [profile of its colors](#hdr-and-colors), with the whole path. `profile none` is without one |
+| `animation workspace fade` | What is seen there [moves](settings.md#for-one-window-workspace-or-screen) in another way than elsewhere. `animation off` is without any motion |
 | `off`, `on` | Whether it is used |
 
 - `luminus get screens` has the names in `name`. Instead of the socket you can also write the maker, the model and the

@@ -86,7 +86,7 @@ static int32_t number(void) {
 static const char *text(void) {
 	static char long_text[3000];
 	static const char *const some[] = {"", "text/plain", "text/plain;charset=utf-8", "a", "%s%n%d", "\xff\xfe\x80",
-		"\n\t\"\\{", "../../etc", "maximize", "1", long_text};
+		"\n\t\"\\{", "../../etc", "maximize", "animation minimize", "if hidden then back else hide", "1", long_text};
 	memset(long_text, 'x', sizeof(long_text) - 1);
 	return some[chance(sizeof(some) / sizeof(some[0]))];
 }

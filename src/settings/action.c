@@ -28,10 +28,10 @@
 // What a part of a line inside of another one has wrong, as long as somebody reads it. Otherwise it is empty.
 static char deeper[WORDS_MESSAGE];
 
-static bool by_script;
+static enum asker asker;
 
-void orders_by_script(bool so) {
-	by_script = so;
+void orders_from(enum asker who) {
+	asker = who;
 }
 
 static bool can_do(const char *text) {
@@ -205,7 +205,11 @@ static bool has_text(const struct action *action) {
 
 // Whether somebody asks for it who may not.
 static bool is_refused(const struct action *action) {
-	if (!action->trusted || !by_script || settings()->trust == TRUST_ALL) {
+	if (asker == ASKER_DESKTOP && (action->starts || action->line != NULL)) {
+		snprintf(deeper, sizeof(deeper), "\"%s\" starts a program, which a desktop does itself", action->name);
+		return true;
+	}
+	if (!action->trusted || asker != ASKER_SCRIPT || settings()->trust == TRUST_ALL) {
 		return false;
 	}
 	snprintf(deeper, sizeof(deeper), "\"%s\" lets a program see the screen, so a script cannot ask for it. Give it a key in "

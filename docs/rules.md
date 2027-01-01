@@ -41,6 +41,7 @@ All [actions](keys.md#all-actions) work here. They are done with the new window.
 |---|---|
 | `workspace 2` | The window goes there, and you stay where you are. If there is no such workspace yet, it is made |
 | `screen HDMI-A-1` | It goes to this screen. `luminus get screens` has the names. If that screen is not there, nothing happens |
+| `animation open slide` | It [moves](settings.md#for-one-window-workspace-or-screen) in its own way. `animation off` is without any motion |
 | `behind` | It does not get the keyboard, so you can go on typing |
 
 ```conf

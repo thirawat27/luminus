@@ -161,12 +161,22 @@
     </event>
   </interface>
 
-  <interface name="luminus_desktop_v1" version="2">
+  <interface name="luminus_desktop_v1" version="3">
     <description summary="what the desktop shows of windows">
       Whoever binds this hears of all windows, and shows what the window manager itself cannot draw: the menu of a window,
       and the windows that somebody chooses from while Alt is held. Several programs may bind it at the same time. Each of
       them shows only what is its own.
     </description>
+
+    <enum name="level" bitfield="true" since="3">
+      <description summary="for what a setting can have a value of its own">
+        What is said for a window counts more than what is said for its workspace, then comes its screen, and then what is
+        said for everything.
+      </description>
+      <entry name="screen" value="1"/>
+      <entry name="workspace" value="2"/>
+      <entry name="window" value="4"/>
+    </enum>
 
     <request name="destroy" type="destructor">
       <description summary="hears of nothing new">The windows that it knows have to be destroyed on their own.</description>
@@ -175,6 +185,23 @@
     <request name="get_frames" since="2">
       <description summary="asks how long pictures take">
         A frames event comes for each screen, and then frames_done. This is only how it is now, so ask again for more.
+      </description>
+    </request>
+
+    <request name="act" since="3">
+      <description summary="does what a line of the settings could do">
+        Such as "workspace next", "animation minimize" or "if maximized then back else fill left". All that
+        "luminus actions" lists makes sense, except for what starts a program. An acted event is the answer, in the order
+        in which the lines came.
+      </description>
+      <arg name="line" type="string"/>
+    </request>
+
+    <request name="get_abilities" since="3">
+      <description summary="asks what can be set, and what can move">
+        A setting event comes for each setting, a motion event for each motion with an option event for each of its options,
+        an animation event for all that can be seen as a motion, a curve event for each curve, and then abilities_done. Later
+        versions of the window manager have more of them, without a new version of this protocol.
       </description>
     </request>
 
@@ -243,17 +270,80 @@
     <event name="frames_done" since="2">
       <description summary="that were all screens"/>
     </event>
+
+    <event name="acted" since="3">
+      <description summary="the answer to act"/>
+      <arg name="wrong" type="string" summary="empty when it was done, and otherwise what is wrong with the line"/>
+    </event>
+
+    <event name="setting" since="3">
+      <description summary="something that can be set">
+        The type is a word such as "number", "yes or no", "word", "color", "text", "motion" or "speeds", and there may be more
+        of them. Only numbers have limits, and only for words there is a list of them, with commas between.
+      </description>
+      <arg name="name" type="string" summary="as in the file of settings"/>
+      <arg name="type" type="string"/>
+      <arg name="least" type="int"/>
+      <arg name="most" type="int"/>
+      <arg name="words" type="string"/>
+      <arg name="usual" type="string" summary="what it is as long as nobody says anything"/>
+      <arg name="levels" type="uint" enum="level"/>
+      <arg name="help" type="string" summary="in English"/>
+    </event>
+
+    <event name="motion" since="3">
+      <description summary="a way to move"/>
+      <arg name="name" type="string"/>
+      <arg name="help" type="string"/>
+    </event>
+
+    <event name="option" since="3">
+      <description summary="what can be chosen for a motion">
+        The type is "percent", "points", "yes or no" or "way".
+      </description>
+      <arg name="motion" type="string"/>
+      <arg name="name" type="string"/>
+      <arg name="type" type="string"/>
+      <arg name="least" type="int"/>
+      <arg name="most" type="int"/>
+      <arg name="usual" type="string"/>
+      <arg name="help" type="string"/>
+    </event>
+
+    <event name="animation" since="3">
+      <description summary="something that happens, and is seen as a motion"/>
+      <arg name="name" type="string" summary="such as minimize"/>
+      <arg name="shows" type="string" summary="what is seen now, as in the file of settings"/>
+      <arg name="usual" type="string"/>
+      <arg name="can" type="string" summary="the motions that make sense for it, with commas between"/>
+      <arg name="levels" type="uint" enum="level"/>
+      <arg name="help" type="string"/>
+    </event>
+
+    <event name="curve" since="3">
+      <description summary="how fast something goes on its way"/>
+      <arg name="name" type="string"/>
+      <arg name="is" type="string" summary="its numbers, as in the file of settings"/>
+      <arg name="help" type="string" summary="empty for one that a person has added"/>
+    </event>
+
+    <event name="abilities_done" since="3">
+      <description summary="that was all"/>
+    </event>
   </interface>
 
-  <interface name="luminus_window_v1" version="1">
+  <interface name="luminus_window_v1" version="2">
     <description summary="a window, and what the desktop can do with it">
       Its name, its program and its picture come with ext_foreign_toplevel_list_v1. The same identifier says which one it
       is there.
+
+      It has version 2 for a program that has bound version 3 of luminus_desktop_v1 or a later one, and otherwise version 1.
     </description>
 
     <enum name="error">
       <entry name="bad_state" value="0" summary="there is no such state, or nobody can ask for it"/>
       <entry name="bad_side" value="1" summary="there is no such part of the screen"/>
+      <entry name="bad_goal" value="2" summary="a number of the goal is below 0 or above 65535" since="2"/>
     </enum>
 
     <enum name="state" bitfield="true">
@@ -314,6 +404,19 @@
       <description summary="the arrow keys change its size from now on"/>
     </request>
 
+    <request name="set_goal" since="2">
+      <description summary="where its button is on a bar">
+        A window that is put away goes there, and comes back from there. The place is in the surface. Without any width or
+        height there is none any more, and it is forgotten when the surface goes. A window can have a goal on each surface, and
+        takes the one that is seen on its screen. Without any it goes to the middle of the lower edge.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface" summary="of this program"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+
     <event name="identifier">
       <arg name="identifier" type="string"/>
     </event>
@@ -335,6 +438,24 @@
 
     <event name="gone">
       <description summary="the window is closed">The object only waits to be destroyed.</description>
+    </event>
+
+    <event name="box" since="2">
+      <description summary="where it is on its screen">
+        With its title and its line, counted from the corner of the screen. It is the place where the window belongs, also
+        while it is on its way or hidden. Then a done event comes.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+
+    <event name="landed" since="2">
+      <description summary="it was put away, and is at its button now">
+        A little before its motion ends, so that the button can answer. Nothing comes when nothing moves.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface" summary="the one of set_goal"/>
     </event>
   </interface>
 </protocol>
