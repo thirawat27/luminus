@@ -358,8 +358,8 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 	needs = name != 'devices' ? [] : [driver]
 	# One that waits for much that moves does its parts at the same time.
 	parts = {
-		'ease': ['blur', 'animations'],
-		'motions': ['all', 'come', 'rise', 'back', 'lock', 'levels', 'crowd', 'screens', 'spaces'],
+		'ease': ['blur', 'auto', 'animations'],
+		'motions': ['all', 'come', 'rise', 'back', 'lock', 'levels', 'lines', 'save', 'still', 'crowd', 'screens', 'spaces'],
 	}.get(name, [''])
 	foreach part : parts
 		if name not in ['colors', 'ease', 'effects']

@@ -1,4 +1,4 @@
-// Blur and animations go while they are too much for the card, and come back: ease <luminus> blur|animations
+// Blur and animations go while they are too much for the card, and come back: ease <luminus> blur|auto|animations
 #define _GNU_SOURCE
 #include <string.h>
 #include <unistd.h>
@@ -63,6 +63,8 @@ static int open_until_still(struct program *program, const char *manager, int mo
 	return count;
 }
 
+enum { LEFT = ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT, TOP = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP };
+
 static void animations(const char *manager, const char *path) {
 	enum { MANY = 8 };
 	CHECK(setenv("LUMINUS_STILL", "0", 1) == 0);
@@ -84,20 +86,10 @@ static void animations(const char *manager, const char *path) {
 	program_end(program);
 }
 
-int main(int count, char *words[]) {
-	CHECK(count == 3);
-	enum { LEFT = ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT, TOP = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP };
-	char path[] = "/tmp/luminus-ease-XXXXXX";
-	close(mkstemp(path));
-	if (strcmp(words[2], "animations") == 0) {
-		animations(words[1], path);
-		unlink(path);
-		return EXIT_SUCCESS;
-	}
-	struct program *program = program_start_with(words[1], path);
+// Red on the left and blue on the right, with a pane of glass in front of both. It gives the red one.
+static struct sheet *scene(struct program *program, const char *path, struct luminus_trial_v1 **trial) {
 	change(program, path, "titles = no\nblur = yes\n");
-	struct luminus_trial_v1 *trial =
-		wl_registry_bind(program->registry, program->trial_name, &luminus_trial_v1_interface, 4);
+	*trial = wl_registry_bind(program->registry, program->trial_name, &luminus_trial_v1_interface, 4);
 	ext_background_effect_manager_v1_add_listener(program->effects, &can_listener, NULL);
 	struct ext_background_effect_manager_v1 *other =
 		wl_registry_bind(program->registry, program->effects_name, &ext_background_effect_manager_v1_interface, 1);
@@ -106,7 +98,6 @@ int main(int count, char *words[]) {
 	CHECK(can == EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR);
 	ext_background_effect_manager_v1_destroy(other);
 
-	// Red on the left and blue on the right, with a pane of glass in front of both.
 	layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, LEFT | TOP, 1280, 720, -1, 0xff0000ff);
 	struct sheet *red = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, LEFT | TOP, 640, 720, -1, 0xffff0000);
 	struct sheet *pane = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_TOP, 0, 200, 200, 0, 0x10101010);
@@ -118,8 +109,13 @@ int main(int count, char *words[]) {
 	wl_region_destroy(region);
 	sheet_paint(pane);
 	program_settle(program);
+	return red;
+}
 
-	// Always, and never.
+// Always, and never.
+static void blur(struct program *program, const char *path) {
+	struct luminus_trial_v1 *trial;
+	struct sheet *red = scene(program, path, &trial);
 	luminus_trial_v1_slow(trial, 100);
 	play(program, red, 60);
 	struct shot shot = shot_screen(program);
@@ -127,11 +123,16 @@ int main(int count, char *words[]) {
 	change(program, path, "titles = no\nblur = no\n");
 	shot = shot_screen(program);
 	CHECK(can == 0 && !is_mixed(shot_dot(&shot, 635, 360)));
+}
 
-	// Only as long as it is not too much. It comes back after ten seconds.
-	luminus_trial_v1_slow(trial, 0);
+// Only as long as it is not too much. It comes back after ten seconds.
+static void ease(struct program *program, const char *path) {
+	struct luminus_trial_v1 *trial;
+	struct sheet *red = scene(program, path, &trial);
+	change(program, path, "titles = no\nblur = no\n");
+	CHECK(can == 0);
 	change(program, path, "titles = no\nblur = auto\n");
-	shot = shot_screen(program);
+	struct shot shot = shot_screen(program);
 	CHECK(can == EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR && is_mixed(shot_dot(&shot, 635, 360)));
 	luminus_trial_v1_slow(trial, 100);
 	for (int times = 0; times < 20 && can != 0; times++) {
@@ -149,7 +150,19 @@ int main(int count, char *words[]) {
 	}
 	shot = shot_screen(program);
 	CHECK(can == EXT_BACKGROUND_EFFECT_MANAGER_V1_CAPABILITY_BLUR && is_mixed(shot_dot(&shot, 635, 360)));
-	program_end(program);
+}
+
+int main(int count, char *words[]) {
+	CHECK(count == 3);
+	char path[] = "/tmp/luminus-ease-XXXXXX";
+	close(mkstemp(path));
+	if (strcmp(words[2], "animations") == 0) {
+		animations(words[1], path);
+	} else {
+		struct program *program = program_start_with(words[1], path);
+		(strcmp(words[2], "blur") == 0 ? blur : ease)(program, path);
+		program_end(program);
+	}
 	unlink(path);
 	return EXIT_SUCCESS;
 }

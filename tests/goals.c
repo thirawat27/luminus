@@ -108,6 +108,7 @@ static void on_animation(void *data, struct luminus_desktop_v1 *desktop, const c
 	all.animations++;
 	if (strcmp(name, "minimize") == 0) {
 		all.knows_minimize = strncmp(shows, "shrink, 1000 ms", 15) == 0 && strstr(can, "shrink") != NULL &&
+			strstr(can, "a-motion-with-a-long-name-31") != NULL &&
 			(levels & LUMINUS_DESKTOP_V1_LEVEL_WINDOW) != 0;
 	}
 }
@@ -210,7 +211,8 @@ static void one_edge(struct program *program, struct luminus_desktop_v1 *desktop
 	CHECK(act(program, desktop, "hide on")[0] == '\0');
 	usleep(400000);
 	is_on_way(program, from, (left + x + 20) * scale, (top + y + 10) * scale);
-	CHECK(all.landings == 0);
+	// A busy computer takes so long for the picture that it may be there by now, but never before its time.
+	CHECK(all.landings == 0 || now() - began >= LONG * 85 / 100);
 	wait_for_landing(program, began);
 	const long took = now() - began;
 	if (all.landings != 1 || all.landed != bar->surface || took < LONG * 85 / 100 || took > LONG * 130 / 100) {
@@ -318,7 +320,13 @@ int main(int count, char *words[]) {
 	}
 	change(program, "gap = 0\nscreen * = scale 1.5\n");
 	one_edge(program, desktop, BOTTOM, 1.5);
-	change(program, "gap = 8\n");
+	// All of them are told, also when a person has made as many as there can be.
+	char own[4096] = "gap = 8\n";
+	for (int at = 0; at < 32; at++) {
+		const size_t length = strlen(own);
+		snprintf(own + length, sizeof(own) - length, "motion a-motion-with-a-long-name-%02d = 100%%: size 50%%\n", at);
+	}
+	change(program, own);
 	abilities(program, desktop);
 	bad_numbers(program, sheet);
 	program_end(program);

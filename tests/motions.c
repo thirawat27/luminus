@@ -313,7 +313,75 @@ static void levels(struct program *program) {
 	CHECK(!is_slow(program, "one"));
 }
 
-// Many at once, screens that come and go, and a file that is saved meanwhile
+// Lines that are wrong, each of which is told with its number, and none of which changes anything
+
+static void lines(struct program *program) {
+	static const char *const wrong[] = {"animations = perhaps", "animation speed = 0", "animation speed = 99999999999999999999",
+		"animation open = jump", "animation jump = fade", "animation open = fade, 99999999 ms", "animation open = fade, -5 ms",
+		"animation open = fade, 0 ms", "animation open = fade, curve nothing", "animation open = pop, from 900%",
+		"animation open = pop, from nan", "animation open = pop, far 3", "animation open = slide, way nowhere",
+		"animation open = glide", "animation minimize = rise, far 999999999999", "animation open =", "curve = 1",
+		"curve soft = 0.1 0.2 0.3 0.4", "curve mine = bezier 0.1 0.2 nan 1", "curve mine = bezier 5 0 0 1",
+		"curve mine = spring 0 0 0", "curve mine = spring 1e99 1 1", "motion fade = 100%: size 50%",
+		"motion mine = 100%: size -3%", "motion mine = 200%: size 50%", "motion mine = 50%: wings 3", "motion mine =",
+		"window a = animation open jump", "workspace 1 = animation nothing fade",
+		"screen * = animation open fade, curve nothing"};
+	static const char *const right[] = {"animations = auto", "animation speed = 10", "animation speed = 1000",
+		"animation open = fade, 1 ms", "animation open = fade, 5000 ms", "animation open = pop, from 1%",
+		"animation open = pop, from 400%", "animation open = rise, far 10000", "curve mine = bezier 0 0 1 1",
+		"curve mine = spring 10000 0.1 0.1", "motion mine = 100%: at goal, size 10%", "window a = animation off",
+		"workspace 1 = animation speed 50", "screen * = animation workspace fade, 100 ms"};
+	char own[] = "/tmp/luminus-lines-XXXXXX", words[64], number[32];
+	close(mkstemp(own));
+	snprintf(words, sizeof(words), "check %s", own);
+	FILE *file = fopen(own, "w");
+	for (size_t at = 0; at < sizeof(wrong) / sizeof(wrong[0]); at++) {
+		CHECK(fprintf(file, "%s\n", wrong[at]) > 0);
+	}
+	CHECK(fclose(file) == 0 && ask(program, words) == 1);
+	for (size_t at = 0; at < sizeof(wrong) / sizeof(wrong[0]); at++) {
+		snprintf(number, sizeof(number), "Line %zu: ", at + 1);
+		if (strstr(said, number) == NULL) {
+			fprintf(stderr, "nothing is said of \"%s\"\n", wrong[at]);
+			exit(EXIT_FAILURE);
+		}
+	}
+	for (size_t at = 0; at < sizeof(right) / sizeof(right[0]); at++) {
+		file = fopen(own, "w");
+		CHECK(file != NULL && fprintf(file, "%s\n", right[at]) > 0 && fclose(file) == 0);
+		tell(program, words);
+	}
+	unlink(own);
+	change(program, "animation close = off\nanimation open = fade, 1500 ms\nanimation open = jump\n");
+	CHECK(is_slow(program, "one"));
+}
+
+// What moves while the file is saved is where it belongs at once, and the next one moves as the file says.
+static void save(struct program *program) {
+	int box[4];
+	change(program, "animation open = rise, 5000 ms, curve linear, far 300\n");
+	struct sheet *red = window_open(program, 300, 200, RED, "red");
+	usleep(200000);
+	CHECK(dot_at(program, 640, 262) != RED);
+	change(program, "animation open = off\nanimation close = off\n");
+	CHECK(finds(program, RED, box) && box[1] == 260 && box[3] == 459 && program->typed == red->surface);
+	rests(program);
+	sheet_close(red);
+	CHECK(!is_slow(program, "one"));
+}
+
+// Nothing moves by itself, whatever the file says.
+static void still(struct program *program) {
+	change(program, "animation open = fade, 5000 ms\nanimation close = fade, 5000 ms\n");
+	CHECK(!is_slow(program, "one"));
+	int box[4];
+	CHECK(!finds(program, RED, box));
+	tell(program, "get animations");
+	CHECK(strncmp(said, "{\"on\":false", strlen("{\"on\":false")) == 0);
+	rests(program);
+}
+
+// Many at once, and screens that come and go
 
 static void crowd(struct program *program) {
 	enum { MANY = 36 };
@@ -366,20 +434,21 @@ static void screens(struct program *program) {
 
 static void workspaces(struct program *program) {
 	int box[4];
-	change(program, "animation open = off\nanimation workspace = slide, 1500 ms, curve linear, way sideways\n");
+	change(program, "animation open = off\nanimation workspace = slide, 4000 ms, curve linear, way sideways\n");
 	struct sheet *red = window_open(program, 200, 200, RED, "red");
 	CHECK(finds(program, RED, box));
 	const int left = box[0];
 	keys_press(program, SUPER, KEY_2, 0);
 	struct sheet *green = window_open(program, 200, 200, GREEN, "green");
 	CHECK(program->typed == green->surface);
-	usleep(200000);
-	CHECK(finds(program, RED, box) && box[0] < left);
+	// So far that a jump back would be seen, and so slowly that a busy computer does not look like one.
+	usleep(1200000);
+	CHECK(finds(program, RED, box) && box[0] < left - 300);
 	const int went = box[0];
 	keys_press(program, SUPER, KEY_1, 0);
 	CHECK(program->typed == red->surface);
 	CHECK(finds(program, RED, box) && abs(box[0] - went) < 250);
-	usleep(1800000);
+	usleep(4300000);
 	CHECK(finds(program, RED, box) && box[0] == left && !finds(program, GREEN, box));
 	sheet_close(red);
 	sheet_close(green);
@@ -388,7 +457,7 @@ static void workspaces(struct program *program) {
 }
 
 int main(int count, char *words[]) {
-	CHECK(count >= 2 && setenv("LUMINUS_STILL", "0", 1) == 0);
+	CHECK(count >= 2 && setenv("LUMINUS_STILL", count > 2 && strcmp(words[2], "still") == 0 ? "1" : "0", 1) == 0);
 	manager = words[1];
 	close(mkstemp(path));
 	struct program *program = program_start_with(words[1], path);
@@ -398,8 +467,8 @@ int main(int count, char *words[]) {
 	static const struct {
 		const char *name;
 		void (*does)(struct program *program);
-	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"rise", come_up}, {"back", turn_back}, {"lock", lock}, {"levels", levels},
-		{"crowd", crowd}, {"screens", screens}, {"spaces", workspaces}};
+	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"rise", come_up}, {"back", turn_back}, {"lock", lock}, {"levels", levels}, {"lines", lines},
+		{"save", save}, {"still", still}, {"crowd", crowd}, {"screens", screens}, {"spaces", workspaces}};
 	const char *only = count > 2 ? words[2] : NULL;
 	for (size_t at = 0; at < sizeof(parts) / sizeof(parts[0]); at++) {
 		if (only == NULL || strcmp(only, parts[at].name) == 0) {
