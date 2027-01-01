@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-#include "settings/settings.h"
+#include "settings/values.h"
 
 enum { FOR_ALL = 0 }; // it has no value of its own for a window, a workspace or a screen
 
@@ -41,7 +41,7 @@ static const struct row all[] = {
 		FOR_ALL},
 	{"zoom smooth", TYPE_YES, offsetof(struct settings, zoom_smooth), "yes", 0, 0, {0},
 		"Whether what is larger gets soft edges, and not dots with sharp ones", FOR_ALL},
-	{"blur", TYPE_WORD, offsetof(struct settings, blur), "auto", 0, 0, {"auto", "yes", "no", FOR_ALL},
+	{"blur", TYPE_WORD, offsetof(struct settings, blur), "auto", 0, 0, {"auto", "yes", "no"},
 		"Whether what is behind a bar or a menu of glass is blurred. With auto it stops while the graphics card is too slow "
 			"for it", FOR_ALL},
 	{"shadows", TYPE_YES, offsetof(struct settings, shadows), "yes", 0, 0, {0},
@@ -66,7 +66,7 @@ static const struct row all[] = {
 		"Which buttons are at the left end of a title", FOR_ALL},
 	{"title right", TYPE_BUTTONS, offsetof(struct settings, title_right), "hide, fill, close", 0, 0, {0},
 		"Which ones are at the right end", FOR_ALL},
-	{"title text", TYPE_WORD, offsetof(struct settings, title_text), "middle", 0, 0, {"no", "left", "middle", FOR_ALL},
+	{"title text", TYPE_WORD, offsetof(struct settings, title_text), "middle", 0, 0, {"no", "left", "middle"},
 		"Where the name of the window is on its title, or no for none", FOR_ALL},
 	{"title filled", TYPE_YES, offsetof(struct settings, title_filled), "yes", 0, 0, {0},
 		"Whether windows that fill the screen keep their title. Those with tabs always do", FOR_ALL},
@@ -79,17 +79,17 @@ static const struct row all[] = {
 	{"hint color", TYPE_COLOR, offsetof(struct settings, hint_color), "#8576ea", 0, 0, {0},
 		"The color of the area that shows where a window goes when the mouse lets go of it. One sees through it",
 		FOR_ALL},
-	{"focus", TYPE_WORD, offsetof(struct settings, focus), "click", 0, 0, {"click", "pointer", FOR_ALL},
+	{"focus", TYPE_WORD, offsetof(struct settings, focus), "click", 0, 0, {"click", "pointer"},
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer", FOR_ALL},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
 		"With \"focus = pointer\", after so many milliseconds that window comes to the front. 0 is never", FOR_ALL},
-	{"tearing", TYPE_WORD, offsetof(struct settings, tearing), "no", 0, 0, {"no", "fullscreen", FOR_ALL},
+	{"tearing", TYPE_WORD, offsetof(struct settings, tearing), "no", 0, 0, {"no", "fullscreen"},
 		"Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little "
 			"sooner then, and can be torn in two", FOR_ALL},
-	{"x11", TYPE_WORD, offsetof(struct settings, x11), "needed", 0, 0, {"needed", "always", "no", FOR_ALL},
+	{"x11", TYPE_WORD, offsetof(struct settings, x11), "needed", 0, 0, {"needed", "always", "no"},
 		"Whether Xwayland runs, for programs that only know X11: as long as there is one, always, or never. It counts when "
 			"Luminus starts", FOR_ALL},
-	{"animations", TYPE_WORD, offsetof(struct settings, animations), "auto", 0, 0, {"no", "yes", "auto", FOR_ALL},
+	{"animations", TYPE_WORD, offsetof(struct settings, animations), "auto", 0, 0, {"no", "yes", "auto"},
 		"Whether anything moves by itself. \"auto\" does without while the graphics card is too slow for it",
 		LEVELS_ALL},
 	{"animation speed", TYPE_NUMBER, offsetof(struct settings, animation_speed), "100", 10, 1000, {0},
@@ -103,19 +103,19 @@ static const struct row others[] = {
 		FOR_ALL},
 	{"choice list", TYPE_YES, offsetof(struct settings, choice_list), "yes", 0, 0, {0},
 		"Whether Alt+Tab shows a list with the names of the windows, when no desktop does", FOR_ALL},
-	{"menus", TYPE_WORD, offsetof(struct settings, menus), "own", 0, 0, {"own", "launcher", FOR_ALL},
+	{"menus", TYPE_WORD, offsetof(struct settings, menus), "own", 0, 0, {"own", "launcher"},
 		"Who shows menus when no desktop does: Luminus itself, or the program that shows the list of all programs",
 		FOR_ALL},
 	{"font", TYPE_TEXT, offsetof(struct settings, font), "Sans 10", 0, 0, {0},
 		"The letters of titles and menus: a name, perhaps a word such as Bold, and a size in points from 4 to 40",
 		FOR_ALL},
-	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all", FOR_ALL},
+	{"trust", TYPE_WORD, offsetof(struct settings, trust), "chosen", 0, 0, {"chosen", "all"},
 		"Which programs may see the screen, type for you and hear every key: those behind \"start trusted\" and \"run "
 			"trusted\", or all that are not in a sandbox", FOR_ALL},
 	{"sharing", TYPE_YES, offsetof(struct settings, sharing), "yes", 0, 0, {0},
 		"Whether a program such as a browser can ask to show a screen to others. You choose which one each time. It counts "
 			"when Luminus starts", FOR_ALL},
-	{"session", TYPE_WORD, offsetof(struct settings, session), "console", 0, 0, {"console", "yes", "no", FOR_ALL},
+	{"session", TYPE_WORD, offsetof(struct settings, session), "console", 0, 0, {"console", "yes", "no"},
 		"Whether D-Bus and systemd hear of Luminus, so that what they start comes to its screens: when it was started from a "
 			"console or a login screen and not in a window, always, or never. It counts when Luminus starts", FOR_ALL},
 	{"remember", TYPE_YES, offsetof(struct settings, remember), "no", 0, 0, {0},
@@ -132,7 +132,7 @@ static const struct row others[] = {
 		"A variant for each of the layouts, such as \"dvorak,\"", FOR_ALL},
 	{"keyboard options", TYPE_TEXT, offsetof(struct settings, layout_options), "", 0, 0, {0},
 		"Options of XKB, such as \"caps:escape, grp:alt_shift_toggle\"", FOR_ALL},
-	{"keyboard remember", TYPE_WORD, offsetof(struct settings, layout_for), "no", 0, 0, {"no", "window", FOR_ALL},
+	{"keyboard remember", TYPE_WORD, offsetof(struct settings, layout_for), "no", 0, 0, {"no", "window"},
 		"Whether each window keeps the layout that you have used in it last. A new one begins with the first layout",
 		FOR_ALL},
 	{"keyboard repeat", TYPE_NUMBER, offsetof(struct settings, repeat_rate), "25", 0, 200, {0},
@@ -174,7 +174,7 @@ static const struct row others[] = {
 		{"usual", "middle", "right", "back", "forward"}, "Which button that is", FOR_ALL},
 	{"mouse scroll lock", TYPE_YES, offsetof(struct settings, mouse.scroll_lock), "no", 0, 0, {0},
 		"Whether you press that button once, and once more at the end, and do not have to hold it", FOR_ALL},
-	{"sticky keys", TYPE_WORD, offsetof(struct settings, sticky_keys), "no", 0, 0, {"no", "shift", "yes", FOR_ALL},
+	{"sticky keys", TYPE_WORD, offsetof(struct settings, sticky_keys), "no", 0, 0, {"no", "shift", "yes"},
 		"Whether Shift, Ctrl, Alt and Super count for the next key when you tap them. \"shift\": after five taps of it",
 		FOR_ALL},
 	{"slow keys", TYPE_NUMBER, offsetof(struct settings, slow_keys), "0", 0, 5000, {0},

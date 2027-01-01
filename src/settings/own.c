@@ -5,44 +5,27 @@
 #include <string.h>
 
 #include "base/words.h"
-#include "screen/label.h"
-#include "screen/screen.h"
-#include "screen/wanted.h"
-#include "settings/rule.h"
 #include "settings/settings.h"
-#include "window/window.h"
 
 struct own {
 	struct own *next;
 	char text[WORDS_MESSAGE];
 };
 
-struct where where_screen(const struct screen *screen) {
-	return (struct where){.screen = screen};
-}
+// What puts the values of something in the place of those for everything, from what counts less to what counts more.
+static own_puts levels[3];
 
-struct where where_space(const struct space *space) {
-	return (struct where){.space = space, .screen = space != NULL ? space->screen : NULL};
-}
-
-struct where where_window(const struct window *window) {
-	struct where where = where_space(window->space);
-	where.window = window;
-	return where;
+void own_from(enum level level, own_puts put) {
+	levels[level == LEVEL_SCREEN ? 0 : level == LEVEL_SPACE ? 1 : 2] = put;
 }
 
 const struct settings *settings_for(struct where where) {
 	static struct settings its;
 	its = *settings();
-	// From what counts less to what counts more.
-	if (where.screen != NULL) {
-		wanted_own(where.screen->output, where.screen->name, &its);
-	}
-	if (where.space != NULL) {
-		labels_own(where.space, &its);
-	}
-	if (where.window != NULL) {
-		rules_own(where.window, &its);
+	for (size_t at = 0; at < sizeof(levels) / sizeof(levels[0]); at++) {
+		if (levels[at] != NULL) {
+			levels[at](&where, &its);
+		}
 	}
 	return &its;
 }

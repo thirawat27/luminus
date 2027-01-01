@@ -111,6 +111,16 @@ const struct motion *motions_at(int at) {
 	return at < BUILT ? &all[at] : keys_motion(at - BUILT);
 }
 
+void motions_add(const char *name, const char *what, char wrong[]) {
+	for (int at = 0; at < BUILT; at++) {
+		if (strcasecmp(all[at].name, name) == 0) {
+			snprintf(wrong, WORDS_MESSAGE, "There is already a motion \"%.40s\" that comes with Luminus", name);
+			return;
+		}
+	}
+	keys_add(name, what, wrong);
+}
+
 const struct motion *motions_find(const char *name, char wrong[]) {
 	struct near near = near_to(name);
 	const struct motion *motion;

@@ -143,6 +143,7 @@ sources = files(
 	'src/screen/color.c',
 	'src/screen/extra.c',
 	'src/screen/label.c',
+	'src/screen/lens.c',
 	'src/screen/mode.c',
 	'src/screen/meter.c',
 	'src/screen/pace.c',

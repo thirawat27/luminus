@@ -223,3 +223,9 @@ struct wlr_box window_within_limits(const struct window *window, struct wlr_box 
 	box.height = height;
 	return box;
 }
+
+struct where where_window(const struct window *window) {
+	struct where where = where_space(window->space);
+	where.window = window;
+	return where;
+}

@@ -9,7 +9,7 @@
 #include "base/near.h"
 #include "base/words.h"
 #include "motion/course.h"
-#include "motion/motions.h"
+#include "motion/motion.h"
 
 enum {
 	MOTIONS = 32,
@@ -177,11 +177,8 @@ static struct keys *keys_of(const char *name, char wrong[]) {
 			return &all[at];
 		}
 	}
-	char none[WORDS_MESSAGE];
 	if (!course_is_name(name)) {
 		snprintf(wrong, WORDS_MESSAGE, "The name of a motion is one word of up to %d letters", COURSE_NAME - 1);
-	} else if (motions_find(name, none) != NULL) {
-		snprintf(wrong, WORDS_MESSAGE, "There is already a motion \"%.40s\" that comes with Luminus", name);
 	} else if (count == MOTIONS) {
 		snprintf(wrong, WORDS_MESSAGE, "There are more than %d motions", MOTIONS);
 	} else {

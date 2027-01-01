@@ -297,10 +297,10 @@ static void on_window_ready(struct wl_listener *listener, void *data) {
 	}
 }
 
-void rules_own(const struct window *window, struct settings *settings) {
+void rules_own(const struct where *where, struct settings *settings) {
 	const struct rule *rule;
 	wl_list_for_each(rule, &all, link) {
-		if (rule->own != NULL && is_meant(rule, window)) {
+		if (where->window != NULL && rule->own != NULL && is_meant(rule, where->window)) {
 			own_put(rule->own, LEVEL_WINDOW, settings);
 		}
 	}

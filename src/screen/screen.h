@@ -10,6 +10,7 @@
 #include "screen/pace.h"
 #include "screen/wanted.h"
 #include "screen/workspace.h"
+#include "settings/own.h"
 
 struct server;
 struct wlr_output;
@@ -81,5 +82,9 @@ struct space *screens_add_space(struct screen *screen, const char *name);
 // Its windows are somewhere else by now, and the screen shows another one.
 void screens_remove_space(struct space *space);
 struct wlr_box screens_box(struct server *server, const struct screen *screen);
+
+// To ask settings_for. Each may be NULL.
+struct where where_space(const struct space *space);
+struct where where_screen(const struct screen *screen);
 
 #endif

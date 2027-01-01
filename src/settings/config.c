@@ -102,7 +102,7 @@ static void read_line(char *line, char wrong[]) {
 	} else if (words_begin(what, "curve", &rest)) {
 		courses_add(rest, words_tidy(equal + 1), wrong);
 	} else if (words_begin(what, "motion", &rest)) {
-		keys_add(rest, value, wrong);
+		motions_add(rest, value, wrong);
 	} else if (words_begin(what, "key", &rest)) {
 		shortcut_set(rest, value, wrong);
 	} else if (words_begin(what, "window", &rest)) {

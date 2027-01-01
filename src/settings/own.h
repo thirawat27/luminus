@@ -12,17 +12,22 @@ struct screen;
 struct settings;
 struct space;
 struct window;
+struct wlr_output;
 
-// What something is about. Each can be NULL.
+// What something is about. Each can be NULL. Who knows such a thing makes one: where_window of window.h, and where_space and
+// where_screen of screen.h.
 struct where {
 	const struct window *window;
 	const struct space *space;
 	const struct screen *screen;
+	const struct wlr_output *output; // of the screen, and the name by which it is known again
+	const char *name;
 };
 
-struct where where_window(const struct window *window);
-struct where where_space(const struct space *space);
-struct where where_screen(const struct screen *screen);
+// Who reads the lines for a level puts what they say into the settings, for each of the things in `where` that it knows.
+typedef void (*own_puts)(const struct where *where, struct settings *settings);
+void own_from(enum level level, own_puts put);
+
 // This is the one that everybody asks. What is said for the window counts more than what is said for its workspace, then
 // comes its screen, then what is said for everything, and at last what is usual. It counts until the next one is asked.
 const struct settings *settings_for(struct where where);

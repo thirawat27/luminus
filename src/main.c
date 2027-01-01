@@ -60,9 +60,12 @@
 #include "screen/arrange.h"
 #include "screen/card.h"
 #include "screen/color.h"
+#include "screen/label.h"
+#include "screen/lens.h"
 #include "screen/screen.h"
 #include "screen/space.h"
 #include "screen/stage.h"
+#include "screen/wanted.h"
 #include "screen/zoom.h"
 #include "options.h"
 #include "session.h"
@@ -71,6 +74,7 @@
 #include "settings/command.h"
 #include "settings/config.h"
 #include "settings/layout.h"
+#include "settings/own.h"
 #include "settings/rule.h"
 #include "settings/shortcut.h"
 #include "settings/start.h"
@@ -236,6 +240,9 @@ static bool start(struct server *server, const char *config) {
 	server->compositor = wlr_compositor_create(server->display, 6, server->renderer);
 	server->seat = wlr_seat_create(server->display, "seat0");
 
+	own_from(LEVEL_SCREEN, wanted_own);
+	own_from(LEVEL_SPACE, labels_own);
+	own_from(LEVEL_WINDOW, rules_own);
 	if (!shortcuts_start() || !config_start(server, config)) {
 		return false;
 	}
@@ -259,6 +266,7 @@ static bool start(struct server *server, const char *config) {
 	claims_start(server);
 	tablets_start(server);
 	pens_start(server);
+	lens_start(server);
 	zoom_start(server);
 	follow_start(server);
 	touch_start(server);
@@ -389,6 +397,7 @@ static void finish(struct server *server) {
 	touch_finish(server);
 	follow_finish(server);
 	zoom_finish(server);
+	lens_finish(server);
 	pens_finish(server);
 	tablets_finish(server);
 	claims_finish(server);

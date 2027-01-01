@@ -276,10 +276,10 @@ const char *wanted_profile(const struct wlr_output *output, const char *name) {
 	return path;
 }
 
-void wanted_own(const struct wlr_output *output, const char *name, struct settings *settings) {
+void wanted_own(const struct where *where, struct settings *settings) {
 	const struct wanted *wanted;
 	wl_list_for_each(wanted, &all, link) {
-		if (wanted->own != NULL && fits(wanted, output, name)) {
+		if (where->output != NULL && wanted->own != NULL && fits(wanted, where->output, where->name)) {
 			own_put(wanted->own, LEVEL_SCREEN, settings);
 		}
 	}

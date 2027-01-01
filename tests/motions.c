@@ -286,8 +286,8 @@ static void levels(struct program *program) {
 	snprintf(text, sizeof(text), "%sscreen * = animation open off\nworkspace 1 = animation open fade, 1500 ms, curve linear\n", slow);
 	change(program, text);
 	CHECK(is_slow(program, "one"));
-	snprintf(text, sizeof(text), "%sscreen * = animation open fade\nworkspace 1 = animation open fade\n"
-		"window one = animation open off\nwindow two = animation off\nwindow three = maximize, animation open fade, 900 ms\n", slow);
+	snprintf(text, sizeof(text), "%sscreen * = animation open off\nworkspace 1 = animation open fade, 1500 ms\n"
+		"window one = animation open off\nwindow two = animation off\nwindow three = maximize, animation open fade, 1500 ms\n", slow);
 	change(program, text);
 	CHECK(!is_slow(program, "one") && !is_slow(program, "two") && is_slow(program, "three") && is_slow(program, "four"));
 	// The later one of two lines, and nothing at all when nobody wants any.

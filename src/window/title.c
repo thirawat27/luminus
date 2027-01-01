@@ -468,6 +468,7 @@ void title_destroy(struct title *title) {
 		luminus_frame_v1_send_gone(title->resource);
 		wl_resource_set_user_data(title->resource, NULL);
 	}
+	strip_clear(&title->strip);
 	wlr_scene_node_destroy(&title->tree->node);
 	wl_list_remove(&title->link);
 	if (title->later != NULL) {

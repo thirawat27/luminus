@@ -4,7 +4,7 @@
 
 struct server;
 struct settings;
-struct window;
+struct where;
 
 void rules_start(struct server *server);
 void rules_finish(struct server *server);
@@ -14,6 +14,6 @@ void rules_reset(void);
 // after the other. What is wrong is in `wrong`, or it is empty.
 void rule_add(const char *which, const char *orders, char wrong[]);
 // Changes the settings that the lines for this window name.
-void rules_own(const struct window *window, struct settings *settings);
+void rules_own(const struct where *where, struct settings *settings);
 
 #endif

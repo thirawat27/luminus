@@ -85,8 +85,8 @@ unsigned labels_find(struct server *server, const char *name) {
 	return 0;
 }
 
-void labels_own(const struct space *space, struct settings *settings) {
-	const unsigned number = screens_number(space);
+void labels_own(const struct where *where, struct settings *settings) {
+	const unsigned number = where->space != NULL ? screens_number(where->space) : 0;
 	if (number >= 1 && number <= SPACES_MOST) {
 		own_put(owns[number - 1], LEVEL_SPACE, settings);
 	}

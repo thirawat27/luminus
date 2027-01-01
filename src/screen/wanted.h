@@ -6,6 +6,7 @@
 
 struct settings;
 struct setup;
+struct where;
 struct wlr_output;
 
 enum { PROFILE_PATH = 1024 };
@@ -22,6 +23,6 @@ struct wlr_box wanted_room(const struct wlr_output *output, const char *name, st
 // The file with the profile of its colors, or "" without one.
 const char *wanted_profile(const struct wlr_output *output, const char *name);
 // Changes the settings that the lines for this screen name.
-void wanted_own(const struct wlr_output *output, const char *name, struct settings *settings);
+void wanted_own(const struct where *where, struct settings *settings);
 
 #endif

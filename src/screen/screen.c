@@ -16,8 +16,8 @@
 #include "draw/scene.h"
 #include "screen/away.h"
 #include "screen/card.h"
+#include "screen/lens.h"
 #include "screen/wanted.h"
-#include "screen/zoom.h"
 #include "settings/settings.h"
 
 struct screens {
@@ -74,6 +74,17 @@ unsigned screens_number(const struct space *space) {
 	return number;
 }
 
+struct where where_screen(const struct screen *screen) {
+	return screen == NULL ? (struct where){0} :
+		(struct where){.screen = screen, .output = screen->output, .name = screen->name};
+}
+
+struct where where_space(const struct space *space) {
+	struct where where = where_screen(space != NULL ? space->screen : NULL);
+	where.space = space;
+	return where;
+}
+
 static void on_frame(struct wl_listener *listener, void *data) {
 	struct screen *screen = wl_container_of(listener, screen, frame);
 	if (screen->scene_output == NULL || screen->held == HELD || !screen->output->enabled) {
@@ -83,7 +94,7 @@ static void on_frame(struct wl_listener *listener, void *data) {
 		wl_signal_emit_mutable(&screen->server->events.screen_drawn, screen);
 	}
 	wl_signal_emit_mutable(&screen->server->events.screen_draws, screen);
-	if (zoom_draw(screen->scene_output, &screen->pace, &screen->meter)) {
+	if (lens_draw(screen->scene_output, &screen->pace, &screen->meter)) {
 		screen->pace.torn = false;
 	} else {
 		pace_draw(screen->scene_output, &screen->pace, &screen->meter);

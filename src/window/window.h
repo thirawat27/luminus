@@ -182,4 +182,7 @@ struct wlr_box window_inside(const struct window *window, struct wlr_box box);
 
 struct wlr_box window_within_limits(const struct window *window, struct wlr_box box, uint32_t edges);
 
+// To ask settings_for.
+struct where where_window(const struct window *window);
+
 #endif
