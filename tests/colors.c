@@ -275,6 +275,7 @@ int main(int count, char *words[]) {
 	layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND, LEFT | TOP, 1280, 720, -1, 0xffffffff);
 	layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_BOTTOM, LEFT | TOP, 800, 720, -1, 0xff808080);
 	struct sheet *sheet = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_TOP, LEFT | TOP, 400, 720, -1, 0xffff0000);
+	hand_move(program, 1270, 710); // Its picture must not be where the colors are looked at.
 	profiles(program);
 	light(program, 0xffffff, 0xffff80);
 	sheet->color = 0xff949494;
