@@ -6,7 +6,7 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
-## Next
+## 1.2.0
 
 - `screen DP-1 = hdr on` shows HDR on a screen that can do it, with blur, shadows and round corners as before. It was
   tried in a virtual machine, but on no real screen yet, and is off until you ask for it.

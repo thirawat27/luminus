@@ -13,11 +13,11 @@ Without `curl`, as on a new Debian, the same with `wget`:
 wget -qO- https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh
 ```
 
-A version such as 1.1.0-beta.1 is one to try before 1.1.0 comes, and GitHub does not call it the latest. So the address
+A version such as 1.3.0-beta.1 is one to try before 1.3.0 comes, and GitHub does not call it the latest. So the address
 has to name it:
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/download/v1.1.0-beta.1/install.sh | sh
+curl -fsSL https://github.com/thirawat27/luminus/releases/download/v1.3.0-beta.1/install.sh | sh
 ```
 
 ## What it does
@@ -47,7 +47,7 @@ does not help against somebody who can change the release itself.
 ## What it takes
 
 ```sh
-sh install.sh --version 1.1.0        # this version
+sh install.sh --version 1.2.0        # this version
 sh install.sh --from ~/Downloads     # the files of a release that are there already, or at another address
 sh install.sh --remove               # takes Luminus away
 sh install.sh --help
@@ -56,7 +56,7 @@ sh install.sh --help
 Without a file, the words stand behind `sh -s --`:
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.1.0
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.2.0
 ```
 
 A folder for `--from` needs `SHA256SUMS` and the package next to each other.
