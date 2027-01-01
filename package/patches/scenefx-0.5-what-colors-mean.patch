@@ -1,0 +1,934 @@
+Colors of programs and of screens
+
+SceneFX takes over from wlroots how a scene knows what colors mean, but its
+renderer ignores all of it. Now it does what the scene asks for:
+
+- A texture whose colors are not those of sRGB with a gamma of 2.2 is changed to
+  them while it is drawn.
+- With a color transform, such as for a screen with HDR, a profile or the light
+  for the night, a picture is drawn into a buffer with half floats, and changed
+  to what the screen wants when it is complete.
+- The scene finds out by itself that the transform is another one, also when the
+  light for the night ends or the screen got its image description before.
+
+Both only when the card can draw into half floats. License: MIT, as SceneFX.
+---
+diff --git a/include/render/fx_renderer/fx_renderer.h b/include/render/fx_renderer/fx_renderer.h
+--- a/include/render/fx_renderer/fx_renderer.h
++++ b/include/render/fx_renderer/fx_renderer.h
+@@ -47,6 +47,11 @@ struct fx_framebuffer {
+ 	GLuint tex;
+ 	GLuint sb; // Stencil
+ 
++	// Where a picture is drawn before its colors are changed for the screen. It
++	// is as large as the buffer and has room for what is brighter than white.
++	struct fx_framebuffer *wide;
++	bool is_wide; // Is one. It has no image, and the buffer is that of its owner
++
+ 	struct wlr_addon addon;
+ };
+ 
+@@ -61,6 +66,12 @@ void fx_framebuffer_get_or_create_custom(struct fx_renderer *fx_renderer,
+ struct fx_framebuffer *fx_framebuffer_get_or_create(struct fx_renderer *renderer,
+ 		struct wlr_buffer *wlr_buffer);
+ 
++/**
++ * Get what a picture is drawn in when its colors have to be changed for the
++ * screen afterwards, or NULL. It keeps what was drawn, as the buffer does.
++ */
++struct fx_framebuffer *fx_framebuffer_get_wide(struct fx_framebuffer *buffer);
++
+ void fx_framebuffer_bind(struct fx_framebuffer *buffer);
+ 
+ /**
+@@ -96,6 +107,33 @@ struct fx_texture *fx_get_texture(struct wlr_texture *wlr_texture);
+ 
+ void fx_texture_destroy(struct fx_texture *texture);
+ 
++/**
++ * Get what was drawn there as a texture.
++ */
++struct wlr_texture *fx_texture_from_framebuffer(struct fx_framebuffer *buffer);
++
++///
++/// Colors
++///
++
++/**
++ * Whether the finished picture is another one with this transform, which may be NULL.
++ */
++bool fx_color_transform_changes(struct wlr_color_transform *transform);
++
++/**
++ * Set up the color_out shader, which is in use already.
++ */
++void fx_color_out_bind(struct fx_renderer *renderer, struct wlr_color_transform *transform);
++
++/**
++ * Tell a shader, which is in use already, how the colors of a texture are meant.
++ */
++void fx_color_in_set(const struct tex_shader *shader,
++	const struct wlr_render_texture_options *options);
++
++void fx_color_luts_finish(struct fx_renderer *renderer);
++
+ bool wlr_texture_is_fx(struct wlr_texture *wlr_texture);
+ 
+ bool wlr_renderer_is_fx(struct wlr_renderer *wlr_renderer);
+@@ -199,6 +237,7 @@ struct fx_renderer {
+ 		struct tex_shader tex_effects_rgbx;
+ 		struct tex_shader tex_effects_ext;
+ 
++		struct color_out_shader color_out;
+ 		struct box_shadow_shader box_shadow;
+ 		struct blur_shader blur1;
+ 		struct blur_shader blur2;
+@@ -207,6 +246,7 @@ struct fx_renderer {
+ 
+ 	struct wl_list buffers; // fx_framebuffer.link
+ 	struct wl_list textures; // fx_texture.link
++	struct wl_list color_luts; // fx_color_lut.link
+ 	struct wl_list offscreen_buffers; // fx_offscreen_buffers.link
+ 
+ 	TRACY_FN(
+diff --git a/include/render/fx_renderer/shaders.h b/include/render/fx_renderer/shaders.h
+--- a/include/render/fx_renderer/shaders.h
++++ b/include/render/fx_renderer/shaders.h
+@@ -116,6 +116,8 @@ struct tex_shader {
+ 	GLint pos_attrib;
+ 
+ 	GLint discard_transparent;
++	GLint color_tf;
++	GLint color_matrix;
+ 
+ 	// Only used for the effects shader
+ 	struct {
+@@ -132,6 +134,21 @@ struct tex_shader {
+ bool link_tex_program(struct tex_shader *shader, enum fx_tex_shader_source source,
+ 		bool effects);
+ 
++// Changes the finished picture to the colors of the screen
++struct color_out_shader {
++	GLuint program;
++	GLint proj;
++	GLint tex_proj;
++	GLint tex;
++	GLint pos_attrib;
++	GLint pq;
++	GLint color_matrix;
++	GLint lut;
++	GLint lut_dim;
++};
++
++bool link_color_out_program(struct color_out_shader *shader);
++
+ struct box_shadow_shader {
+ 	GLuint program;
+ 	GLint proj;
+diff --git a/include/render/pass.h b/include/render/pass.h
+--- a/include/render/pass.h
++++ b/include/render/pass.h
+@@ -15,6 +15,7 @@ struct fx_render_rect_options fx_render_rect_options_default(
+ 
+ struct fx_gles_render_pass *fx_begin_buffer_pass(struct fx_framebuffer *buffer,
+ 	struct wlr_egl_context *prev_ctx, struct fx_render_timer *timer,
+-	struct wlr_drm_syncobj_timeline *signal_timeline, uint64_t signal_point);
++	struct wlr_drm_syncobj_timeline *signal_timeline, uint64_t signal_point,
++	struct wlr_color_transform *color_transform);
+ 
+ #endif
+diff --git a/include/scenefx/render/pass.h b/include/scenefx/render/pass.h
+--- a/include/scenefx/render/pass.h
++++ b/include/scenefx/render/pass.h
+@@ -25,6 +25,11 @@ struct fx_gles_render_pass {
+ 	// NULL when no advanced effects like blur is being used in the current pass.
+ 	// Call `fx_render_pass_init_offscreen_buffers` to use advanced effects.
+ 	struct fx_offscreen_buffers *fx_offscreen_buffers;
++
++	// NULL when the picture goes to the screen as it is. Otherwise `buffer` is
++	// only where it is drawn, and this is where it goes when it is complete.
++	struct wlr_color_transform *color_transform;
++	struct fx_framebuffer *target;
+ };
+ 
+ struct fx_gradient {
+diff --git a/include/scenefx/types/wlr_scene.h b/include/scenefx/types/wlr_scene.h
+--- a/include/scenefx/types/wlr_scene.h
++++ b/include/scenefx/types/wlr_scene.h
+@@ -307,6 +307,8 @@ struct wlr_scene_output {
+ 
+ 		struct wlr_color_transform *prev_gamma_lut_color_transform;
+ 		struct wlr_color_transform *prev_supplied_color_transform;
++		// Of the image description that the combined transform is for, or 0
++		uint32_t prev_primaries, prev_transfer_function;
+ 		struct wlr_color_transform *combined_color_transform;
+ 
+ 		struct wl_listener output_commit;
+diff --git a/render/fx_renderer/fx_color.c b/render/fx_renderer/fx_color.c
+new file mode 100644
+--- /dev/null
++++ b/render/fx_renderer/fx_color.c
+@@ -0,0 +1,220 @@
++#include <math.h>
++#include <stdlib.h>
++#include <string.h>
++#include <wlr/render/color.h>
++#include <wlr/util/log.h>
++
++#include "render/color.h"
++#include "render/egl.h"
++#include "render/fx_renderer/fx_renderer.h"
++#include "util/matrix.h"
++
++// Everything is drawn with the colors of sRGB and a gamma of 2.2, where 1.0 is
++// the white of a usual window and more than that is brighter. What a program
++// draws in another way is changed when it comes, and the finished picture is
++// changed to what the screen wants. So all effects work as they always do.
++
++#define LUT_DIM 33
++
++struct fx_color_lut {
++	struct wlr_addon addon; // of the color transform
++	struct fx_renderer *renderer;
++	struct wl_list link; // fx_renderer.color_luts
++	GLuint tex;
++};
++
++static void fx_color_lut_destroy(struct fx_color_lut *lut) {
++	struct wlr_egl_context prev_ctx;
++	wlr_egl_make_current(lut->renderer->egl, &prev_ctx);
++	glDeleteTextures(1, &lut->tex);
++	wlr_egl_restore_context(&prev_ctx);
++	wl_list_remove(&lut->link);
++	wlr_addon_finish(&lut->addon);
++	free(lut);
++}
++
++void fx_color_luts_finish(struct fx_renderer *renderer) {
++	struct fx_color_lut *lut, *tmp;
++	wl_list_for_each_safe(lut, tmp, &renderer->color_luts, link) {
++		fx_color_lut_destroy(lut);
++	}
++}
++
++static void handle_transform_destroy(struct wlr_addon *addon) {
++	struct fx_color_lut *lut = wl_container_of(addon, lut, addon);
++	fx_color_lut_destroy(lut);
++}
++
++static const struct wlr_addon_interface lut_addon_impl = {
++	.name = "fx_color_lut",
++	.destroy = handle_transform_destroy,
++};
++
++static uint16_t to_half(float value) {
++	if (!(value > 0)) {
++		return 0;
++	}
++	int exponent;
++	float part = frexpf(fminf(value, 1), &exponent); // 0.5 <= part < 1
++	if (exponent < -13) {
++		return (uint16_t)lrintf(ldexpf(fminf(value, 1), 24));
++	}
++	return (uint16_t)(((exponent + 14) << 10) + lrintf((part * 2 - 1) * 1024));
++}
++
++// The steps of a color transform one after another
++struct steps {
++	struct wlr_color_transform *const *list;
++	size_t len;
++};
++
++static struct steps get_steps(struct wlr_color_transform *const *transform) {
++	if ((*transform)->type == COLOR_TRANSFORM_PIPELINE) {
++		struct wlr_color_transform_pipeline *pipeline =
++			wl_container_of(*transform, pipeline, base);
++		return (struct steps){ .list = pipeline->transforms, .len = pipeline->len };
++	}
++	return (struct steps){ .list = transform, .len = 1 };
++}
++
++static bool is_eotf(const struct wlr_color_transform *step, enum wlr_color_transfer_function tf) {
++	if (step->type != COLOR_TRANSFORM_INVERSE_EOTF) {
++		return false;
++	}
++	const struct wlr_color_transform_inverse_eotf *eotf = wl_container_of(step, eotf, base);
++	return eotf->tf == tf;
++}
++
++static bool is_pq(const struct steps *steps) {
++	return steps->len >= 2 && steps->list[0]->type == COLOR_TRANSFORM_MATRIX &&
++		is_eotf(steps->list[1], WLR_COLOR_TRANSFER_FUNCTION_ST2084_PQ);
++}
++
++bool fx_color_transform_changes(struct wlr_color_transform *transform) {
++	return transform != NULL && !is_eotf(transform, WLR_COLOR_TRANSFER_FUNCTION_GAMMA22);
++}
++
++static GLuint create_lut(const struct steps *steps, bool pq) {
++	uint16_t *data = malloc(LUT_DIM * LUT_DIM * LUT_DIM * 4 * sizeof(*data));
++	if (data == NULL) {
++		return 0;
++	}
++	for (int g = 0; g < LUT_DIM; g++) {
++		for (int b = 0; b < LUT_DIM; b++) {
++			for (int r = 0; r < LUT_DIM; r++) {
++				float color[3] = { r, g, b };
++				for (int i = 0; i < 3; i++) {
++					color[i] /= LUT_DIM - 1;
++					color[i] = pq ? color[i] : powf(color[i], 2.2);
++				}
++				for (size_t i = pq ? 2 : 0; i < steps->len; i++) {
++					wlr_color_transform_eval(steps->list[i], color, color);
++				}
++				uint16_t *out = &data[((g * LUT_DIM + b) * LUT_DIM + r) * 4];
++				for (int i = 0; i < 3; i++) {
++					out[i] = to_half(color[i]);
++				}
++				out[3] = to_half(1);
++			}
++		}
++	}
++
++	GLuint tex;
++	glGenTextures(1, &tex);
++	glBindTexture(GL_TEXTURE_2D, tex);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, LUT_DIM * LUT_DIM, LUT_DIM, 0,
++		GL_RGBA, GL_HALF_FLOAT_OES, data);
++	glBindTexture(GL_TEXTURE_2D, 0);
++	free(data);
++	return tex;
++}
++
++static GLuint get_lut(struct fx_renderer *renderer, struct wlr_color_transform *transform,
++		const struct steps *steps, bool pq) {
++	struct fx_color_lut *lut;
++	struct wlr_addon *addon = wlr_addon_find(&transform->addons, renderer, &lut_addon_impl);
++	if (addon != NULL) {
++		lut = wl_container_of(addon, lut, addon);
++		return lut->tex;
++	}
++	lut = calloc(1, sizeof(*lut));
++	if (lut == NULL) {
++		return 0;
++	}
++	lut->tex = create_lut(steps, pq);
++	if (lut->tex == 0) {
++		free(lut);
++		return 0;
++	}
++	lut->renderer = renderer;
++	wlr_addon_init(&lut->addon, &transform->addons, renderer, &lut_addon_impl);
++	wl_list_insert(&renderer->color_luts, &lut->link);
++	return lut->tex;
++}
++
++void fx_color_out_bind(struct fx_renderer *renderer, struct wlr_color_transform *transform) {
++	const struct color_out_shader *shader = &renderer->shaders.color_out;
++	const struct steps steps = get_steps(&transform);
++	const bool pq = is_pq(&steps);
++
++	glUniform1i(shader->pq, pq);
++	if (pq) {
++		const struct wlr_color_transform_matrix *matrix =
++			wl_container_of(steps.list[0], matrix, base);
++		glUniformMatrix3fv(shader->color_matrix, 1, GL_FALSE, matrix->matrix);
++	}
++
++	const GLuint lut = !pq || steps.len > 2 ? get_lut(renderer, transform, &steps, pq) : 0;
++	glActiveTexture(GL_TEXTURE1);
++	glBindTexture(GL_TEXTURE_2D, lut);
++	glActiveTexture(GL_TEXTURE0);
++	glUniform1i(shader->lut, 1);
++	glUniform1f(shader->lut_dim, lut != 0 ? LUT_DIM : 0);
++}
++
++void fx_color_in_set(const struct tex_shader *shader,
++		const struct wlr_render_texture_options *options) {
++	struct wlr_color_primaries srgb;
++	wlr_color_primaries_from_named(&srgb, WLR_COLOR_NAMED_PRIMARIES_SRGB);
++	const bool other = options->primaries != NULL &&
++		memcmp(options->primaries, &srgb, sizeof(srgb)) != 0;
++
++	int tf = 0; // as in tex.frag
++	switch (options->transfer_function) {
++	case WLR_COLOR_TRANSFER_FUNCTION_SRGB:
++		tf = 2;
++		break;
++	case WLR_COLOR_TRANSFER_FUNCTION_ST2084_PQ:
++		tf = 3;
++		break;
++	case WLR_COLOR_TRANSFER_FUNCTION_EXT_LINEAR:
++		tf = 4;
++		break;
++	case WLR_COLOR_TRANSFER_FUNCTION_BT1886:
++		tf = 5;
++		break;
++	default:
++		tf = other ? 1 : 0;
++		break;
++	}
++	glUniform1i(shader->color_tf, tf);
++	if (tf == 0) {
++		return;
++	}
++
++	float matrix[9];
++	if (other) {
++		wlr_color_primaries_transform_absolute_colorimetric(options->primaries, &srgb, matrix);
++	} else {
++		wlr_matrix_identity(matrix);
++	}
++	const float multiplier = options->luminance_multiplier != NULL ? *options->luminance_multiplier : 1;
++	for (int i = 0; i < 9; i++) {
++		matrix[i] *= multiplier;
++	}
++	glUniformMatrix3fv(shader->color_matrix, 1, GL_FALSE, matrix);
++}
+diff --git a/render/fx_renderer/fx_framebuffer.c b/render/fx_renderer/fx_framebuffer.c
+--- a/render/fx_renderer/fx_framebuffer.c
++++ b/render/fx_renderer/fx_framebuffer.c
+@@ -160,6 +160,62 @@ error_buffer:
+ 	return NULL;
+ }
+ 
++struct fx_framebuffer *fx_framebuffer_get_wide(struct fx_framebuffer *buffer) {
++	if (buffer->wide != NULL) {
++		return buffer->wide;
++	}
++
++	struct fx_framebuffer *wide = calloc(1, sizeof(*wide));
++	if (wide == NULL) {
++		wlr_log_errno(WLR_ERROR, "Allocation failed");
++		return NULL;
++	}
++	wide->buffer = buffer->buffer;
++	wide->renderer = buffer->renderer;
++	wide->is_wide = true;
++	const int width = buffer->buffer->width, height = buffer->buffer->height;
++
++	push_fx_debug(buffer->renderer);
++
++	glGenTextures(1, &wide->tex);
++	glBindTexture(GL_TEXTURE_2D, wide->tex);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_HALF_FLOAT_OES, NULL);
++	glBindTexture(GL_TEXTURE_2D, 0);
++
++	glGenRenderbuffers(1, &wide->sb);
++	glBindRenderbuffer(GL_RENDERBUFFER, wide->sb);
++	glRenderbufferStorage(GL_RENDERBUFFER, GL_STENCIL_INDEX8, width, height);
++	glBindRenderbuffer(GL_RENDERBUFFER, 0);
++
++	glGenFramebuffers(1, &wide->fbo);
++	glBindFramebuffer(GL_FRAMEBUFFER, wide->fbo);
++	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, wide->tex, 0);
++	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_RENDERBUFFER, wide->sb);
++	const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
++	if (status == GL_FRAMEBUFFER_COMPLETE) {
++		glClearColor(0, 0, 0, 0);
++		glClear(GL_COLOR_BUFFER_BIT);
++	}
++	glBindFramebuffer(GL_FRAMEBUFFER, 0);
++
++	pop_fx_debug(buffer->renderer);
++
++	if (status != GL_FRAMEBUFFER_COMPLETE) {
++		wlr_log(WLR_ERROR, "Failed to create a wide FBO");
++		glDeleteFramebuffers(1, &wide->fbo);
++		glDeleteTextures(1, &wide->tex);
++		glDeleteRenderbuffers(1, &wide->sb);
++		free(wide);
++		return NULL;
++	}
++	buffer->wide = wide;
++	return wide;
++}
++
+ void fx_framebuffer_bind(struct fx_framebuffer *fx_buffer) {
+ 	glBindFramebuffer(GL_FRAMEBUFFER, fx_framebuffer_get_fbo(fx_buffer));
+ }
+@@ -177,6 +233,14 @@ void fx_framebuffer_destroy(struct fx_framebuffer *fx_buffer) {
+ 	struct wlr_egl_context prev_ctx;
+ 	wlr_egl_make_current(fx_buffer->renderer->egl, &prev_ctx);
+ 
++	if (fx_buffer->wide != NULL) {
++		glDeleteFramebuffers(1, &fx_buffer->wide->fbo);
++		glDeleteTextures(1, &fx_buffer->wide->tex);
++		glDeleteRenderbuffers(1, &fx_buffer->wide->sb);
++		free(fx_buffer->wide);
++		fx_buffer->wide = NULL;
++	}
++
+ 	glDeleteFramebuffers(1, &fx_buffer->fbo);
+ 	fx_buffer->fbo = -1;
+ 	glDeleteRenderbuffers(1, &fx_buffer->rbo);
+diff --git a/render/fx_renderer/fx_pass.c b/render/fx_renderer/fx_pass.c
+--- a/render/fx_renderer/fx_pass.c
++++ b/render/fx_renderer/fx_pass.c
+@@ -107,6 +107,8 @@ struct fx_gles_render_pass *fx_get_render_pass(struct wlr_render_pass *render_pa
+ 	return pass;
+ }
+ 
++static void render_pass_change_colors(struct fx_gles_render_pass *pass);
++
+ static bool render_pass_submit(struct wlr_render_pass *wlr_pass) {
+ 	struct fx_gles_render_pass *pass = fx_get_render_pass(wlr_pass);
+ 	struct fx_renderer *renderer = pass->buffer->renderer;
+@@ -116,6 +118,10 @@ static bool render_pass_submit(struct wlr_render_pass *wlr_pass) {
+ 	TRACY_BOTH_ZONES_START(pass->buffer->renderer);
+ 	push_fx_debug(renderer);
+ 
++	if (pass->color_transform != NULL) {
++		render_pass_change_colors(pass);
++	}
++
+ 	if (timer) {
+ 		// clear disjoint flag
+ 		GLint64 disjoint;
+@@ -160,6 +166,7 @@ out:
+ 
+ 	wlr_egl_restore_context(&pass->prev_ctx);
+ 
++	wlr_color_transform_unref(pass->color_transform);
+ 	wlr_drm_syncobj_timeline_unref(pass->signal_timeline);
+ 	wlr_buffer_unlock(pass->buffer->buffer);
+ 
+@@ -313,6 +320,34 @@ static void set_tex_matrix(GLint loc, enum wl_output_transform trans,
+ 	glUniformMatrix3fv(loc, 1, GL_FALSE, tex_matrix);
+ }
+ 
++// Draws the complete picture once more, as the screen wants it
++static void render_pass_change_colors(struct fx_gles_render_pass *pass) {
++	struct fx_renderer *renderer = pass->buffer->renderer;
++	const struct color_out_shader *shader = &renderer->shaders.color_out;
++	const struct wlr_box all = {
++		.width = pass->target->buffer->width,
++		.height = pass->target->buffer->height,
++	};
++
++	fx_framebuffer_bind(pass->target);
++	glDisable(GL_BLEND);
++	glDisable(GL_STENCIL_TEST);
++	glUseProgram(shader->program);
++	fx_color_out_bind(renderer, pass->color_transform);
++	glBindTexture(GL_TEXTURE_2D, pass->buffer->tex);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
++	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
++	glUniform1i(shader->tex, 0);
++	set_proj_matrix(shader->proj, pass->projection_matrix, &all);
++	set_tex_matrix(shader->tex_proj, WL_OUTPUT_TRANSFORM_NORMAL,
++		&(struct wlr_fbox){ .width = 1, .height = 1 });
++	render(&all, NULL, shader->pos_attrib);
++	glBindTexture(GL_TEXTURE_2D, 0);
++	glActiveTexture(GL_TEXTURE1);
++	glBindTexture(GL_TEXTURE_2D, 0);
++	glActiveTexture(GL_TEXTURE0);
++}
++
+ static void setup_blending(enum wlr_render_blend_mode mode) {
+ 	switch (mode) {
+ 	case WLR_RENDER_BLEND_MODE_PREMULTIPLIED:
+@@ -476,6 +511,7 @@ void fx_render_pass_add_texture(struct fx_gles_render_pass *pass,
+ 	glUniform1f(shader->alpha, alpha);
+ 
+ 	glUniform1f(shader->discard_transparent, fx_options->discard_transparent);
++	fx_color_in_set(shader, options);
+ 
+ 	if (use_effects) {
+ 		struct fx_corner_fradii corners = fx_options->corners;
+@@ -851,8 +887,7 @@ static void render_blur_segments(struct fx_gles_render_pass *pass,
+ 		fx_framebuffer_bind(pass->fx_offscreen_buffers->effects_buffer);
+ 	}
+ 
+-	options->texture = fx_texture_from_buffer(&renderer->wlr_renderer,
+-			fx_options->current_buffer->buffer);
++	options->texture = fx_texture_from_framebuffer(fx_options->current_buffer);
+ 	struct fx_texture *texture = fx_get_texture(options->texture);
+ 
+ 	/*
+@@ -1092,8 +1127,7 @@ static struct fx_framebuffer *get_main_buffer_blur(struct fx_gles_render_pass *p
+ 			fx_framebuffer_bind(pass->fx_offscreen_buffers->effects_buffer);
+ 		}
+ 		fx_options->tex_options.base.clip = &damage;
+-		fx_options->tex_options.base.texture = fx_texture_from_buffer(
+-				&renderer->wlr_renderer, fx_options->current_buffer->buffer);
++		fx_options->tex_options.base.texture = fx_texture_from_framebuffer(fx_options->current_buffer);
+ 		render_blur_effects(pass, fx_options);
+ 		if (fx_options->current_buffer != pass->fx_offscreen_buffers->effects_buffer) {
+ 			fx_options->current_buffer = pass->fx_offscreen_buffers->effects_buffer;
+@@ -1147,7 +1181,7 @@ void fx_render_pass_add_blur(struct fx_gles_render_pass *pass,
+ 		goto finish;
+ 	}
+ 	struct wlr_texture *wlr_texture =
+-		fx_texture_from_buffer(&renderer->wlr_renderer, buffer->buffer);
++		fx_texture_from_framebuffer(buffer);
+ 	struct fx_texture *blur_texture = fx_get_texture(wlr_texture);
+ 
+ 	// Get a stencil of the window ignoring transparent regions
+@@ -1269,7 +1303,7 @@ void fx_render_pass_read_to_buffer(struct fx_gles_render_pass *pass,
+ 	pixman_region32_copy(&region, _region);
+ 
+ 	struct wlr_texture *src_tex =
+-		fx_texture_from_buffer(&pass->buffer->renderer->wlr_renderer, src_buffer->buffer);
++		fx_texture_from_framebuffer(src_buffer);
+ 	if (src_tex == NULL) {
+ 		goto done;
+ 	}
+@@ -1320,7 +1354,8 @@ static const char *reset_status_str(GLenum status) {
+ 
+ struct fx_gles_render_pass *fx_begin_buffer_pass(struct fx_framebuffer *buffer,
+ 		struct wlr_egl_context *prev_ctx, struct fx_render_timer *timer,
+-		struct wlr_drm_syncobj_timeline *signal_timeline, uint64_t signal_point) {
++		struct wlr_drm_syncobj_timeline *signal_timeline, uint64_t signal_point,
++		struct wlr_color_transform *color_transform) {
+ 	struct fx_renderer *renderer = buffer->renderer;
+ 	struct wlr_buffer *wlr_buffer = buffer->buffer;
+ 
+@@ -1338,6 +1373,15 @@ struct fx_gles_render_pass *fx_begin_buffer_pass(struct fx_framebuffer *buffer,
+ 		return NULL;
+ 	}
+ 
++	struct fx_framebuffer *wide = NULL;
++	if (fx_color_transform_changes(color_transform)) {
++		wide = fx_framebuffer_get_wide(buffer);
++		if (wide == NULL) {
++			return NULL;
++		}
++		fbo = wide->fbo;
++	}
++
+ 	struct fx_gles_render_pass *pass = calloc(1, sizeof(*pass));
+ 	if (pass == NULL) {
+ 		return NULL;
+@@ -1345,7 +1389,11 @@ struct fx_gles_render_pass *fx_begin_buffer_pass(struct fx_framebuffer *buffer,
+ 
+ 	wlr_render_pass_init(&pass->base, &render_pass_impl);
+ 	wlr_buffer_lock(wlr_buffer);
+-	pass->buffer = buffer;
++	pass->buffer = wide != NULL ? wide : buffer;
++	pass->target = buffer;
++	if (wide != NULL) {
++		pass->color_transform = wlr_color_transform_ref(color_transform);
++	}
+ 	pass->timer = timer;
+ 	pass->prev_ctx = *prev_ctx;
+ 	if (signal_timeline != NULL) {
+diff --git a/render/fx_renderer/fx_renderer.c b/render/fx_renderer/fx_renderer.c
+--- a/render/fx_renderer/fx_renderer.c
++++ b/render/fx_renderer/fx_renderer.c
+@@ -94,6 +94,7 @@ static inline void free_shaders(struct fx_renderer *renderer) {
+ 	glDeleteProgram(renderer->shaders.tex_effects_rgba.program);
+ 	glDeleteProgram(renderer->shaders.tex_effects_rgbx.program);
+ 	glDeleteProgram(renderer->shaders.tex_effects_ext.program);
++	glDeleteProgram(renderer->shaders.color_out.program);
+ 	glDeleteProgram(renderer->shaders.box_shadow.program);
+ 	glDeleteProgram(renderer->shaders.blur1.program);
+ 	glDeleteProgram(renderer->shaders.blur2.program);
+@@ -113,6 +114,8 @@ static void fx_renderer_destroy(struct wlr_renderer *wlr_renderer) {
+ 		fx_texture_destroy(tex);
+ 	}
+ 
++	fx_color_luts_finish(renderer);
++
+ 	struct fx_offscreen_buffers *fbos, *fbos_tmp;
+ 	wl_list_for_each_safe(fbos, fbos_tmp, &renderer->offscreen_buffers, link) {
+ 		fx_offscreen_buffers_destroy(fbos);
+@@ -166,7 +169,8 @@ static struct wlr_render_pass *begin_buffer_pass(struct wlr_renderer *wlr_render
+ 	}
+ 
+ 	struct fx_gles_render_pass *pass = fx_begin_buffer_pass(buffer,
+-			&prev_ctx, timer, options->signal_timeline, options->signal_point);
++			&prev_ctx, timer, options->signal_timeline, options->signal_point,
++			renderer->wlr_renderer.features.output_color_transform ? options->color_transform : NULL);
+ 	if (!pass) {
+ 		TRACY_BOTH_ZONES_END_FAIL;
+ 		return NULL;
+@@ -417,6 +421,12 @@ static bool link_shaders(struct fx_renderer *renderer) {
+ 		goto error;
+ 	}
+ 
++	// shader for the colors of the screen
++	if (!link_color_out_program(&renderer->shaders.color_out)) {
++		wlr_log(WLR_ERROR, "Could not link color_out shader");
++		goto error;
++	}
++
+ 	// box shadow shader
+ 	if (!link_box_shadow_program(&renderer->shaders.box_shadow)) {
+ 		wlr_log(WLR_ERROR, "Could not link box shadow shader");
+@@ -460,10 +470,10 @@ struct wlr_renderer *fx_renderer_create_egl(struct wlr_egl *egl) {
+ 		return NULL;
+ 	}
+ 	wlr_renderer_init(&renderer->wlr_renderer, &renderer_impl, WLR_BUFFER_CAP_DMABUF);
+-	renderer->wlr_renderer.features.output_color_transform = false;
+ 
+ 	wl_list_init(&renderer->buffers);
+ 	wl_list_init(&renderer->textures);
++	wl_list_init(&renderer->color_luts);
+ 	wl_list_init(&renderer->offscreen_buffers);
+ 
+ 	renderer->egl = egl;
+@@ -501,6 +511,13 @@ struct wlr_renderer *fx_renderer_create_egl(struct wlr_egl *egl) {
+ 	renderer->exts.OES_texture_half_float_linear =
+ 		check_gl_ext(exts_str, "GL_OES_texture_half_float_linear");
+ 
++	// A program may say what its colors mean, and a screen may have its own.
++	const bool has_wide = renderer->exts.OES_texture_half_float_linear &&
++		check_gl_ext(exts_str, "GL_OES_texture_half_float") &&
++		check_gl_ext(exts_str, "GL_EXT_color_buffer_half_float");
++	renderer->wlr_renderer.features.input_color_transform = has_wide;
++	renderer->wlr_renderer.features.output_color_transform = has_wide;
++
+ 	renderer->exts.EXT_texture_norm16 =
+ 		check_gl_ext(exts_str, "GL_EXT_texture_norm16");
+ 
+diff --git a/render/fx_renderer/fx_texture.c b/render/fx_renderer/fx_texture.c
+--- a/render/fx_renderer/fx_texture.c
++++ b/render/fx_renderer/fx_texture.c
+@@ -403,6 +403,26 @@ static struct wlr_texture *fx_texture_from_dmabuf(
+ 	return &texture->wlr_texture;
+ }
+ 
++struct wlr_texture *fx_texture_from_framebuffer(struct fx_framebuffer *buffer) {
++	struct fx_renderer *renderer = buffer->renderer;
++	if (!buffer->is_wide) {
++		return fx_texture_from_buffer(&renderer->wlr_renderer, buffer->buffer);
++	}
++
++	struct fx_texture *texture =
++		fx_texture_create(renderer, buffer->buffer->width, buffer->buffer->height);
++	if (texture == NULL) {
++		return NULL;
++	}
++	texture->target = GL_TEXTURE_2D;
++	texture->buffer = buffer;
++	texture->drm_format = DRM_FORMAT_INVALID; // texture can't be written anyways
++	texture->has_alpha = true;
++	texture->tex = buffer->tex;
++	wlr_buffer_lock(buffer->buffer);
++	return &texture->wlr_texture;
++}
++
+ struct wlr_texture *fx_texture_from_buffer(struct wlr_renderer *wlr_renderer,
+ 		struct wlr_buffer *buffer) {
+ 	struct fx_renderer *renderer = fx_get_renderer(wlr_renderer);
+diff --git a/render/fx_renderer/meson.build b/render/fx_renderer/meson.build
+--- a/render/fx_renderer/meson.build
++++ b/render/fx_renderer/meson.build
+@@ -10,6 +10,7 @@ scenefx_files += files(
+ 	'tracy.c',
+ 	'shaders.c',
+ 	'pixel_format.c',
++	'fx_color.c',
+ 	'fx_pass.c',
+ 	'fx_framebuffer.c',
+ 	'fx_offscreen_buffers.c',
+diff --git a/render/fx_renderer/shaders.c b/render/fx_renderer/shaders.c
+--- a/render/fx_renderer/shaders.c
++++ b/render/fx_renderer/shaders.c
+@@ -16,6 +16,7 @@
+ #include "quad_round_frag_src.h"
+ #include "quad_grad_round_frag_src.h"
+ #include "tex_frag_src.h"
++#include "color_out_frag_src.h"
+ #include "box_shadow_frag_src.h"
+ #include "blur1_frag_src.h"
+ #include "blur2_frag_src.h"
+@@ -262,6 +263,8 @@ bool link_tex_program(struct tex_shader *shader, enum fx_tex_shader_source sourc
+ 	shader->tex_proj = glGetUniformLocation(prog, "tex_proj");
+ 
+ 	shader->discard_transparent = glGetUniformLocation(prog, "discard_transparent");
++	shader->color_tf = glGetUniformLocation(prog, "color_tf");
++	shader->color_matrix = glGetUniformLocation(prog, "color_matrix");
+ 
+ 	if (!effects) {
+ 		return true;
+@@ -283,6 +286,24 @@ bool link_tex_program(struct tex_shader *shader, enum fx_tex_shader_source sourc
+ 	return true;
+ }
+ 
++bool link_color_out_program(struct color_out_shader *shader) {
++	GLuint prog;
++	shader->program = prog = link_program(color_out_frag_src);
++	if (!shader->program) {
++		return false;
++	}
++	shader->proj = glGetUniformLocation(prog, "proj");
++	shader->tex_proj = glGetUniformLocation(prog, "tex_proj");
++	shader->tex = glGetUniformLocation(prog, "tex");
++	shader->pos_attrib = glGetAttribLocation(prog, "pos");
++	shader->pq = glGetUniformLocation(prog, "pq");
++	shader->color_matrix = glGetUniformLocation(prog, "color_matrix");
++	shader->lut = glGetUniformLocation(prog, "lut");
++	shader->lut_dim = glGetUniformLocation(prog, "lut_dim");
++
++	return true;
++}
++
+ bool link_box_shadow_program(struct box_shadow_shader *shader) {
+ 	GLchar shadow_src[8192];
+ 	snprintf(shadow_src, sizeof(shadow_src), "%s\n%s", box_shadow_frag_src,
+diff --git a/render/fx_renderer/shaders/color_out.frag b/render/fx_renderer/shaders/color_out.frag
+new file mode 100644
+--- /dev/null
++++ b/render/fx_renderer/shaders/color_out.frag
+@@ -0,0 +1,45 @@
++#ifdef GL_FRAGMENT_PRECISION_HIGH
++precision highp float;
++#else
++precision mediump float;
++#endif
++
++varying vec2 v_texcoord;
++
++uniform sampler2D tex;
++uniform bool pq;
++uniform mat3 color_matrix;
++uniform sampler2D lut;
++uniform float lut_dim; // 0 without one
++
++vec3 pq_encode(vec3 x) {
++	vec3 p = pow(clamp(x, 0.0, 1.0), vec3(0.1593017578125));
++	return pow((0.8359375 + 18.8515625 * p) / (1.0 + 18.6875 * p), vec3(78.84375));
++}
++
++// All blue layers of the cube lie beside each other.
++vec3 look_up(vec3 color) {
++	vec3 at = clamp(color, 0.0, 1.0) * (lut_dim - 1.0);
++	float layer = min(floor(at.b), lut_dim - 2.0);
++	vec2 place = vec2((at.r + 0.5) / (lut_dim * lut_dim), (at.g + 0.5) / lut_dim);
++	vec3 low = texture2D(lut, place + vec2(layer / lut_dim, 0.0)).rgb;
++	vec3 high = texture2D(lut, place + vec2((layer + 1.0) / lut_dim, 0.0)).rgb;
++	return mix(low, high, at.b - layer);
++}
++
++void main() {
++	vec4 pixel = texture2D(tex, v_texcoord);
++	if (pixel.a <= 0.0) {
++		gl_FragColor = vec4(0.0);
++		return;
++	}
++	vec3 color = pixel.rgb / pixel.a;
++	if (pq) {
++		vec3 linear = sign(color) * pow(abs(color), vec3(2.2));
++		color = pq_encode(linear * color_matrix);
++	}
++	if (lut_dim > 0.0) {
++		color = look_up(color);
++	}
++	gl_FragColor = vec4(color * pixel.a, pixel.a);
++}
+diff --git a/render/fx_renderer/shaders/meson.build b/render/fx_renderer/shaders/meson.build
+--- a/render/fx_renderer/shaders/meson.build
++++ b/render/fx_renderer/shaders/meson.build
+@@ -10,6 +10,7 @@ shaders = [
+ 	'quad_round.frag',
+ 	'quad_grad_round.frag',
+ 	'tex.frag',
++	'color_out.frag',
+ 	'box_shadow.frag',
+ 	'blur1.frag',
+ 	'blur2.frag',
+diff --git a/render/fx_renderer/shaders/tex.frag b/render/fx_renderer/shaders/tex.frag
+--- a/render/fx_renderer/shaders/tex.frag
++++ b/render/fx_renderer/shaders/tex.frag
+@@ -47,6 +47,32 @@ uniform float clip_radius_bottom_right;
+ 
+ uniform bool discard_transparent;
+ 
++uniform int color_tf; // 0: what it is drawn in, so there is nothing to change
++uniform mat3 color_matrix;
++
++vec3 decode(vec3 x) {
++	if (color_tf == 2) {
++		return mix(x / 12.92, pow(max((x + 0.055) / 1.055, 0.0), vec3(2.4)), step(0.04045, x));
++	} else if (color_tf == 3) {
++		vec3 p = pow(clamp(x, 0.0, 1.0), vec3(1.0 / 78.84375));
++		return pow(max(p - 0.8359375, 0.0) / (18.8515625 - 18.6875 * p), vec3(1.0 / 0.1593017578125));
++	} else if (color_tf == 4) {
++		return x;
++	} else if (color_tf == 5) {
++		float black = pow(0.0001, 1.0 / 2.4);
++		return (pow(max(x * (1.0 - black) + black, 0.0), vec3(2.4)) - 0.0001) / 0.9999;
++	}
++	return pow(max(x, 0.0), vec3(2.2));
++}
++
++vec4 change_color(vec4 pixel) {
++	if (color_tf == 0 || pixel.a <= 0.0) {
++		return pixel;
++	}
++	vec3 linear = decode(pixel.rgb / pixel.a) * color_matrix;
++	return vec4(sign(linear) * pow(abs(linear), vec3(1.0 / 2.2)) * pixel.a, pixel.a);
++}
++
+ vec4 sample_texture() {
+ #if SOURCE == SOURCE_TEXTURE_RGBA || SOURCE == SOURCE_TEXTURE_EXTERNAL
+ 	return texture2D(tex, v_texcoord);
+@@ -83,9 +109,9 @@ void main() {
+ 		clip_radius_bottom_right
+ 	);
+ 
+-	gl_FragColor = sample_texture() * alpha * quad_corner_alpha * clip_corner_alpha;
++	gl_FragColor = change_color(sample_texture()) * alpha * quad_corner_alpha * clip_corner_alpha;
+ #else
+-	gl_FragColor = sample_texture() * alpha;
++	gl_FragColor = change_color(sample_texture()) * alpha;
+ #endif
+ 
+ 	if (discard_transparent && gl_FragColor.a == 0.0) {
+diff --git a/types/scene/wlr_scene.c b/types/scene/wlr_scene.c
+--- a/types/scene/wlr_scene.c
++++ b/types/scene/wlr_scene.c
+@@ -3055,6 +3055,8 @@ static bool scene_output_combine_color_transforms(
+ 	scene_output->prev_supplied_color_transform = supplied ? wlr_color_transform_ref(supplied) : NULL;
+ 	wlr_color_transform_unref(scene_output->combined_color_transform);
+ 	scene_output->combined_color_transform = combined;
++	scene_output->prev_primaries = img_desc != NULL ? img_desc->primaries : 0;
++	scene_output->prev_transfer_function = img_desc != NULL ? img_desc->transfer_function : 0;
+ 
+ 	result = true;
+ 
+@@ -3098,6 +3100,20 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
+ 		}
+ 	}
+ 
++	// Also when one of them goes, or was changed by a commit of its own.
++	const struct wlr_output_image_description *output_description =
++		output_pending_image_description(output, state);
++	const uint32_t primaries = output_description != NULL ? output_description->primaries : 0;
++	const uint32_t transfer_function = output_description != NULL ? output_description->transfer_function : 0;
++	const bool colors_change =
++		scene_output->gamma_lut_color_transform != scene_output->prev_gamma_lut_color_transform ||
++		scene_output->prev_supplied_color_transform != options->color_transform ||
++		scene_output->prev_primaries != primaries ||
++		scene_output->prev_transfer_function != transfer_function;
++	if (colors_change && output->renderer->features.output_color_transform) {
++		scene_output_damage_whole(scene_output);
++	}
++
+ 	struct render_data render_data = {
+ 		.transform = output->transform,
+ 		.scale = output->scale,
+@@ -3262,12 +3278,7 @@ bool wlr_scene_output_build_state(struct wlr_scene_output *scene_output,
+ 		timer->pre_render_duration = timespec_to_nsec(&duration);
+ 	}
+ 
+-	if ((render_gamma_lut
+-			&& scene_output->gamma_lut_color_transform != scene_output->prev_gamma_lut_color_transform)
+-			|| scene_output->prev_supplied_color_transform != options->color_transform
+-			|| (state->committed & WLR_OUTPUT_STATE_IMAGE_DESCRIPTION)) {
+-		const struct wlr_output_image_description *output_description =
+-			output_pending_image_description(output, state);
++	if (colors_change) {
+ 		if (!scene_output_combine_color_transforms(scene_output, options->color_transform,
+ 				output_description, render_gamma_lut)) {
+ 			wlr_buffer_unlock(buffer);
