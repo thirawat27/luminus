@@ -94,6 +94,8 @@ The window that was used last comes first.
     "stage": false,
     "adaptive": false,
     "tearing": false,
+    "hdr": false,
+    "profile": false,
     "workspaces": [
       {"number": 1, "name": "Mail", "shown": true, "windows": 2, "arranged": "free"},
       {"number": 2, "shown": false, "windows": 0, "arranged": "free"}
@@ -103,7 +105,7 @@ The window that was used last comes first.
 ```
 
 `name` is only there for a workspace that has one. `active` is the screen that was used last. `adaptive` and `tearing`
-are [for games](screens.md#games). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
+are [for games](screens.md#games), `hdr` and `profile` are [for colors](screens.md#hdr-and-colors). `arranged` is one of `free`, `halves`, `main`, `row` and `one`.
 
 `luminus get devices` tells what there is to point with, for [lines with `device`](settings.md#one-device). The kind is
 `mouse`, `touchpad`, `touchscreen` or `tablet`, and the screen is there for those that belong to one:
@@ -142,6 +144,7 @@ to it directly. Ask as often as you like: it changes nothing, and `luminus watch
 | `zoom` | [Something is seen larger](screens.md#see-it-larger) |
 | `pictures` | A program takes pictures of the screen, or shows it to others |
 | `light` | The light for the night is drawn, for the card cannot do that |
+| `colors` | The screen has HDR or a profile, so the colors of the picture have to be changed |
 | `card` | None of these. The card or its driver refuses this kind of picture |
 
 With `jq` you take out what you need:
