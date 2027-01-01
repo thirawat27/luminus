@@ -31,7 +31,7 @@ static int left_of(struct program *program) {
 static bool moves(struct program *program, uint32_t key, int goal) {
 	bool between = false;
 	keys_press(program, SUPER, key, 0);
-	for (int times = 0; times < 200; times++) {
+	for (int times = 0; times < 1000; times++) {
 		const int left = left_of(program);
 		between = between || (left > 10 && left < 645);
 		if (left == goal && times > 0) {
@@ -49,18 +49,20 @@ static bool moves(struct program *program, uint32_t key, int goal) {
 int main(int count, char *words[]) {
 	CHECK(count == 2 && setenv("LUMINUS_STILL", "0", 1) == 0);
 	close(mkstemp(path));
-	save("titles = no\ngap = 10\nanimations = yes\nanimation open = off\n");
+	save("titles = no\ngap = 10\nanimations = yes\nanimation open = off\nanimation snap = glide, 1500 ms\n");
 	struct program *program = program_start_with(words[1], path);
 	struct sheet *red = window_open(program, 200, 200, RED, "red");
 	CHECK(left_of(program) == 540);
-	// A slow computer may miss some of them.
-	int seen = 0;
-	for (int times = 0; times < 10; times++) {
-		seen += moves(program, KEY_LEFT, 10) ? 1 : 0;
-		seen += moves(program, KEY_RIGHT, 645) ? 1 : 0;
+	// A slow computer needs longer for one picture than the usual way takes, so it is seen on a long one.
+	const bool left = moves(program, KEY_LEFT, 10), right = moves(program, KEY_RIGHT, 645);
+	CHECK(left || right);
+	save("titles = no\ngap = 10\nanimations = yes\nanimation open = off\n");
+	usleep(150000);
+	program_settle(program);
+	for (int times = 0; times < 9; times++) {
+		moves(program, KEY_LEFT, 10);
+		moves(program, KEY_RIGHT, 645);
 	}
-	fprintf(stderr, "%d times it was seen on its way\n", seen);
-	CHECK(seen > 0);
 
 	// A click is for what is there in the end, and somebody who moves it has it at once.
 	keys_press(program, SUPER, KEY_LEFT, 0);
