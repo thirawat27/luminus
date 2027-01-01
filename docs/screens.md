@@ -61,6 +61,8 @@ screen DP-3     = off
 | `adaptive on` | The screen waits for the pictures of a game, if it can |
 | `adaptive fullscreen` | The same, but only while a window fills it. Some screens flicker otherwise |
 | `margin 20` | So much room at each edge stays free of windows, in points. `margin 0 0 40 0` is for above, right, below and left. Bars and a window that is fullscreen still go there |
+| `hdr on` | It shows [HDR](#hdr-and-colors), if it can |
+| `profile ~/screen.icc` | The [profile of its colors](#hdr-and-colors), with the whole path. `profile none` is without one |
 | `off`, `on` | Whether it is used |
 
 - `luminus get screens` has the names in `name`. Instead of the socket you can also write the maker, the model and the
@@ -103,6 +105,31 @@ screen DP-1 = adaptive fullscreen
 
 `luminus get screens` says in `tearing` and `adaptive` what the screen really does. `luminus get frames` says
 [how long a picture takes](scripts.md#get), and what is in the way when a game does not go to the screen directly.
+
+## HDR and colors
+
+```conf
+screen DP-1  = hdr on
+screen eDP-1 = profile ~/.config/luminus/laptop.icc
+```
+
+- With `hdr on` the screen shows more colors, and parts of a picture that are much brighter than white. Programs hear of
+  it and can send such pictures, for example `mpv`. All other windows look as before, and blur, shadows and round
+  corners stay.
+- A program that sends HDR to a screen without it is still shown with the right colors. Only what is brighter than white
+  looks white there.
+- With `profile` the colors are right on a screen that was measured. It is an ICC file, as a tool such as DisplayCAL
+  makes it. A screen with HDR does not use its profile. The pointer is not changed while the card draws it.
+
+`luminus get screens` says in `hdr` and `profile` what the screen really does. If `hdr` stays `false`, the log says why:
+the screen, its cable or the driver of the card cannot do it, or the card cannot calculate with such colors.
+`luminus-plain` has none of this.
+
+> [!NOTE]
+> The tests look at each color of a picture with HDR and with a profile, but nobody has tried it on a real screen with
+> HDR yet. Pictures that you take of a screen with HDR or a profile have the colors that go to the screen, so they look
+> pale or wrong elsewhere. Pictures of a single window are right. While either is on, the card draws every picture of
+> the screen once more, which takes a little longer.
 
 ## Show something to others
 
