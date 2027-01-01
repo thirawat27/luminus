@@ -122,6 +122,10 @@ Tried with the real programs, but on a screen that nobody sees: Firefox, `foot`,
 `swayidle`, `waybar`, `fuzzel`, `fcitx5` and [some more](tests.md#with-real-programs). Whether the light really gets
 warmer at night needs a real screen: `wlsunset` was only seen to start.
 
+[HDR, profiles and the light for the night](screens.md#hdr-and-colors) were also tried in a virtual machine. Its card
+cannot do HDR, so its driver was changed for this test only, to say that it can. The kernel then got pictures with 10
+bits and was told of HDR, and the colors that went to the screen were right. What the eye sees needs a real screen.
+
 If you try one of these, tell how it went, also when all is well.
 
 ## Tell of a problem

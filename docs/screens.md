@@ -126,8 +126,9 @@ the screen, its cable or the driver of the card cannot do it, or the card cannot
 `luminus-plain` has none of this.
 
 > [!NOTE]
-> The tests look at each color of a picture with HDR and with a profile, but nobody has tried it on a real screen with
-> HDR yet. Pictures that you take of a screen with HDR or a profile have the colors that go to the screen, so they look
+> The tests look at the colors of a picture with HDR and with a profile, also in
+> [a virtual machine](problems.md#what-nobody-has-tried-yet), but nobody has tried it on a real screen with HDR yet.
+> Pictures that you take of a screen with HDR or a profile have the colors that go to the screen, so they look
 > pale or wrong elsewhere. Pictures of a single window are right. While either is on, the card draws every picture of
 > the screen once more, which takes a little longer.
 
