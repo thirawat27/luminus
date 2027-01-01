@@ -12,6 +12,8 @@
 #include "wlr-gamma-control-unstable-v1-client.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
 
+enum { TRIES = 50, BETWEEN = 100000 }; // microseconds
+
 static const char *manager;
 static char settings[] = "/tmp/luminus-colors-XXXXXX", profile[] = "/tmp/luminus-profile-XXXXXX";
 static struct wp_color_manager_v1 *colors;
@@ -38,7 +40,7 @@ static void save(struct program *program, const char *text) {
 	program_settle(program);
 }
 
-static bool says(const char *what) {
+static bool says_now(const char *what) {
 	char line[256], said[1 << 13];
 	snprintf(line, sizeof(line), "%s get screens", manager);
 	FILE *pipe = popen(line, "r");
@@ -48,18 +50,42 @@ static bool says(const char *what) {
 	return strstr(said, what) != NULL;
 }
 
-// Whether the screen is like this at this place. Rounding may be one or two steps off.
-static bool is(struct program *program, int x, int y, uint32_t like) {
-	program_settle(program);
-	const struct shot shot = shot_screen(program);
-	const uint32_t dot = shot_dot(&shot, x, y);
+// A processor that draws everything itself may need a while for what has changed.
+static bool says(const char *what) {
+	for (int times = 0; times < TRIES; times++) {
+		if (says_now(what)) {
+			return true;
+		}
+		usleep(BETWEEN);
+	}
+	fprintf(stderr, "it never says %s\n", what);
+	return false;
+}
+
+// Rounding may be one or two steps off.
+static bool is_near(uint32_t dot, uint32_t like) {
 	for (int shift = 0; shift < 24; shift += 8) {
 		if (abs((int)(dot >> shift & 255) - (int)(like >> shift & 255)) > 2) {
-			fprintf(stderr, "%d,%d is %06x and not %06x\n", x, y, dot & 0xffffff, like & 0xffffff);
 			return false;
 		}
 	}
 	return true;
+}
+
+// Whether the screen becomes like this at this place.
+static bool is(struct program *program, int x, int y, uint32_t like) {
+	uint32_t dot = 0;
+	for (int times = 0; times < TRIES; times++) {
+		program_settle(program);
+		const struct shot shot = shot_screen(program);
+		dot = shot_dot(&shot, x, y);
+		if (is_near(dot, like)) {
+			return true;
+		}
+		usleep(BETWEEN);
+	}
+	fprintf(stderr, "%d,%d is %06x and not %06x\n", x, y, dot & 0xffffff, like & 0xffffff);
+	return false;
 }
 
 // Profiles
@@ -197,9 +223,14 @@ static void glass(struct program *program) {
 	ext_background_effect_surface_v1_set_blur_region(effect, region);
 	wl_region_destroy(region);
 	sheet_paint(pane);
-	program_settle(program);
-	const struct shot shot = shot_screen(program);
-	const unsigned left = shot_dot(&shot, 796, 300) & 255, right = shot_dot(&shot, 804, 300) & 255;
+	unsigned left = 0, right = 0;
+	for (int times = 0; times < TRIES && !(left > 0x74 && left < right && right < 0x8e); times++) {
+		usleep(BETWEEN);
+		program_settle(program);
+		const struct shot shot = shot_screen(program);
+		left = shot_dot(&shot, 796, 300) & 255;
+		right = shot_dot(&shot, 804, 300) & 255;
+	}
 	CHECK(left > 0x74 && left < right && right < 0x8e);
 	ext_background_effect_surface_v1_destroy(effect);
 	sheet_close(pane);
