@@ -1,5 +1,5 @@
-# Makes a version when its tag comes, such as v1.0.0: everything that CI does, then a draft of the release with all
-# files. Nobody sees the draft until the owner publishes it by hand.
+# Makes a version when its tag comes, such as v1.0.0: everything that CI does, then the release with all files.
+# It is published by itself, but only when all tests passed and all files are there. So a tag is the last word.
 name: Release
 
 on:
@@ -28,7 +28,7 @@ jobs:
     needs: version
     uses: ./.github/workflows/ci.yml
 
-  draft:
+  publish:
     needs: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -56,7 +56,8 @@ jobs:
           # Four packages, the source code, install.sh and the sums.
           [ "$(find . -type f | wc -l)" = 7 ]
           cat SHA256SUMS
-      - name: Make the draft
+      # As a draft first, which nobody sees, so that the release never stands there without some of its files.
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -71,3 +72,5 @@ jobs:
           *' true') gh release upload "$GITHUB_REF_NAME" --clobber made/* ;;
           *) echo "$GITHUB_REF_NAME is published already" >&2; exit 1 ;;
           esac
+          [ "$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | length')" = 7 ]
+          gh release edit "$GITHUB_REF_NAME" --draft=false
