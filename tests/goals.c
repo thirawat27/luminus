@@ -282,6 +282,7 @@ static void abilities(struct program *program, struct luminus_desktop_v1 *deskto
 // A number without a meaning ends the program, and nobody else.
 static void bad_numbers(struct program *program, struct sheet *sheet) {
 	static const int bad[][4] = {{-1, 0, 10, 10}, {0, 0, -5, 10}, {0, 70000, 10, 10}, {INT32_MAX, 0, INT32_MAX, 1}};
+	struct luminus_window_v1 *const own = all.window; // Each of the others hears of a window, too.
 	for (size_t at = 0; at < sizeof(bad) / sizeof(bad[0]); at++) {
 		struct program *other = program_join(program);
 		struct luminus_desktop_v1 *desktop =
@@ -297,6 +298,7 @@ static void bad_numbers(struct program *program, struct sheet *sheet) {
 		wl_display_disconnect(other->display);
 		free(other);
 	}
+	all.window = own;
 	program_settle(program);
 	CHECK(!sheet->closed);
 }
