@@ -5,6 +5,7 @@
 
 #include <stdbool.h>
 
+#include "motion/events.h"
 #include "motion/pose.h"
 
 struct keys;
@@ -53,7 +54,12 @@ const struct motion *motions_at(int at);
 // Or NULL, and `wrong` says so.
 const struct motion *motions_find(const char *name, char wrong[]);
 
+// Whether it does all that happens with this event.
+bool motion_can(const struct motion *motion, enum event event);
+
 extern const char *const motion_headings[HEADINGS];
+// "percent", "points", "yes or no" or "way".
+const char *option_type(const struct option *option);
 // "92%", "12", "yes" or "up", without the name. What is wrong is in `wrong`, or it is empty.
 void option_read(const struct option *option, const char *text, double *value, char wrong[]);
 // As it can be written. The room is for at least 32 letters.

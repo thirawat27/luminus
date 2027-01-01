@@ -12,6 +12,7 @@
 #include "draw/effects.h"
 #include "draw/letters.h"
 #include "draw/scene.h"
+#include "motion/act.h"
 #include "screen/screen.h"
 #include "settings/settings.h"
 #include "window/roster.h"
@@ -31,6 +32,7 @@ static struct {
 	struct wlr_scene_node *shadow, *line; // NULL without effects
 	struct wlr_scene_rect *ground, *light;
 	struct wlr_scene_buffer *letters;
+	struct wlr_buffer *picture; // that is in there, kept for those who copy it, or NULL
 
 	struct roster roster;
 	bool open; // somebody chooses here
@@ -47,7 +49,32 @@ static int header(void) {
 	return parts.roster.typed[0] != '\0' ? 1 : 0;
 }
 
+// Seeing it come and go
+
+static void each_node(void *data, void (*add)(struct copy *copy, struct wlr_scene_node *node), struct copy *copy) {
+	if (parts.tree != NULL) {
+		add(copy, &parts.tree->node);
+	}
+}
+
+static void move(enum flow flow) {
+	const struct screen *screen = screens_at(parts.server, parts.box.x, parts.box.y);
+	if (screen != NULL) {
+		const struct subject subject = {.key = &parts, .where = where_space(screen->space), .depth = DEPTH_POPUPS,
+			.here = parts.box, .corners = settings()->corners < 16 ? settings()->corners : 16,
+			.down = flow == FLOW_IN ? 1 : -1, .each = each_node};
+		act(parts.server, EVENT_MENU, flow, &subject);
+	}
+}
+
 // Drawing
+
+static void keep(struct wlr_buffer *picture) {
+	if (parts.picture != NULL) {
+		wlr_buffer_drop(parts.picture);
+	}
+	parts.picture = picture;
+}
 
 static void draw_row(struct canvas *canvas, int place, const char *name, bool leads, double strength) {
 	const struct paint paint = {settings()->title_signs, strength};
@@ -67,6 +94,7 @@ static void draw(void) {
 	struct canvas *canvas = canvas_create(parts.box.width, places * parts.high, scale);
 	if (canvas == NULL) {
 		wlr_scene_buffer_set_buffer(parts.letters, NULL);
+		keep(NULL);
 		return;
 	}
 	if (header() > 0) {
@@ -81,7 +109,7 @@ static void draw(void) {
 	wlr_scene_buffer_set_buffer(parts.letters, picture);
 	wlr_scene_buffer_set_dest_size(parts.letters, parts.box.width, places * parts.high);
 	wlr_scene_node_set_position(&parts.letters->node, 0, PADDING);
-	wlr_buffer_drop(picture);
+	keep(picture);
 }
 
 static void light(void) {
@@ -169,8 +197,11 @@ bool board_is_open(void) {
 void board_close(void) {
 	const bool was_open = board_is_open();
 	if (parts.tree != NULL) {
+		move(FLOW_OUT);
+		act_forget(&parts);
 		wlr_scene_node_destroy(&parts.tree->node);
 		parts.tree = NULL;
+		keep(NULL);
 	}
 	roster_finish(&parts.roster);
 	parts.open = false;
@@ -217,6 +248,7 @@ void board_open(struct server *server, struct board_look look) {
 	if (begin(server, look)) {
 		parts.open = true;
 		change(look.in_middle);
+		move(FLOW_IN);
 	}
 }
 

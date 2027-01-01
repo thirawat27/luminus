@@ -1,5 +1,6 @@
 #include "screen/zoom.h"
 
+#include <math.h>
 #include <wlr/render/allocator.h>
 #include <wlr/render/pass.h>
 #include <wlr/render/swapchain.h>
@@ -13,24 +14,32 @@
 
 #include "base/server.h"
 #include "draw/scene.h"
+#include "motion/drive.h"
 #include "screen/meter.h"
 #include "screen/pace.h"
+#include "screen/screen.h"
+#include "settings/own.h"
 #include "settings/settings.h"
 
 static const double largest = 16;
 
-enum { RIM = 2 }; // points around the lens
+enum {
+	RIM = 2, // points around the lens
+	FINE = 1000, // of its parts are 1, as only a whole number goes on its way
+};
 
 static struct {
 	struct server *server;
 	double times; // how much larger, or 1 while it is off
+	double seen; // the same as it is seen now, on the way there
 	double last; // before it was turned off
+	struct drive drive;
 	struct wlr_output *output; // the screen with the glass, or NULL
 	struct wlr_swapchain *pictures; // of that screen as it would be without the glass, or NULL
 	struct wl_listener gone;
 	struct wl_listener move;
 	struct wl_listener renewed;
-} parts = {.times = 1, .last = 2};
+} parts = {.times = 1, .seen = 1, .last = 2};
 
 static void let_go(void) {
 	if (parts.output != NULL) {
@@ -82,7 +91,7 @@ bool zoom_is_on(void) {
 
 // Also when the pointer itself is not seen.
 static void on_move(struct wl_listener *listener, void *data) {
-	if (!zoom_is_on()) {
+	if (!zoom_is_on() && !drive_is_on(&parts.drive)) {
 		return;
 	}
 	follow();
@@ -91,14 +100,51 @@ static void on_move(struct wl_listener *listener, void *data) {
 	}
 }
 
-static void set(double times) {
-	parts.times = times < 1 ? 1 : times > largest ? largest : times;
+static void on_show(struct drive *drive, const struct pose *pose) {
+	parts.seen = fmax(1, fmin(largest, pose->parts[PART_X] / FINE));
+	if (parts.output != NULL) {
+		pace_again(parts.output);
+	}
+}
+
+static void on_end(struct drive *drive) {
+	parts.seen = parts.times;
 	if (!zoom_is_on()) {
 		lay_down();
+	} else if (parts.output != NULL) {
+		pace_again(parts.output);
+	}
+}
+
+static const struct driver driver = {.show = on_show, .end = on_end};
+
+static void go(void) {
+	struct screen *screen = parts.output != NULL ? screens_of(parts.server, parts.output) : NULL;
+	const struct settings *its = settings_for(where_screen(screen));
+	const struct manner *manner = &its->motions[EVENT_ZOOM];
+	const struct drive last = parts.drive;
+	const bool goes_on = drive_is_on(&parts.drive);
+	const struct stage stage = {.flow = FLOW_BETWEEN, .here = {.x = (int)lround(parts.times * FINE)},
+		.before = {.x = (int)lround(parts.seen * FINE)}};
+	const bool moves = screen != NULL && settings_animate(its) && manner_moves(manner) && !parts.server->locked;
+	if (!moves) {
+		drive_end(&parts.drive);
+		on_end(NULL);
 		return;
 	}
-	parts.last = parts.times;
-	on_move(NULL, NULL);
+	if (goes_on) {
+		drive_leave(&parts.drive);
+	}
+	drive_begin(&parts.drive, &driver, screen, manner, its->animation_speed, &stage, goes_on ? &last : NULL);
+}
+
+static void set(double times) {
+	parts.times = times < 1 ? 1 : times > largest ? largest : times;
+	if (zoom_is_on()) {
+		parts.last = parts.times;
+		follow();
+	}
+	go();
 }
 
 void zoom_set(bool on) {
@@ -140,12 +186,12 @@ static struct glass find_glass(struct wlr_output *output) {
 		glass.place.y = (int)between(y - glass.place.height / 2.0, 0, height - glass.place.height);
 		glass.rim = (int)(RIM * output->scale);
 	}
-	const double rest = 1 - 1 / parts.times;
+	const double rest = 1 - 1 / parts.seen;
 	glass.part = (struct wlr_fbox){
 		.x = glass.place.x + (x - glass.place.x) * rest,
 		.y = glass.place.y + (y - glass.place.y) * rest,
-		.width = glass.place.width / parts.times,
-		.height = glass.place.height / parts.times,
+		.width = glass.place.width / parts.seen,
+		.height = glass.place.height / parts.seen,
 	};
 	const enum wl_output_transform back = wlr_output_transform_invert(output->transform);
 	wlr_fbox_transform(&glass.part, &glass.part, back, width, height);
@@ -256,6 +302,7 @@ bool zoom_draw(struct wlr_scene_output *scene_output, const struct pace *pace, s
 	if (!done) {
 		wlr_log(WLR_ERROR, "Cannot show the screen %s larger", output->name);
 		parts.times = 1;
+		drive_end(&parts.drive);
 		lay_down();
 	}
 	return done;
@@ -277,6 +324,6 @@ void zoom_start(struct server *server) {
 void zoom_finish(struct server *server) {
 	wl_list_remove(&parts.renewed.link);
 	wl_list_remove(&parts.move.link);
-	parts.times = 1;
+	parts.times = parts.seen = 1;
 	let_go();
 }

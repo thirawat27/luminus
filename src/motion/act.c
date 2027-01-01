@@ -10,6 +10,7 @@
 #include "settings/settings.h"
 
 enum {
+	FAR = 1 << 20, // points from where the screens begin: nobody sees what is as far or as large
 	MANY = 4, // that go or come in the same way at once. More of them do it in a plainer one
 };
 static const double GOAL = 0.1; // how large something gets, as a part of itself, when there is no button for it
@@ -119,6 +120,11 @@ static struct stage stage_of(struct server *server, enum flow flow, const struct
 		.across = subject->across, .down = subject->down};
 }
 
+static bool is_near(const struct wlr_box *box) {
+	return box->width > 0 && box->width < FAR && box->height > 0 && box->height < FAR && box->x > -FAR && box->x < FAR &&
+		box->y > -FAR && box->y < FAR;
+}
+
 static bool begin(struct server *server, enum event event, enum flow flow, const struct subject *subject, bool for_good) {
 	struct act *last = act_of(subject->key);
 	const bool goes_on = last != NULL;
@@ -127,7 +133,7 @@ static bool begin(struct server *server, enum event event, enum flow flow, const
 	const int speed = its->animation_speed;
 	const bool may = settings_animate(its) && subject->where.screen != NULL && !server->ends &&
 		(!server->locked || event == EVENT_LOCK) && manner_moves(&manner) &&
-		subject->here.width > 0 && subject->here.height > 0;
+		is_near(&subject->here);
 	struct act *next = may ? calloc(1, sizeof(*next)) : NULL;
 	if (next == NULL) {
 		act_end(subject->key);

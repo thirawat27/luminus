@@ -13,6 +13,7 @@
 #include "base/tap.h"
 #include "draw/scene.h"
 #include "input/grab.h"
+#include "motion/act.h"
 #include "programs/trust.h"
 #include "screen/screen.h"
 #include "screen/stage.h"
@@ -151,13 +152,31 @@ static void give_keyboard(void) {
 	desk_lock_keyboard(parts.server, surface);
 }
 
+// Everything else is hidden by then, or is seen again behind it.
+static void each_node(void *data, void (*add)(struct copy *copy, struct wlr_scene_node *node), struct copy *copy) {
+	const struct cover *cover = data;
+	add(copy, &cover->tree->node);
+}
+
+static void move(struct cover *cover, enum flow flow) {
+	const struct screen *screen = screens_of(parts.server, cover->surface->output);
+	if (screen != NULL && cover->surface->surface->mapped) {
+		const struct subject subject = {.key = cover, .where = where_screen(screen), .depth = DEPTH_LOCK,
+			.here = screens_box(parts.server, screen), .down = flow == FLOW_IN ? 1 : -1, .each = each_node, .data = cover};
+		act(parts.server, EVENT_LOCK, flow, &subject);
+	}
+}
+
 static void on_map(struct wl_listener *listener, void *data) {
+	struct cover *cover = wl_container_of(listener, cover, map);
 	give_keyboard();
 	wl_signal_emit_mutable(&parts.server->events.let_go, NULL);
+	move(cover, FLOW_IN);
 }
 
 static void on_cover_destroy(struct wl_listener *listener, void *data) {
 	struct cover *cover = wl_container_of(listener, cover, destroy);
+	act_forget(cover);
 	wl_list_remove(&cover->map.link);
 	wl_list_remove(&cover->destroy.link);
 	wl_list_remove(&cover->link);
@@ -252,6 +271,10 @@ static void on_unlock(struct wl_listener *listener, void *data) {
 	show_others(true);
 	desk_hold_keyboard(server, NULL);
 	wl_signal_emit_mutable(&server->events.lock_change, NULL);
+	struct cover *cover;
+	wl_list_for_each(cover, &parts.covers, link) {
+		move(cover, FLOW_OUT);
+	}
 	wlr_seat_pointer_notify_clear_focus(server->seat);
 	wl_signal_emit_mutable(&server->events.let_go, NULL);
 }

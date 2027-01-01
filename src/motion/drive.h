@@ -50,7 +50,9 @@ void drive_begin(struct drive *drive, const struct driver *driver, struct screen
 	int speed, const struct stage *stage, const struct drive *last);
 // At once.
 void drive_end(struct drive *drive);
-// The same for everything that moves.
+// The same without its `end`, for who begins it anew.
+void drive_leave(struct drive *drive);
+// The end of everything that moves.
 void drives_stop(void);
 bool drives_any(void);
 bool drive_is_on(const struct drive *drive);

@@ -50,8 +50,8 @@ static void slide(const struct stage *stage, const double options[], struct pose
 		way = stage->down < 0 ? HEADING_UP : HEADING_DOWN;
 	}
 	const bool comes = stage->flow == FLOW_IN;
-	const int left = here->x + here->width - screen->x, right = screen->x + screen->width - here->x;
-	const int up = here->y + here->height - screen->y, down = screen->y + screen->height - here->y;
+	const double left = (double)here->x + here->width - screen->x, right = (double)screen->x + screen->width - here->x;
+	const double up = (double)here->y + here->height - screen->y, down = (double)screen->y + screen->height - here->y;
 	const double points = options[1], part = options[2];
 	double by[] = {[HEADING_UP] = comes ? down : up, [HEADING_DOWN] = comes ? up : down, [HEADING_LEFT] = comes ? right : left,
 		[HEADING_RIGHT] = comes ? left : right};
@@ -126,6 +126,21 @@ const struct motion *motions_find(const char *name, char wrong[]) {
 		snprintf(wrong, WORDS_MESSAGE, "There is no motion \"%.40s\". \"luminus get animations\" has all of them", name);
 	}
 	return NULL;
+}
+
+bool motion_can(const struct motion *motion, enum event event) {
+	const unsigned flows = events_row(event)->flows;
+	return (motion->flows & flows) == flows;
+}
+
+const char *option_type(const struct option *option) {
+	static const char *const names[] = {
+		[OPTION_PERCENT] = "percent",
+		[OPTION_POINTS] = "points",
+		[OPTION_YES] = "yes or no",
+		[OPTION_WAY] = "way",
+	};
+	return names[option->type];
 }
 
 static bool read_way(const char *text, double *value) {

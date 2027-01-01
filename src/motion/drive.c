@@ -37,9 +37,8 @@ bool drives_any(void) {
 	return !wl_list_empty(&parts.all);
 }
 
-void drive_end(struct drive *drive) {
-	const struct driver *driver = drive->driver;
-	if (driver == NULL) {
+void drive_leave(struct drive *drive) {
+	if (drive->driver == NULL) {
 		return;
 	}
 	wl_list_remove(&drive->link);
@@ -47,7 +46,14 @@ void drive_end(struct drive *drive) {
 	if (!drives_any()) {
 		wl_event_source_timer_update(parts.timer, 0);
 	}
-	driver->end(drive);
+}
+
+void drive_end(struct drive *drive) {
+	const struct driver *driver = drive->driver;
+	if (driver != NULL) {
+		drive_leave(drive);
+		driver->end(drive);
+	}
 }
 
 // The end of one may end others as well, so this begins again after each.

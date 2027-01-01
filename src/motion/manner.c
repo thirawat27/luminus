@@ -69,7 +69,7 @@ static void read(enum event event, const char *text, struct manner *manner, char
 	struct manner next = *manner;
 	wrong[0] = '\0';
 	next.motion = motions_find(name, wrong);
-	if (next.motion != NULL && (next.motion->flows & events_row(event)->flows) != events_row(event)->flows) {
+	if (next.motion != NULL && !motion_can(next.motion, event)) {
 		snprintf(wrong, WORDS_MESSAGE, "The motion \"%s\" cannot be used for \"%s\"", next.motion->name,
 			events_row(event)->name);
 	}
@@ -129,7 +129,7 @@ void manner_print(const struct manner *manner, char text[]) {
 void manner_plain(enum event event, struct manner *manner) {
 	const struct motion *motion;
 	for (int at = 0; (motion = motions_at(at)) != NULL; at++) {
-		if (motion->plain && (motion->flows & events_row(event)->flows) == events_row(event)->flows) {
+		if (motion->plain && motion_can(motion, event)) {
 			manner->motion = motion;
 			return;
 		}

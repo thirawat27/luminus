@@ -1,5 +1,6 @@
 #include "programs/layer.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/types/wlr_layer_shell_v1.h>
@@ -10,6 +11,7 @@
 #include "base/server.h"
 #include "draw/background.h"
 #include "draw/scene.h"
+#include "motion/act.h"
 #include "programs/popup.h"
 #include "screen/screen.h"
 #include "screen/wanted.h"
@@ -144,16 +146,50 @@ void layers_clicked(struct server *server, struct wlr_surface *surface) {
 	share_keyboard(server);
 }
 
+// Seeing it come and go
+
+static void each_node(void *data, void (*add)(struct copy *copy, struct wlr_scene_node *node), struct copy *copy) {
+	const struct layer *layer = data;
+	add(copy, &layer->scene->tree->node);
+}
+
+static void move(struct layer *layer, enum flow flow) {
+	const struct screen *screen = screens_of(layer->server, layer->surface->output);
+	if (screen == NULL || !is_seen(layer)) {
+		return;
+	}
+	const struct wlr_box all = screens_box(layer->server, screen);
+	struct subject subject = {.key = layer, .where = where_screen(screen), .each = each_node, .data = layer};
+	subject.here.width = layer->surface->surface->current.width;
+	subject.here.height = layer->surface->surface->current.height;
+	wlr_scene_node_coords(&layer->scene->tree->node, &subject.here.x, &subject.here.y);
+	while (subject.depth < DEPTH_OVERLAY && layer->server->depths[subject.depth] != layer->scene->tree->node.parent) {
+		subject.depth++;
+	}
+	// It comes from the edge that is the nearest one to its middle.
+	const double across = 2 * ((double)subject.here.x - all.x) + subject.here.width - all.width;
+	const double down = 2 * ((double)subject.here.y - all.y) + subject.here.height - all.height;
+	const int way = flow == FLOW_IN ? -1 : 1;
+	if (all.width - fabs(across) < all.height - fabs(down)) {
+		subject.across = across < 0 ? -way : way;
+	} else {
+		subject.down = down < 0 ? -way : way;
+	}
+	act(layer->server, EVENT_LAYER, flow, &subject);
+}
+
 static void on_map(struct wl_listener *listener, void *data) {
 	struct layer *layer = wl_container_of(listener, layer, map);
 	layer->mapped = true;
 	// Only what is seen takes a place.
 	arrange(layer->server, layer->surface->output);
+	move(layer, FLOW_IN);
 	share_keyboard(layer->server);
 }
 
 static void on_unmap(struct wl_listener *listener, void *data) {
 	struct layer *layer = wl_container_of(listener, layer, unmap);
+	move(layer, FLOW_OUT);
 	layer->mapped = false;
 	layer->clicked = false;
 	arrange(layer->server, layer->surface->output);
@@ -182,6 +218,7 @@ static void on_destroy(struct wl_listener *listener, void *data) {
 	struct layer *layer = wl_container_of(listener, layer, destroy);
 	struct server *server = layer->server;
 	struct wlr_output *output = layer->surface->output;
+	act_forget(layer);
 	wl_list_remove(&layer->link);
 	wl_list_remove(&layer->map.link);
 	wl_list_remove(&layer->unmap.link);
@@ -234,6 +271,9 @@ static void on_new_surface(struct wl_listener *listener, void *data) {
 	layer->owner = OWNER_LAYER;
 	layer->server = server;
 	layer->surface = surface;
+	// Before the scene hears of it and hides everything, so that it can still be seen to go.
+	layer->unmap.notify = on_unmap;
+	wl_signal_add(&surface->surface->events.unmap, &layer->unmap);
 	layer->scene = wlr_scene_layer_surface_v1_create(tree_for(server, surface->pending.layer), surface);
 	layer->scene->tree->node.data = layer;
 	background_follow(surface->surface, layer->scene->tree);
@@ -243,8 +283,6 @@ static void on_new_surface(struct wl_listener *listener, void *data) {
 
 	layer->map.notify = on_map;
 	wl_signal_add(&surface->surface->events.map, &layer->map);
-	layer->unmap.notify = on_unmap;
-	wl_signal_add(&surface->surface->events.unmap, &layer->unmap);
 	layer->commit.notify = on_commit;
 	wl_signal_add(&surface->surface->events.commit, &layer->commit);
 	layer->new_popup.notify = on_new_popup;
