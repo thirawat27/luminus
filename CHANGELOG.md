@@ -8,8 +8,8 @@ The numbers follow [Semantic Versioning](https://semver.org).
 
 ## Next
 
-- `screen DP-1 = hdr on` shows HDR on a screen that can do it, with blur, shadows and round corners as before. Nobody has
-  tried it on a real screen yet.
+- `screen DP-1 = hdr on` shows HDR on a screen that can do it, with blur, shadows and round corners as before. It was
+  tried in a virtual machine, but on no real screen yet, and is off until you ask for it.
 - `screen DP-1 = profile ~/screen.icc` makes the colors of a measured screen right.
 - Programs can say what their colors mean (`wp_color_manager_v1`), also for a screen without HDR.
 - The light for the night is drawn where the card cannot make it, such as in virtual computers.
