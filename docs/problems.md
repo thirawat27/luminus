@@ -114,9 +114,9 @@ The tests use a screen, a mouse, fingers and a drawing tablet that exist only in
 screen, two screens and `swaylock` were tried in a virtual machine, whose card only exists there. On a real computer it
 was started from the USB stick, on one so far, and it works there. Nobody has told yet about other graphics cards and
 screens, what programs do together with the card (explicit sync, glasses for games, pictures that are torn, a screen
-that adapts, going on after it was reset), touchpads, touchscreens and drawing tablets, and the settings for mice and
-touchpads. Nobody has tried a real game, a real program for drawing or a program that shows a virtual machine either:
-programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
+that adapts, HDR and profiles of screens, going on after it was reset), touchpads, touchscreens and drawing tablets, and
+the settings for mice and touchpads. Nobody has tried a real game, a real program for drawing or a program that shows a
+virtual machine either: programs that hold the pointer, draw with a pen or want all keys are only those of the tests.
 
 Tried with the real programs, but on a screen that nobody sees: Firefox, `foot`, programs with GTK and Qt, `swaylock`,
 `swayidle`, `waybar`, `fuzzel`, `fcitx5` and [some more](tests.md#with-real-programs). Whether the light really gets
