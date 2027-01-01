@@ -5,7 +5,8 @@ luminus
 ```
 
 Type this in a console, and Luminus starts. If you are in another Wayland desktop, it starts in a window there, which is
-a good way to try it. After [the installation](install.md) it is also a session at the login screen.
+a good way to try it. `luminus --title Try` gives that window a name, and `luminus --socket try` tells programs where
+to find it: `WAYLAND_DISPLAY=try foot`. After [the installation](install.md) it is also a session at the login screen.
 
 You see a dark screen and a pointer. That is all of it: Luminus brings no bar, no wallpaper and no launcher. You choose
 them yourself, [below](#make-it-yours).

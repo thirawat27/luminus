@@ -13,6 +13,7 @@ with all settings, `luminus check`, and the tables in these pages come from ther
 | Folder | What is in it |
 |---|---|
 | `src/main.c` | Starts all parts in their order, and ends them |
+| `src/options.c` | What stands behind `luminus` when it starts |
 | `src/base` | `server.h` with the data that all parts share, and small tools that need nobody |
 | `src/settings` | The file of settings, keys, rules, and the table of actions |
 | `src/screen` | Screens, workspaces, and the stage |

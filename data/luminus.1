@@ -9,6 +9,10 @@ luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .IR number ]
 .RB [ \-\-trusted
 .IR number ]
+.RB [ \-\-socket
+.IR name ]
+.RB [ \-\-title
+.IR text ]
 .RB [ \-\-trust\-all ]
 .br
 .B luminus check
@@ -25,7 +29,7 @@ luminus, luminus\-plain \- a Wayland window manager that is easy to set up
 .br
 .B luminus watch
 .br
-.B luminus \-\-help
+.B luminus \-\-help\fR|\fB\-\-version
 .SH EXAMPLES
 .TP
 .B luminus
@@ -101,6 +105,12 @@ Then there is no file of settings unless
 names one, and
 .BR do ", " get " and " watch
 do not work.
+.TP
+.BI \-\-socket " name"
+Programs find it under this name, and not under the first one that is free.
+.TP
+.BI \-\-title " text"
+The title of the window in which it runs on another desktop.
 .TP
 .B \-\-trust\-all
 Lets every program type, click and look at the screen. This is only for tests.

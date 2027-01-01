@@ -62,6 +62,7 @@
 #include "screen/space.h"
 #include "screen/stage.h"
 #include "screen/zoom.h"
+#include "options.h"
 #include "session.h"
 #include "settings/absence.h"
 #include "settings/asked.h"
@@ -81,25 +82,6 @@
 #include "window/tile.h"
 #include "window/title.h"
 #include "window/windows.h"
-
-static const char help[] =
-	"luminus                          is a window manager, from a console or in a window of another one\n"
-	"luminus check [file]             says what is wrong with the settings\n"
-	"luminus actions                  lists everything that a key can do\n"
-	"luminus example                  shows a file with all settings\n"
-	"luminus do <what>                does one of the actions now, such as: luminus do workspace next, maximize\n"
-	"luminus get windows              tells what there is, as JSON. Also with screens, frames or devices\n"
-	"luminus get list|menu            the windows, or what the settings add to the menu, in lines with tabs\n"
-	"luminus watch                    goes on to tell what changes, a line of JSON for each thing\n"
-	"\n"
-	"The settings are in ~/.config/luminus/luminus.conf. As a window manager it also takes:\n"
-	"\n"
-	"  --config <file>     has other settings. \"none\" is no file\n"
-	"  --ready <number>    writes what programs need in WAYLAND_DISPLAY and in DISPLAY to this open file, each\n"
-	"                      in a line, once they may come. The second line is empty when there is no Xwayland\n"
-	"  --trusted <number>  the socket through which the programs of a desktop come, each as an open file. Such a\n"
-	"                      desktop has settings of its own, so there is no file unless --config names one\n"
-	"  --trust-all         lets every program type, click and look at the screen: only for tests\n";
 
 // How it ends when another window manager may still be able to draw on this computer.
 enum {
@@ -318,10 +300,11 @@ static bool say_ready(int file, const char *socket) {
 	return close(file) == 0 && said;
 }
 
-static bool run(struct server *server, int ready) {
-	const char *socket = wl_display_add_socket_auto(server->display);
+static bool run(struct server *server, int ready, const char *name) {
+	const char *socket = name == NULL ? wl_display_add_socket_auto(server->display) :
+		wl_display_add_socket(server->display, name) == 0 ? name : NULL;
 	if (socket == NULL) {
-		wlr_log_errno(WLR_ERROR, "Cannot open a Wayland socket");
+		wlr_log_errno(WLR_ERROR, "Cannot open the Wayland socket %s", name != NULL ? name : "");
 		return false;
 	}
 	if (!wlr_backend_start(server->backend)) {
@@ -425,56 +408,30 @@ static void finish(struct server *server) {
 	wl_display_destroy(server->display);
 }
 
-static bool read_number(const char *word, int *number) {
-	char *end;
-	errno = 0;
-	long value = strtol(word, &end, 10);
-	if (errno != 0 || end == word || *end != '\0' || value < 0 || value > 1 << 20) {
-		return false;
-	}
-	*number = (int)value;
-	return true;
-}
-
 int main(int count, char *words[]) {
-	int ready = -1, trusted = -1, code;
-	const char *config = NULL;
+	int code;
+	struct options options;
 	struct server server = {0};
-	if (count == 2 && strcmp(words[1], "--help") == 0) {
-		fputs(help, stdout);
-		return EXIT_SUCCESS;
-	}
-	if (command_do(count, words, &code)) {
+	if (command_do(count, words, &code) || !options_read(count, words, &options, &code)) {
 		return code;
-	}
-	for (int at = 1; at < count; at++) {
-		if (strcmp(words[at], "--trust-all") == 0) {
-			server.trusts_all = true;
-		} else if (strcmp(words[at], "--config") == 0 && at + 1 < count) {
-			config = words[++at];
-		} else if (strcmp(words[at], "--ready") == 0 && at + 1 < count && read_number(words[at + 1], &ready)) {
-			at++;
-		} else if (strcmp(words[at], "--trusted") == 0 && at + 1 < count && read_number(words[at + 1], &trusted)) {
-			at++;
-		} else {
-			fputs(help, stderr);
-			return 2;
-		}
 	}
 	wlr_log_init(WLR_INFO, NULL);
 	signal(SIGPIPE, SIG_IGN);
 
 	// Without a start there is nothing worth cleaning up: the program ends here.
-	server.has_desktop = trusted >= 0;
+	server.has_desktop = options.trusted >= 0;
+	server.trusts_all = options.trusts_all;
+	server.title = options.title;
+	const char *config = options.config;
 	if (config == NULL) {
-		config = trusted >= 0 || server.trusts_all ? "none" : "";
+		config = server.has_desktop || server.trusts_all ? "none" : "";
 	}
 	parts.words = words;
 	server.draws_titles = !server.has_desktop && strcmp(config, "none") != 0;
-	if (!start(&server, strcmp(config, "none") == 0 ? NULL : config) || !trust_start(&server, trusted)) {
+	if (!start(&server, strcmp(config, "none") == 0 ? NULL : config) || !trust_start(&server, options.trusted)) {
 		return EXIT_FAILURE;
 	}
-	bool done = run(&server, ready);
+	bool done = run(&server, options.ready, options.socket);
 	finish(&server);
 	return done ? EXIT_SUCCESS : EXIT_FAILURE;
 }

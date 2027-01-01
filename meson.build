@@ -105,6 +105,7 @@ sources = files(
 	'src/input/touch.c',
 	'src/input/wheel.c',
 	'src/main.c',
+	'src/options.c',
 	'src/programs/desktop.c',
 	'src/programs/ease.c',
 	'src/programs/frames.c',
@@ -220,7 +221,8 @@ foreach name, effects : {'luminus': 1, 'luminus-plain': 0}
 			sources,
 			server_code,
 			include_directories: 'src',
-			c_args: ['-DLUMINUS_EFFECTS=@0@'.format(effects), '-DLUMINUS_SHARE="@0@"'.format(share)],
+			c_args: ['-DLUMINUS_EFFECTS=@0@'.format(effects), '-DLUMINUS_SHARE="@0@"'.format(share),
+				'-DLUMINUS_VERSION="@0@"'.format(meson.project_version())],
 			# SceneFX comes first: it takes the place of the scene in wlroots.
 			dependencies: [effects == 1 ? [scenefx] : [], wlroots, wayland_server, pixman, open_gl, xkbcommon, libinput, pango, math],
 			install: true,
@@ -317,7 +319,7 @@ driver = shared_module(
 	override_options: ['b_sanitize=none'],
 )
 leaks = {'LSAN_OPTIONS': 'suppressions=@0@:print_suppressions=0'.format(files('tests/leaks')[0].full_path())}
-foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
+foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choice', 'claim', 'config', 'deeds', 'desktop', 'devices', 'drag', 'ease', 'effects', 'files', 'frames', 'glass', 'glide', 'help', 'hints', 'hold', 'idle', 'keep', 'keys', 'lock', 'long', 'looks', 'may', 'memory', 'method', 'named', 'nested', 'odd', 'oddhand', 'paste', 'pen', 'plain', 'play', 'pull', 'random', 'region', 'renew', 'roll', 'room', 'rules', 'screens', 'session', 'setup', 'snap', 'sorts', 'spaces', 'spots', 'stage', 'swipes', 'tabs', 'talk', 'tile', 'titles', 'touch', 'triggers', 'trust', 'wanted', 'windows', 'words', 'x11', 'x11odd', 'xwayland']
 	program = executable(
 		'test-' + name,
 		'tests' / name + '.c',

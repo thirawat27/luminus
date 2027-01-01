@@ -5,6 +5,7 @@
 #include <string.h>
 #include <time.h>
 #include <wlr/backend.h>
+#include <wlr/backend/wayland.h>
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_gamma_control_v1.h>
 #include <wlr/types/wlr_output_layout.h>
@@ -262,6 +263,16 @@ static bool begin(struct screen *screen) {
 	return false;
 }
 
+// A screen that is a window of another desktop.
+static void set_title(const struct server *server, struct wlr_output *output) {
+	char title[64];
+	if (wlr_output_is_wl(output)) {
+		snprintf(title, sizeof(title), "Luminus - %s", output->name);
+		wlr_wl_output_set_title(output, server->title != NULL ? server->title : title);
+		wlr_wl_output_set_app_id(output, "luminus");
+	}
+}
+
 static void on_new_output(struct wl_listener *listener, void *data) {
 	struct server *server = parts.server;
 	struct wlr_output *output = data;
@@ -273,6 +284,7 @@ static void on_new_output(struct wl_listener *listener, void *data) {
 		wlr_log(WLR_ERROR, "Cannot draw on the screen %s", output->name);
 		return;
 	}
+	set_title(server, output);
 	struct screen *screen = calloc(1, sizeof(*screen));
 	if (screen == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot keep the screen %s", output->name);

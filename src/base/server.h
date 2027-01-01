@@ -35,6 +35,7 @@ struct server {
 	struct wl_event_source *asked_to_read; // SIGHUP
 
 	bool ends; // it cleans up, and nothing new is begun
+	const char *title; // of the windows of another desktop in which the screens are, or NULL
 	bool has_desktop; // which was started before, and has settings and commands of its own
 	bool draws_titles; // those of its own, as long as no program does and the settings want them
 	bool is_session; // what D-Bus and systemd start comes to this display: see session.h
