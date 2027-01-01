@@ -156,6 +156,9 @@ const char *frames_why(struct server *server, struct screen *screen) {
 	if (search.part->transform != screen->output->transform) {
 		return "turned";
 	}
+	if (screen->output->image_description != NULL || screen->pace.profile != NULL) {
+		return "colors";
+	}
 	return is_warmed(server, screen->output) ? "light" : "card";
 }
 
