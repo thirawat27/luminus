@@ -328,6 +328,18 @@ static void slow(struct wl_client *client, struct wl_resource *resource, uint32_
 	}
 }
 
+static void bright(struct wl_client *client, struct wl_resource *resource, uint32_t on) {
+	static const struct wlr_output_image_description description = {
+		.primaries = WLR_COLOR_NAMED_PRIMARIES_BT2020,
+		.transfer_function = WLR_COLOR_TRANSFER_FUNCTION_ST2084_PQ,
+	};
+	struct screen *screen;
+	wl_list_for_each(screen, &owner->screens, link) {
+		screen->output->image_description = on != 0 ? &description : NULL;
+		pace_again(screen->output);
+	}
+}
+
 static const struct luminus_trial_v1_interface trial_impl = {
 	.destroy = destroy,
 	.touch_down = touch_down,
@@ -354,6 +366,7 @@ static const struct luminus_trial_v1_interface trial_impl = {
 	.lose_card = lose_card,
 	.key = key,
 	.slow = slow,
+	.bright = bright,
 };
 
 static void plug_in_hands(void) {
@@ -402,7 +415,7 @@ void trial_start(struct server *server) {
 	wl_list_insert(&server->backend->events.new_output.listener_list, &new_output.link);
 	signals[0] = wl_event_loop_add_signal(server->loop, SIGUSR1, on_plug_in, NULL);
 	signals[1] = wl_event_loop_add_signal(server->loop, SIGUSR2, on_pull_out, NULL);
-	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 4, NULL, on_bind);
+	hands.global = wl_global_create(server->display, &luminus_trial_v1_interface, 5, NULL, on_bind);
 	if (hands.global == NULL) {
 		wlr_log_errno(WLR_ERROR, "Cannot make fingers for the tests");
 	}
