@@ -362,6 +362,7 @@ void frame_follow(struct window *window, struct wlr_scene_tree *inside) {
 	window->frame = frame;
 	frame->window = window;
 	frame->inside = inside;
+	window->inside = inside;
 	frame->outside = wlr_scene_tree_create(window->tree);
 	wlr_scene_node_lower_to_bottom(&frame->outside->node);
 	frame->grip = wlr_scene_rect_create(frame->outside, 0, 0, none);

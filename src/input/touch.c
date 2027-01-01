@@ -23,7 +23,7 @@
 #include "settings/trigger.h"
 #include "window/frame.h"
 #include "window/board.h"
-#include "window/glide.h"
+#include "motion/act.h"
 
 enum {
 	REST = 500, // milliseconds, until a finger that does not move means the right button
@@ -213,7 +213,7 @@ static void on_down(struct wl_listener *listener, void *data) {
 	if (parts.first != NULL && parts.first->role == ROLE_EDGE) {
 		leave_edge(parts.first, event->time_msec); // Two of them are no swipe.
 	}
-	glides_stop();
+	acts_stop();
 	const bool alone = wl_list_empty(&parts.fingers) && !grab_is_on();
 	finger->id = event->touch_id;
 	wl_list_insert(&parts.fingers, &finger->link);

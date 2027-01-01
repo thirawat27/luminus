@@ -13,6 +13,7 @@
 #include "settings/region.h"
 #include "settings/settings.h"
 #include "window/begin.h"
+#include "window/moves.h"
 #include "window/window.h"
 #include "window/windows.h"
 
@@ -38,6 +39,7 @@ static struct wlr_box room_of(const struct window *window) {
 // The box is that of its frame. While it takes another size these of its edges move, and the others stay.
 static void put(struct window *window, struct wlr_box box, uint32_t edges) {
 	window->edges = edges;
+	move_begin(window, EVENT_MOVE);
 	box = window_within_limits(window, window_inside(window, box), edges);
 	window_place(window, windows_reachable(window, box));
 	windows_settle(window);
@@ -101,6 +103,7 @@ void bounds_place(struct server *server, const char *text) {
 		place_at_pointer(window);
 	} else if (strcasecmp(text, "free") == 0 || strcasecmp(text, "usual") == 0) {
 		const struct wlr_box box = strcasecmp(text, "free") == 0 ? begin_free(window) : begin_usual(window);
+		move_begin(window, EVENT_MOVE);
 		window_place(window, (struct wlr_box){box.x, box.y, window->wanted.width, window->wanted.height});
 	} else if (read_two(text, ' ', &x, &y)) {
 		const struct wlr_box room = room_of(window);

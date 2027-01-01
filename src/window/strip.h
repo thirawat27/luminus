@@ -20,6 +20,7 @@ struct strip_place {
 
 struct strip {
 	struct wlr_scene_buffer *pieces[STRIP_PIECES];
+	struct wlr_buffer *picture; // kept for those who copy it, or NULL
 	int height; // in points
 	int pixels[2]; // the size of the picture
 	double scale; // how many of them a point has

@@ -307,13 +307,14 @@ static void on_new_toplevel(struct wl_listener *listener, void *data) {
 	own->toplevel = toplevel;
 	window_init(&own->window, parts.server, &kind, own);
 	toplevel->base->data = &own->window;
+	struct wlr_surface *surface = toplevel->base->surface;
+	// Before the scene hears of it and hides everything, so that it can still be seen to go.
+	hear(&surface->events.unmap, &own->unmap, on_unmap);
 	struct wlr_scene_tree *inside = wlr_scene_xdg_surface_create(own->window.tree, toplevel->base);
 	background_follow(toplevel->base->surface, inside);
 	frame_follow(&own->window, inside);
 
-	struct wlr_surface *surface = toplevel->base->surface;
 	hear(&surface->events.map, &own->map, on_map);
-	hear(&surface->events.unmap, &own->unmap, on_unmap);
 	hear(&surface->events.commit, &own->commit, on_commit);
 	hear(&toplevel->base->events.new_popup, &own->new_popup, on_new_popup);
 	hear(&toplevel->events.destroy, &own->destroy, on_destroy);

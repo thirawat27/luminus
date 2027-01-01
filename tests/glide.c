@@ -49,7 +49,7 @@ static bool moves(struct program *program, uint32_t key, int goal) {
 int main(int count, char *words[]) {
 	CHECK(count == 2 && setenv("LUMINUS_STILL", "0", 1) == 0);
 	close(mkstemp(path));
-	save("titles = no\ngap = 10\n");
+	save("titles = no\ngap = 10\nanimations = yes\nanimation open = off\n");
 	struct program *program = program_start_with(words[1], path);
 	struct sheet *red = window_open(program, 200, 200, RED, "red");
 	CHECK(left_of(program) == 540);
@@ -80,7 +80,7 @@ int main(int count, char *words[]) {
 		CHECK(left_of(program) == 645);
 	}
 	// One that goes away on its way does no harm.
-	save("titles = no\ngap = 10\n");
+	save("titles = no\ngap = 10\nanimations = yes\nanimation open = off\n");
 	usleep(150000);
 	program_settle(program);
 	keys_press(program, SUPER, KEY_LEFT, 0);

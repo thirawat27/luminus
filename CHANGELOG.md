@@ -6,6 +6,15 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
+## Not released yet
+
+- Windows, dialogs, workspaces, menus and bars can move as you like: `animation open = pop, 180 ms, curve soft`. There is
+  such a line for each [event](docs/settings.md#animations), also for one window, workspace or screen alone.
+- `curve` and `motion` add curves and motions of your own.
+- Windows are seen to open, close, go away and come back, and another workspace slides in. `animations = no` ends all
+  of it as before.
+- `animations` also takes `auto`, which is the usual now: nothing moves while the graphics card is too slow for it.
+
 ## 1.2.0
 
 - `screen DP-1 = hdr on` shows HDR on a screen that can do it, with blur, shadows and round corners as before. It was

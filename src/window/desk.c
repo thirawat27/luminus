@@ -5,7 +5,9 @@
 
 #include "base/server.h"
 #include "draw/scene.h"
+#include "motion/act.h"
 #include "screen/screen.h"
+#include "window/moves.h"
 #include "window/window.h"
 
 static void give_keyboard(struct server *server, struct wlr_surface *surface) {
@@ -119,6 +121,7 @@ void desk_look(struct server *server) {
 static void change_space(struct space *space) {
 	struct server *server = space->screen->server;
 	struct window *window;
+	wl_signal_emit_mutable(&server->events.space_comes, space);
 	space->screen->last = space->screen->space;
 	space->screen->space = space;
 	wl_list_for_each(window, &server->windows, link) {
@@ -149,6 +152,7 @@ static struct window *asking(struct window *window) {
 static void use(struct server *server, struct window *window, bool in_front) {
 	window = window != NULL ? asking(window) : NULL;
 	struct window *last = server->active;
+	const bool was_seen = window != NULL && window->seen;
 	server->active = window;
 	if (last != NULL && last != window) {
 		set_active(last, false);
@@ -173,6 +177,9 @@ static void use(struct server *server, struct window *window, bool in_front) {
 	}
 	if (server->holder == NULL) {
 		give_to_active(server);
+	}
+	if (was_seen && last != window && window->opened && !act_is_on(window)) {
+		move_in(window, EVENT_FOCUS);
 	}
 }
 
@@ -234,11 +241,14 @@ void desk_remove(struct window *window) {
 	}
 }
 
-static void minimize(struct window *window, bool minimized) {
+static void minimize(struct window *window, bool minimized, enum event event) {
 	struct server *server = window->server;
 	struct window *root = window_root(window), *other;
 	if (!window->shown || root->minimized == minimized) {
 		return;
+	}
+	if (minimized) {
+		move_out(root, event, 0);
 	}
 	root->minimized = minimized;
 	wl_list_for_each(other, &server->windows, link) {
@@ -247,6 +257,9 @@ static void minimize(struct window *window, bool minimized) {
 		}
 	}
 	window_tell(root);
+	if (!minimized) {
+		move_in(root, event);
+	}
 	if (minimized && server->active != NULL && window_root(server->active) == root) {
 		desk_use_next(server);
 	}
@@ -257,7 +270,7 @@ void desk_minimize(struct window *window, bool minimized) {
 	wl_list_for_each(other, &window->server->windows, link) {
 		other->put_away = other->put_away && window_root(other) != root;
 	}
-	minimize(window, minimized);
+	minimize(window, minimized, minimized ? EVENT_MINIMIZE : EVENT_RESTORE);
 }
 
 void desk_wait(struct window *window, bool waits) {
@@ -270,6 +283,9 @@ void desk_wait(struct window *window, bool waits) {
 
 void desk_cover(struct window *window, bool covered) {
 	if (window->covered != covered) {
+		if (covered && window->opened) {
+			move_out(window, EVENT_TAB, 0);
+		}
 		window->covered = covered;
 		wlr_scene_node_set_enabled(&window->tree->node, window_is_drawn(window));
 		window_tell(window);
@@ -304,8 +320,14 @@ void desk_roll(struct window *window, bool rolled) {
 	if (window->rolled == rolled || (rolled && !window_can_roll(window))) {
 		return;
 	}
+	if (rolled) {
+		move_roll(window, true);
+	}
 	window->rolled = rolled;
 	window_tell(window);
+	if (!rolled) {
+		move_roll(window, false);
+	}
 	if (window->server->active == window && window->server->holder == NULL) {
 		give_to_active(window->server);
 	}
@@ -327,10 +349,10 @@ void desk_clear(struct server *server) {
 	// From the back to the front, so that the one that was used last is used again.
 	wl_list_for_each_reverse(window, &server->windows, link) {
 		if (any && window->put_away) {
-			minimize(window, true);
+			minimize(window, true, EVENT_SHOW_DESKTOP);
 		} else if (!any && window->put_away && is_there(window->space)) {
 			window->put_away = false;
-			minimize(window, false);
+			minimize(window, false, EVENT_SHOW_DESKTOP);
 			first = window;
 		}
 	}

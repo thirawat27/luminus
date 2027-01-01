@@ -9,7 +9,7 @@
 #include "screen/screen.h"
 #include "window/begin.h"
 #include "window/desk.h"
-#include "window/glide.h"
+#include "window/moves.h"
 #include "window/place.h"
 #include "window/window.h"
 
@@ -99,6 +99,7 @@ void windows_show(struct window *window) {
 }
 
 void windows_hide(struct window *window) {
+	move_close(window);
 	window->shown = false;
 	window->waiting = 0;
 	wl_signal_emit_mutable(&window->events.hidden, window);
@@ -115,7 +116,9 @@ static struct filling filling_of(const struct window *window) {
 }
 
 static void set_filling(struct window *window, struct filling now, struct wlr_output *output) {
-	const bool filled = window_fills(window), was_fullscreen = window->fullscreen;
+	const bool filled = window_fills(window);
+	const enum event event = window->fullscreen != now.fullscreen ? EVENT_FULLSCREEN :
+		window->maximized == now.maximized ? EVENT_SNAP : now.maximized ? EVENT_MAXIMIZE : EVENT_UNMAXIMIZE;
 	window->maximized = now.maximized;
 	window->fullscreen = now.fullscreen;
 	window->side = now.side;
@@ -123,9 +126,7 @@ static void set_filling(struct window *window, struct filling now, struct wlr_ou
 		window_tell(window);
 		return;
 	}
-	if (!now.fullscreen && !was_fullscreen) {
-		glide_begin(window);
-	}
+	move_begin(window, event);
 	if (!filled && window_fills(window)) {
 		window->before = window->box;
 	}
@@ -165,6 +166,7 @@ static void take_along(const struct window *window, struct wlr_box from) {
 			struct wlr_box box = other->wanted;
 			box.x += across;
 			box.y += down;
+			move_begin(other, EVENT_MOVE);
 			window_place(other, box);
 		}
 	}
@@ -182,6 +184,7 @@ void windows_tile(struct window *window, const struct wlr_box *box) {
 			window->before.y = window->box.y;
 		}
 		if (!window_fills(window)) {
+			move_begin(window, EVENT_SNAP);
 			window_place(window, window->before);
 			take_along(window, from);
 		}
@@ -200,6 +203,7 @@ void windows_tile(struct window *window, const struct wlr_box *box) {
 	const bool held = window->carried || window->resized || window->maximized || window->fullscreen;
 	const struct wlr_box goal = not_too_small(window, window_inside(window, *box));
 	if (!held && !(same && wlr_box_equal(&goal, &window->wanted))) {
+		move_begin(window, EVENT_MOVE);
 		window_place(window, goal);
 		take_along(window, from);
 	}
@@ -304,6 +308,10 @@ static struct wlr_box carry_over(struct wlr_box box, const struct screen *from, 
 
 static void send_one(struct window *window, struct space *space) {
 	const struct screen *from = screen_of(window), *to = space->screen;
+	const bool is_seen = to->space == space;
+	if (is_seen) {
+		move_begin(window, EVENT_MOVE);
+	}
 	window->home.screen[0] = '\0';
 	desk_put(window, space);
 	if (from == NULL || from == to) {
@@ -322,6 +330,11 @@ void windows_send(struct window *window, struct space *space) {
 	struct window *other;
 	if (window_root(window)->everywhere) {
 		space = space->screen->space;
+	}
+	if (window->space != NULL && window->space != space && space->screen->space != space) {
+		const bool before = space->screen == window->space->screen &&
+			screens_number(space) < screens_number(window->space);
+		move_out(window, EVENT_SPACE_MOVE, before ? -1 : 1);
 	}
 	send_one(window, space);
 	wl_list_for_each(other, &window->server->windows, link) {

@@ -39,6 +39,7 @@
 #include "input/steady.h"
 #include "input/tablet.h"
 #include "input/touch.h"
+#include "motion/drive.h"
 #include "programs/desktop.h"
 #include "programs/ease.h"
 #include "programs/hints.h"
@@ -76,8 +77,8 @@
 #include "settings/trigger.h"
 #include "window/attention.h"
 #include "window/board.h"
-#include "window/glide.h"
 #include "window/memory.h"
+#include "window/moves.h"
 #include "window/outline.h"
 #include "window/slide.h"
 #include "window/tile.h"
@@ -179,7 +180,9 @@ static bool start(struct server *server, const char *config) {
 	wl_signal_init(&server->events.screens_change);
 	wl_signal_init(&server->events.stage_change);
 	wl_signal_init(&server->events.space_gone);
+	wl_signal_init(&server->events.space_comes);
 	wl_signal_init(&server->events.spaces_change);
+	wl_signal_init(&server->events.landed);
 	wl_signal_init(&server->events.screen_free);
 	wl_signal_init(&server->events.screen_draws);
 	wl_signal_init(&server->events.again);
@@ -261,9 +264,10 @@ static bool start(struct server *server, const char *config) {
 	touch_start(server);
 	corners_start(server);
 	gestures_start(server);
+	drives_start(server);
 	windows_start(server);
 	slides_start(server);
-	glides_start(server);
+	moves_start(server);
 	tiles_start(server);
 	memory_start(server);
 	titles_start(server);
@@ -372,9 +376,10 @@ static void finish(struct server *server) {
 	layers_finish(server);
 	memory_finish(server);
 	tiles_finish(server);
-	glides_finish(server);
+	moves_finish(server);
 	slides_finish(server);
 	windows_finish(server);
+	drives_finish(server);
 	config_finish(server);
 	triggers_finish();
 	shortcuts_finish();

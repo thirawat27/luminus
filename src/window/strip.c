@@ -19,7 +19,18 @@ void strip_create(struct strip *strip, struct wlr_scene_tree *tree) {
 	}
 }
 
+static void keep(struct strip *strip, struct wlr_buffer *picture) {
+	if (picture != NULL) {
+		wlr_buffer_lock(picture);
+	}
+	if (strip->picture != NULL) {
+		wlr_buffer_unlock(strip->picture);
+	}
+	strip->picture = picture;
+}
+
 void strip_clear(struct strip *strip) {
+	keep(strip, NULL);
 	for (int piece = 0; piece < STRIP_PIECES; piece++) {
 		strip->widths[piece] = 0;
 		wlr_scene_buffer_set_buffer(strip->pieces[piece], NULL);
@@ -64,6 +75,7 @@ void strip_put(struct strip *strip, int width) {
 void strip_show(struct strip *strip, struct wlr_buffer *picture, const int widths[STRIP_PIECES], int height) {
 	memcpy(strip->widths, widths, sizeof(strip->widths));
 	strip->height = height;
+	keep(strip, picture);
 	strip->pixels[0] = picture->width;
 	strip->pixels[1] = picture->height;
 	// A picture for another height would reach beyond its end.

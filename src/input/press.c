@@ -18,7 +18,7 @@
 #include "window/choice.h"
 #include "window/desk.h"
 #include "window/frame.h"
-#include "window/glide.h"
+#include "motion/act.h"
 #include "window/window.h"
 
 enum {
@@ -151,7 +151,7 @@ static bool hold(struct server *server, struct trigger trigger, struct window *w
 }
 
 bool press(struct server *server, uint32_t button, uint32_t time, bool held) {
-	glides_stop(); // so that it hits what it is about
+	acts_stop(); // so that it hits what it is about
 	const double x = server->cursor->x, y = server->cursor->y;
 	if (board_click(x, y)) {
 		return true;
