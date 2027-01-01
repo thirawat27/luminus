@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "color-management-v1-client.h"
+#include "ext-background-effect-v1-client.h"
 #include "luminus-trial-client.h"
 #include "program.h"
 #include "wlr-gamma-control-unstable-v1-client.h"
@@ -184,6 +185,26 @@ static void mean_hdr(struct program *program, struct sheet *sheet) {
 	sheet_paint(sheet);
 }
 
+// A pane of glass over the edge between gray and white, whose blur makes one go over into the other.
+static void glass(struct program *program) {
+	enum { RIGHT = ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT, TOP = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP };
+	CHECK(is(program, 796, 300, 0x6d6d6d) && is(program, 804, 300, 0x949494));
+	struct sheet *pane = layer_open(program, ZWLR_LAYER_SHELL_V1_LAYER_TOP, RIGHT | TOP, 640, 720, -1, 0x01010101);
+	struct ext_background_effect_surface_v1 *effect =
+		ext_background_effect_manager_v1_get_background_effect(program->effects, pane->surface);
+	struct wl_region *region = wl_compositor_create_region(program->compositor);
+	wl_region_add(region, 0, 0, 640, 720);
+	ext_background_effect_surface_v1_set_blur_region(effect, region);
+	wl_region_destroy(region);
+	sheet_paint(pane);
+	program_settle(program);
+	const struct shot shot = shot_screen(program);
+	const unsigned left = shot_dot(&shot, 796, 300) & 255, right = shot_dot(&shot, 804, 300) & 255;
+	CHECK(left > 0x74 && left < right && right < 0x8e);
+	ext_background_effect_surface_v1_destroy(effect);
+	sheet_close(pane);
+}
+
 static void hdr(struct program *program, struct sheet *sheet) {
 	struct luminus_trial_v1 *trial =
 		wl_registry_bind(program->registry, program->trial_name, &luminus_trial_v1_interface, 5);
@@ -201,6 +222,7 @@ static void hdr(struct program *program, struct sheet *sheet) {
 	sheet_paint(sheet);
 	CHECK(is(program, 100, 100, 0x949494) && is(program, 900, 100, 0x949494));
 	light(program, 0x949494, 0x94944a);
+	glass(program);
 	luminus_trial_v1_bright(trial, 0);
 	CHECK(is(program, 100, 100, 0xffffff) && is(program, 900, 100, 0xffffff) && says("\"hdr\":false"));
 	luminus_trial_v1_destroy(trial);
