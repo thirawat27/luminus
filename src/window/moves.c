@@ -28,7 +28,7 @@ struct move {
 };
 
 static struct wl_list all = {&all, &all};
-static struct wl_listener window_ready;
+static struct wl_listener window_opens;
 
 static int64_t now(void) {
 	struct timespec time;
@@ -237,7 +237,7 @@ void move_roll(struct window *window, bool up) {
 	}
 }
 
-static void on_window_ready(struct wl_listener *listener, void *data) {
+static void on_window_opens(struct wl_listener *listener, void *data) {
 	struct window *window = data;
 	window->opened = true;
 	move_in(window, window->parent != NULL ? EVENT_DIALOG : EVENT_OPEN);
@@ -262,7 +262,7 @@ void move_preview(struct window *window, enum event event) {
 }
 
 void moves_start(struct server *server) {
-	hear(&server->events.window_ready, &window_ready, on_window_ready);
+	hear(&server->events.window_opens, &window_opens, on_window_opens);
 }
 
 void moves_finish(struct server *server) {
@@ -271,5 +271,5 @@ void moves_finish(struct server *server) {
 	wl_list_for_each_safe(move, next, &all, link) {
 		forget(move);
 	}
-	wl_list_remove(&window_ready.link);
+	wl_list_remove(&window_opens.link);
 }

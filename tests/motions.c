@@ -170,6 +170,25 @@ static void come_up(struct program *program) {
 	sheet_close(red);
 }
 
+// What a rule does with a new window is done before it is seen to open, and takes nothing away from that.
+static void by_rule(struct program *program) {
+	int box[4];
+	change(program, "animation close = off\nanimation open = fade, 4000 ms, curve linear\nanimation maximize = glide, 100 ms\n"
+		"window large = maximize\nwindow away = workspace 2\n");
+	struct sheet *large = window_open_as(program, "large", 300, 200, RED, "large");
+	usleep(700000);
+	const int red = red_of(dot_at(program, 640, 360));
+	CHECK(red > 20 && red < 250);
+	usleep(4000000);
+	CHECK(finds(program, RED, box) && box[0] == 0 && box[1] == 0 && box[2] == 1279 && box[3] == 719);
+	sheet_close(large);
+	struct sheet *away = window_open_as(program, "away", 300, 200, RED, "away");
+	usleep(700000);
+	CHECK(red_of(dot_at(program, 640, 360)) < 30);
+	sheet_close(away);
+	rests(program);
+}
+
 static void come_and_go(struct program *program) {
 	change(program, "animation open = fade, 1500 ms, curve linear\nanimation close = fade, 1500 ms, curve linear\n");
 	struct sheet *red = window_open(program, 300, 200, RED, "red");
@@ -374,8 +393,7 @@ static void save(struct program *program) {
 static void still(struct program *program) {
 	change(program, "animation open = fade, 5000 ms\nanimation close = fade, 5000 ms\n");
 	CHECK(!is_slow(program, "one"));
-	int box[4];
-	CHECK(!finds(program, RED, box));
+	CHECK(red_of(dot_at(program, 640, 360)) < 30);
 	tell(program, "get animations");
 	CHECK(strncmp(said, "{\"on\":false", strlen("{\"on\":false")) == 0);
 	rests(program);
@@ -467,7 +485,7 @@ int main(int count, char *words[]) {
 	static const struct {
 		const char *name;
 		void (*does)(struct program *program);
-	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"rise", come_up}, {"back", turn_back}, {"lock", lock}, {"levels", levels}, {"lines", lines},
+	} parts[] = {{"all", all_of_them}, {"come", come_and_go}, {"rise", come_up}, {"rule", by_rule}, {"back", turn_back}, {"lock", lock}, {"levels", levels}, {"lines", lines},
 		{"save", save}, {"still", still}, {"crowd", crowd}, {"screens", screens}, {"spaces", workspaces}};
 	const char *only = count > 2 ? words[2] : NULL;
 	for (size_t at = 0; at < sizeof(parts) / sizeof(parts[0]); at++) {

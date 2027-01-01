@@ -180,6 +180,7 @@ static bool start(struct server *server, const char *config) {
 	parts.server = server;
 	wl_signal_init(&server->events.window_shown);
 	wl_signal_init(&server->events.window_ready);
+	wl_signal_init(&server->events.window_opens);
 	wl_signal_init(&server->events.screen_gone);
 	wl_signal_init(&server->events.screens_change);
 	wl_signal_init(&server->events.stage_change);

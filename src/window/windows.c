@@ -96,6 +96,7 @@ void windows_show(struct window *window) {
 		desk_use(server, window);
 	}
 	wl_signal_emit_mutable(&server->events.window_ready, window);
+	wl_signal_emit_mutable(&server->events.window_opens, window);
 }
 
 void windows_hide(struct window *window) {

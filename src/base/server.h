@@ -75,6 +75,7 @@ struct server {
 	struct {
 		struct wl_signal window_shown; // struct window
 		struct wl_signal window_ready; // the same, once it has its place and perhaps the keyboard
+		struct wl_signal window_opens; // the same, once the rules for it are done
 		struct wl_signal screen_gone; // struct screen, whose workspaces are still there
 		struct wl_signal screens_change; // one came, went, moved or was set up
 		struct wl_signal stage_change; // struct screen, which became a stage or ended to be one
