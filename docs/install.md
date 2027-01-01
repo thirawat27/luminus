@@ -47,7 +47,7 @@ does not help against somebody who can change the release itself.
 ## What it takes
 
 ```sh
-sh install.sh --version 1.0.0        # this version
+sh install.sh --version 1.1.0        # this version
 sh install.sh --from ~/Downloads     # the files of a release that are there already, or at another address
 sh install.sh --remove               # takes Luminus away
 sh install.sh --help
@@ -56,7 +56,7 @@ sh install.sh --help
 Without a file, the words stand behind `sh -s --`:
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.0.0
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.1.0
 ```
 
 A folder for `--from` needs `SHA256SUMS` and the package next to each other.
@@ -136,7 +136,7 @@ it with `luminus do end`, which ends all programs too, and start it again.
 ## Back to an older version
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.0.0
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.1.0
 ```
 
 Only with `--version` the script goes back. By hand each one has a way of its own:
