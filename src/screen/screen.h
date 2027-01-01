@@ -42,6 +42,7 @@ struct screen {
 	char profile_path[PROFILE_PATH]; // of its colors, or empty
 	struct meter meter;
 	int strain; // how many more pictures with blur came late than in time: see ease.c
+	int haste; // the same with something that moves
 	double pointer_x, pointer_y; // where the pointer was last, as parts of the size
 	struct wl_list spaces; // struct space.link, never empty
 	struct space *space; // the one that it shows

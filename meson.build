@@ -353,18 +353,26 @@ foreach name : ['adjust', 'arrow', 'aside', 'attention', 'away', 'board', 'choic
 		'ASAN_OPTIONS': 'halt_on_error=1:abort_on_error=1:print_summary=1:verify_asan_link_order=0',
 	}
 	needs = name != 'devices' ? [] : [driver]
-	if name not in ['colors', 'ease', 'effects']
-		plain = {'WLR_RENDERER': 'pixman'} + leaks + before
-		test(name + ' plain', program, args: wms['luminus-plain'], env: plain, depends: needs, timeout: 60)
-	endif
-	if card
-		software = {
-			'WLR_RENDERER_ALLOW_SOFTWARE': '1',
-			# The Mesa of Debian 13 refuses LIBGL_ALWAYS_SOFTWARE with a card.
-			'MESA_LOADER_DRIVER_OVERRIDE': 'kms_swrast',
-		} + leaks
-		test(name, program, args: wms['luminus'], env: software + before, depends: needs, timeout: 60)
-	endif
+	# One that waits for much that moves does its parts at the same time.
+	parts = {
+		'ease': ['blur', 'animations'],
+	}.get(name, [''])
+	foreach part : parts
+		if name not in ['colors', 'ease', 'effects']
+			plain = {'WLR_RENDERER': 'pixman'} + leaks + before
+			test(' '.join([name, part, 'plain']).replace('  ', ' '), program, args: [wms['luminus-plain']] + (part != '' ? [part] : []),
+				env: plain, depends: needs, timeout: 60)
+		endif
+		if card
+			software = {
+				'WLR_RENDERER_ALLOW_SOFTWARE': '1',
+				# The Mesa of Debian 13 refuses LIBGL_ALWAYS_SOFTWARE with a card.
+				'MESA_LOADER_DRIVER_OVERRIDE': 'kms_swrast',
+			} + leaks
+			test(' '.join([name, part]).strip(), program, args: [wms['luminus']] + (part != '' ? [part] : []),
+				env: software + before, depends: needs, timeout: 60)
+		endif
+	endforeach
 	if name == 'x11'
 		ahead = shared_module(
 			'ahead',
