@@ -127,6 +127,8 @@ touch left            = workspace previous
 
 - A mouse has `left`, `middle`, `right`, `back`, `forward`, `scroll-up`, `scroll-down`, `scroll-left` and
   `scroll-right`. Programs need most of them, so only `back` and `forward` can stand without a key.
+- With `always` at the end, such as `mouse super+back always = all-keys off`, it also counts while
+  [a window has all keys](#all-keys-for-one-window), or while a launcher keeps the keyboard.
 - `move` and `resize` follow a button as long as it is held on a window.
 - `double-left`, `double-middle` and `double-right` are two clicks within `double click` milliseconds. The first of them
   still does what one click does.

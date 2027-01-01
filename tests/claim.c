@@ -8,6 +8,7 @@
 #include "keyboard-shortcuts-inhibit-unstable-v1-client.h"
 #include "program.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
+#include "wlr-virtual-pointer-unstable-v1-client.h"
 
 enum {
 	RED = 0xffff0000,
@@ -72,10 +73,19 @@ static bool has_keys(struct program *program, const struct sheet *sheet) {
 	return has;
 }
 
+static void button(struct program *program, uint32_t which) {
+	zwlr_virtual_pointer_v1_button(program->hand, 0, which, 1);
+	zwlr_virtual_pointer_v1_button(program->hand, 0, which, 0);
+	zwlr_virtual_pointer_v1_frame(program->hand);
+	program_settle(program);
+	program_settle(program);
+}
+
 static void save(const char *text) {
 	FILE *file = fopen(path, "w");
 	CHECK(file != NULL);
-	fprintf(file, "titles = no\nkey super+m = maximize\nkey super+k = all-keys\nkey super+escape = close\n%s", text);
+	fprintf(file, "titles = no\nkey super+m = maximize\nkey super+k = all-keys\nkey super+escape = close\nmouse back = close\n"
+		"mouse forward always = maximize\n%s", text);
 	CHECK(fclose(file) == 0);
 }
 
@@ -89,6 +99,16 @@ static void one_window(struct program *program, struct sheet *red) {
 	CHECK(!has_keys(program, red));
 	struct zwp_keyboard_shortcuts_inhibitor_v1 *own = ask(program, red->surface);
 	CHECK(counts && has_keys(program, red));
+
+	// The same goes for the mouse, and "always" is as it says.
+	hand_move(program, 640, 360);
+	const bool was = red->maximized;
+	button(program, BTN_BACK);
+	CHECK(!red->closed);
+	button(program, BTN_FORWARD);
+	CHECK(red->maximized != was);
+	button(program, BTN_FORWARD);
+	CHECK(red->maximized == was);
 
 	// Out, and in again.
 	const unsigned heard = program->keys_heard;

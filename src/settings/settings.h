@@ -98,10 +98,19 @@ enum rest {
 	REST_MOUSE, // nor while there is a mouse
 };
 
+// How fast the pointer or the view goes for each speed of the hand.
+struct curve {
+	int count; // of points, or 0 when the device does it by itself
+	double step; // from the speed of the hand for one point to that for the next. The first one is for 0
+	double points[64];
+};
+
 // How a mouse or a touchpad feels. What a device cannot do is left out.
 struct feel {
 	int speed; // from -100 to 100
 	bool even; // the same speed however fast the hand is
+	struct curve curve, scroll_curve; // in the place of both
+	int angle; // degrees to the right that the mouse lies turned in the hand
 	bool natural; // what is below moves with the fingers
 	bool left; // for the left hand
 	int scroll; // percent
@@ -187,6 +196,7 @@ struct settings {
 	unsigned title_color, title_signs, line_color; // 0xrrggbb
 	unsigned title_color_unused, title_signs_unused, line_color_unused; // the same, or COLOR_SAME
 	int line_width;
+	unsigned hint_color; // where a window that is moved would go
 	enum focus focus;
 	int raise; // milliseconds until a window that has the keyboard by the pointer alone comes to the front, or 0
 

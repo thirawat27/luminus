@@ -103,6 +103,7 @@ This table is written by the program itself.
 | `line color` | a color | `#565866` | The color of the thin line around windows with a title |
 | `line color unused` | a color | empty | The same for windows that are not used now. Empty is as above |
 | `line width` | 0 to 20 | `1` | How wide that line is |
+| `hint color` | a color | `#8576ea` | The color of the area that shows where a window goes when the mouse lets go of it. One sees through it |
 | `focus` | click or pointer | `click` | Which window has the keyboard: the one that was clicked, or the one below the pointer |
 | `focus raise` | 0 to 10000 | `0` | With "focus = pointer", after so many milliseconds that window comes to the front. 0 is never |
 | `tearing` | no or fullscreen | `no` | Whether a game that fills the screen may show a picture at once, in the middle of the one before. It comes a little sooner then, and can be torn in two |
@@ -130,9 +131,12 @@ This table is written by the program itself.
 | `middle paste` | yes or no | `yes` | Whether the middle button pastes what was marked last. Programs for X11 still do it among themselves |
 | `mouse speed` | -100 to 100 | `0` | From -100 to 100 |
 | `mouse even` | yes or no | `no` | Whether the pointer goes the same way however fast the hand is, which some like for games |
+| `mouse curve` | a step and 2 to 64 speeds, such as 1 0 1 3 6 | empty | How fast the pointer goes for each speed of the hand, in place of both lines above. Empty is without one |
+| `mouse angle` | 0 to 359 | `0` | How many degrees the mouse lies turned to the right in your hand, so that up is up again |
 | `mouse natural` | yes or no | `no` | Whether the wheel moves the page and not the view |
 | `mouse left-handed` | yes or no | `no` | Whether the buttons are the other way around |
 | `mouse scroll` | 10 to 1000 | `100` | How far the wheel scrolls, in percent |
+| `mouse scroll curve` | a step and 2 to 64 speeds, such as 1 0 1 3 6 | empty | The same as "mouse curve" for a mouse that scrolls with a button |
 | `mouse scroll way` | usual, fingers, edge, button or never | `usual` | With what a mouse without a wheel scrolls: "button" is one that you hold while you move it |
 | `mouse scroll button` | usual, middle, right, back or forward | `usual` | Which button that is |
 | `mouse scroll lock` | yes or no | `no` | Whether you press that button once, and once more at the end, and do not have to hold it |
@@ -145,9 +149,11 @@ This table is written by the program itself.
 | `mouse middle` | yes or no | `no` | Whether both buttons at once are the middle one |
 | `touchpad speed` | -100 to 100 | `0` | From -100 to 100 |
 | `touchpad even` | yes or no | `no` | Whether the pointer goes the same way however fast the finger is |
+| `touchpad curve` | a step and 2 to 64 speeds, such as 1 0 1 3 6 | empty | How fast the pointer goes for each speed of the finger, in place of both lines above. Empty is without one |
 | `touchpad natural` | yes or no | `yes` | Whether two fingers move the page and not the view |
 | `touchpad left-handed` | yes or no | `no` | Whether the buttons are the other way around |
 | `touchpad scroll` | 10 to 1000 | `100` | How far two fingers scroll, in percent |
+| `touchpad scroll curve` | a step and 2 to 64 speeds, such as 1 0 1 3 6 | empty | The same for two fingers that scroll |
 | `touchpad scroll way` | usual, fingers, edge, button or never | `usual` | With what it scrolls: two fingers, or one at the right edge |
 | `touchpad click` | usual, areas or fingers | `usual` | Which button it is when you press it down: that of the area below your finger, or that of so many fingers |
 | `touchpad tap` | yes or no | `yes` | Whether a tap is a click, one with two fingers the right button and one with three the middle one |
@@ -312,6 +318,11 @@ key XF86TouchpadToggle = touchpad
 
 - A trackball without a wheel scrolls while you hold a button and move the ball. With `mouse scroll lock` you press it
   once and do not hold it.
+- `mouse curve` says yourself how fast the pointer goes. The first number is a step, in units of the device for each
+  millisecond. Then come 2 to 64 speeds: that for a hand that rests, that for one step, for two, and so on. With
+  `mouse curve = 1 0 1 3 6` a slow hand is exact and a fast one goes far. `mouse speed` and `mouse even` do not count
+  then. `mouse scroll curve`, `touchpad curve` and `touchpad scroll curve` are the same for these.
+- `mouse angle = 20` is for a mouse or a trackball that lies turned in your hand.
 - `touchpad click` is about pressing the touchpad down: `areas` has the buttons at its lower edge, and with `fingers`
   two of them are the right button. `usual` is what the driver finds best for it.
 - With `touchpad drag fingers` three or four fingers drag, and then swipes with as many do not come.

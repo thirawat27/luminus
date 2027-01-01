@@ -19,6 +19,7 @@ enum type {
 	TYPE_COLOR,
 	TYPE_BUTTONS,
 	TYPE_TEXT,
+	TYPE_CURVE,
 };
 
 enum { MOST_WORDS = 5 };
@@ -96,6 +97,8 @@ static const struct row {
 	{"line color unused", TYPE_COLOR, offsetof(struct settings, line_color_unused), "", 0, 0, {0},
 		"The same for windows that are not used now. Empty is as above"},
 	{"line width", TYPE_NUMBER, offsetof(struct settings, line_width), "1", 0, 20, {0}, "How wide that line is"},
+	{"hint color", TYPE_COLOR, offsetof(struct settings, hint_color), "#8576ea", 0, 0, {0},
+		"The color of the area that shows where a window goes when the mouse lets go of it. One sees through it"},
 	{"focus", TYPE_WORD, offsetof(struct settings, focus), "click", 0, 0, {"click", "pointer"},
 		"Which window has the keyboard: the one that was clicked, or the one below the pointer"},
 	{"focus raise", TYPE_NUMBER, offsetof(struct settings, raise), "0", 0, 10000, {0},
@@ -155,12 +158,18 @@ static const struct row {
 	{"mouse speed", TYPE_NUMBER, offsetof(struct settings, mouse.speed), "0", -100, 100, {0}, "From -100 to 100"},
 	{"mouse even", TYPE_YES, offsetof(struct settings, mouse.even), "no", 0, 0, {0},
 		"Whether the pointer goes the same way however fast the hand is, which some like for games"},
+	{"mouse curve", TYPE_CURVE, offsetof(struct settings, mouse.curve), "", 0, 0, {0},
+		"How fast the pointer goes for each speed of the hand, in place of both lines above. Empty is without one"},
+	{"mouse angle", TYPE_NUMBER, offsetof(struct settings, mouse.angle), "0", 0, 359, {0},
+		"How many degrees the mouse lies turned to the right in your hand, so that up is up again"},
 	{"mouse natural", TYPE_YES, offsetof(struct settings, mouse.natural), "no", 0, 0, {0},
 		"Whether the wheel moves the page and not the view"},
 	{"mouse left-handed", TYPE_YES, offsetof(struct settings, mouse.left), "no", 0, 0, {0},
 		"Whether the buttons are the other way around"},
 	{"mouse scroll", TYPE_NUMBER, offsetof(struct settings, mouse.scroll), "100", 10, 1000, {0},
 		"How far the wheel scrolls, in percent"},
+	{"mouse scroll curve", TYPE_CURVE, offsetof(struct settings, mouse.scroll_curve), "", 0, 0, {0},
+		"The same as \"mouse curve\" for a mouse that scrolls with a button"},
 	{"mouse scroll way", TYPE_WORD, offsetof(struct settings, mouse.scroll_way), "usual", 0, 0,
 		{"usual", "fingers", "edge", "button", "never"},
 		"With what a mouse without a wheel scrolls: \"button\" is one that you hold while you move it"},
@@ -185,12 +194,16 @@ static const struct row {
 	{"touchpad speed", TYPE_NUMBER, offsetof(struct settings, touchpad.speed), "0", -100, 100, {0}, "From -100 to 100"},
 	{"touchpad even", TYPE_YES, offsetof(struct settings, touchpad.even), "no", 0, 0, {0},
 		"Whether the pointer goes the same way however fast the finger is"},
+	{"touchpad curve", TYPE_CURVE, offsetof(struct settings, touchpad.curve), "", 0, 0, {0},
+		"How fast the pointer goes for each speed of the finger, in place of both lines above. Empty is without one"},
 	{"touchpad natural", TYPE_YES, offsetof(struct settings, touchpad.natural), "yes", 0, 0, {0},
 		"Whether two fingers move the page and not the view"},
 	{"touchpad left-handed", TYPE_YES, offsetof(struct settings, touchpad.left), "no", 0, 0, {0},
 		"Whether the buttons are the other way around"},
 	{"touchpad scroll", TYPE_NUMBER, offsetof(struct settings, touchpad.scroll), "100", 10, 1000, {0},
 		"How far two fingers scroll, in percent"},
+	{"touchpad scroll curve", TYPE_CURVE, offsetof(struct settings, touchpad.scroll_curve), "", 0, 0, {0},
+		"The same for two fingers that scroll"},
 	{"touchpad scroll way", TYPE_WORD, offsetof(struct settings, touchpad.scroll_way), "usual", 0, 0,
 		{"usual", "fingers", "edge", "button", "never"}, "With what it scrolls: two fingers, or one at the right edge"},
 	{"touchpad click", TYPE_WORD, offsetof(struct settings, touchpad.click), "usual", 0, 0, {"usual", "areas", "fingers"},
@@ -291,6 +304,28 @@ static void set_buttons(const char *name, struct title_end *end, const char *val
 	*end = wrong[0] == '\0' ? next : *end;
 }
 
+// The step, and then the points.
+static bool read_curve(const char *text, struct curve *curve) {
+	struct curve next = {.count = -1};
+	while (*text != '\0') {
+		char *end;
+		const double number = strtod(text, &end);
+		if (end == text || (*end != ' ' && *end != '\0') || !(number >= 0 && number <= 10000) ||
+				next.count == (int)(sizeof(next.points) / sizeof(next.points[0]))) {
+			return false;
+		}
+		*(next.count < 0 ? &next.step : &next.points[next.count]) = number;
+		next.count++;
+		text = end + strspn(end, " ");
+	}
+	if (next.count >= 0 && (next.count < 2 || next.step <= 0)) {
+		return false;
+	}
+	next.count = next.count < 0 ? 0 : next.count;
+	*curve = next;
+	return true;
+}
+
 static void set(const struct row *row, void *place, const char *value, char wrong[]) {
 	char list[96];
 	switch (row->type) {
@@ -326,6 +361,11 @@ static void set(const struct row *row, void *place, const char *value, char wron
 		break;
 	case TYPE_TEXT:
 		set_text(place, value);
+		break;
+	case TYPE_CURVE:
+		if (!read_curve(value, place)) {
+			snprintf(wrong, WORDS_MESSAGE, "\"%s\" has to be a step and 2 to 64 speeds, such as 1 0 1 3 6", row->name);
+		}
 		break;
 	}
 }

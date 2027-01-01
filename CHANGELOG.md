@@ -15,6 +15,15 @@ The numbers follow [Semantic Versioning](https://semver.org).
   version 2 now.
 - `blur = auto` gives blur up while the graphics card is too slow for it, and tries it again later. Programs hear of it
   in `capabilities` of `ext-background-effect`. This is the usual now, and `blur = yes` is as it was before.
+- `mouse curve` and three more like it say how fast the pointer or the view goes for each speed of the hand, and
+  `mouse angle` is for a mouse that lies turned in it.
+- `hint color` is the color of the area where a window would go.
+- Lines with `mouse` can have `always` at the end, and then count while a program has all keys.
+- `--socket` and `--title` name the display and the window in which Luminus runs on another desktop, and `--version` says
+  which one it is.
+- A bar or a launcher that has the keyboard can hold the pointer, such as a program that gives the mouse to another
+  computer.
+- The choice with Alt+Tab does not end any more when an input method says something of its own keyboard.
 
 ## 1.0.0
 

@@ -67,7 +67,7 @@ static struct entry *find(struct trigger trigger) {
 	wl_list_for_each(entry, &all, link) {
 		const struct trigger *its = &entry->trigger;
 		if (its->kind == trigger.kind && its->which == trigger.which && its->modifiers == trigger.modifiers &&
-				its->fingers == trigger.fingers && its->place == trigger.place) {
+				its->fingers == trigger.fingers && its->place == trigger.place && (its->always || !trigger.always)) {
 			return entry;
 		}
 	}
@@ -132,6 +132,16 @@ static bool is_needed(const struct trigger *trigger) {
 		(trigger->modifiers & ~(uint32_t)WLR_MODIFIER_SHIFT) == 0 && trigger->which != MOUSE_BACK && trigger->which != MOUSE_FORWARD;
 }
 
+// Takes "always" away from the end.
+static bool read_always(char *text) {
+	char *last = strrchr(text, ' ');
+	const bool always = last != NULL && strcasecmp(last + 1, "always") == 0;
+	if (always) {
+		*last = '\0';
+	}
+	return always;
+}
+
 // "title" and the other places stand before everything else. Returns what comes after it.
 static const char *read_place(const char *text, enum trigger_place *place, char wrong[]) {
 	char first[32];
@@ -165,6 +175,7 @@ static struct trigger read_trigger(const char *text, enum trigger_kind kind, con
 	snprintf(copy, sizeof(copy), "%s", rest);
 	char *word = copy;
 	if (kind == TRIGGER_MOUSE) {
+		trigger.always = read_always(copy);
 		word = keys_read_modifiers(copy, &trigger.modifiers, wrong);
 	} else if (kinds[kind].counts) {
 		word = read_fingers(copy, kind, &trigger.fingers, wrong);
@@ -203,7 +214,9 @@ static bool set(const char *text, const char *orders, bool is_usual, char wrong[
 	if (read == NULL) {
 		return true;
 	}
-	struct entry *last = find(trigger);
+	struct trigger like = trigger;
+	like.always = false;
+	struct entry *last = find(like);
 	if (last != NULL) {
 		drop(last);
 	}

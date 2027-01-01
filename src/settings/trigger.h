@@ -40,6 +40,8 @@ struct trigger {
 	uint32_t modifiers; // of a mouse: enum wlr_keyboard_modifier
 	int fingers; // of a swipe or a pinch
 	enum trigger_place place; // of a mouse
+	// Of a line: it also counts while a program has all keys. To find one: only such a line counts.
+	bool always;
 };
 
 // Back to the usual ones.

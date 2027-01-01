@@ -27,8 +27,6 @@ enum {
 	ACROSS = WLR_EDGE_LEFT | WLR_EDGE_RIGHT,
 	ALONG = WLR_EDGE_TOP | WLR_EDGE_BOTTOM,
 };
-// The violet of the wings, a quarter of it. The scene takes colors that are multiplied with their opacity.
-static const float color[4] = {0x85 / 255.0f / 4, 0x76 / 255.0f / 4, 0xea / 255.0f / 4, 0.25f};
 
 // Where the window would go now.
 static struct {
@@ -183,6 +181,10 @@ static bool find(struct server *server, double x, double y) {
 
 static void show(struct window *window, struct wlr_box box, bool in_front) {
 	if (hint.rect == NULL) {
+		// A quarter of it. The scene takes colors that are multiplied with their opacity.
+		const unsigned from = settings()->hint_color;
+		const float color[4] = {(float)(from >> 16 & 0xff) / 255 / 4, (float)(from >> 8 & 0xff) / 255 / 4,
+			(float)(from & 0xff) / 255 / 4, 0.25f};
 		hint.rect = wlr_scene_rect_create(window->tree->node.parent, 0, 0, color);
 		if (hint.rect == NULL) {
 			return;

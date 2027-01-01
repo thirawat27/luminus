@@ -88,6 +88,14 @@ static void all_of_a_kind(struct program *program, const char *manager) {
 	CHECK(hears("touchpad drag-lock 1") && hears("touchpad drag-fingers 2") && hears("touchpad events 1"));
 	CHECK(hears("touchpad scroll 0"));
 
+	// A curve of one's own, and back.
+	save(program, "mouse curve = 0.5 0 1.5 4\nmouse angle = 30\ntouchpad scroll curve = 2 1 1\n");
+	CHECK(hears("mouse profile 4") && hears("mouse curve 55.5") && hears("mouse scroll-curve 0") && hears("mouse angle 30"));
+	CHECK(hears("touchpad profile 4") && hears("touchpad curve 0") && hears("touchpad scroll-curve 202"));
+	save(program, "mouse curve = 1 0 1\ndevice *pointer* = curve, angle 90\n");
+	CHECK(hears("mouse profile 2") && hears("mouse angle 90") && hears("touchpad profile 2"));
+	save(program, "touchpad drag lock = short\ntouchpad drag fingers = four\ntouchpad rest = always\n");
+
 	// A key can say something else, until the settings are read again.
 	forget();
 	ask(manager, "do touchpad");

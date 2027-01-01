@@ -64,6 +64,37 @@ HEAR(libinput_device_config_click_set_method, enum libinput_config_click_method,
 HEAR(libinput_device_config_click_set_clickfinger_button_map, enum libinput_config_clickfinger_button_map, "click-map")
 HEAR(libinput_device_config_dwt_set_enabled, enum libinput_config_dwt_state, "typing")
 
+HEAR(libinput_device_config_rotation_set_angle, unsigned, "angle")
+
+// Only one is made at a time.
+static struct libinput_config_accel {
+	enum libinput_config_accel_profile profile;
+	double sums[3]; // of the points of each type, and a hundred times the step
+} way;
+struct libinput_config_accel *libinput_config_accel_create(enum libinput_config_accel_profile profile) {
+	way = (struct libinput_config_accel){.profile = profile};
+	return &way;
+}
+void libinput_config_accel_destroy(struct libinput_config_accel *made) {
+}
+enum libinput_config_status libinput_config_accel_set_points(struct libinput_config_accel *made,
+		enum libinput_config_accel_type type, double step, size_t count, double *points) {
+	made->sums[type] = step * 100;
+	for (size_t at = 0; at < count; at++) {
+		made->sums[type] += points[at];
+	}
+	return LIBINPUT_CONFIG_STATUS_SUCCESS;
+}
+enum libinput_config_status libinput_device_config_accel_apply(struct libinput_device *device,
+		struct libinput_config_accel *made) {
+	hear(device, "profile", made->profile);
+	hear(device, "curve", made->sums[LIBINPUT_ACCEL_TYPE_MOTION]);
+	return hear(device, "scroll-curve", made->sums[LIBINPUT_ACCEL_TYPE_SCROLL]);
+}
+
+ANSWER(libinput_device_config_accel_get_profiles, uint32_t, LIBINPUT_CONFIG_ACCEL_PROFILE_FLAT |
+	LIBINPUT_CONFIG_ACCEL_PROFILE_ADAPTIVE | LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM)
+ANSWER(libinput_device_config_rotation_is_available, int, !is_touchpad(device))
 ANSWER(libinput_device_config_accel_is_available, int, 1)
 ANSWER(libinput_device_config_left_handed_is_available, int, 1)
 ANSWER(libinput_device_config_scroll_has_natural_scroll, int, 1)

@@ -97,11 +97,14 @@ static int name_of(uint32_t button) {
 	}
 }
 
-// A layer that keeps the keyboard for itself also keeps this, as it does with the keys, and so does a window that has been
-// given all of them.
 static bool is_free(const struct server *server) {
-	return server->holder == NULL && !server->locked && !grab_is_on() &&
-		(server->active == NULL || !window_has_all_keys(server->active));
+	return !server->locked && !grab_is_on();
+}
+
+// A layer that keeps the keyboard for itself also keeps this, as it does with the keys, and so does a window that has been
+// given all of them. Only lines with "always" count then.
+static bool is_kept(const struct server *server) {
+	return server->holder != NULL || (server->active != NULL && window_has_all_keys(server->active));
 }
 
 // Buttons and tabs do what they are for, and only a wheel does the same there as on the title.
@@ -156,12 +159,14 @@ bool press(struct server *server, uint32_t button, uint32_t time, bool held) {
 	struct below below = below_at(server, x, y);
 	if (hold_is_still()) {
 		// Nobody sees where the pointer is, so what came over it was not meant.
-		below = (struct below){.surface = server->seat->pointer_state.focused_surface, .owner = &server->active->owner};
+		below.surface = server->seat->pointer_state.focused_surface;
+		below.owner = server->holder == NULL ? &server->active->owner : NULL;
 	}
 	struct window *window = below_window(&below);
 	const enum trigger_place place = held ? PLACE_ANY : place_of(server, &below, false);
 	press_use(server, &below);
-	struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server), .place = place};
+	struct trigger trigger = {TRIGGER_MOUSE, .which = name_of(button), .modifiers = held_keys(server), .place = place,
+		.always = is_kept(server)};
 	struct trigger second = trigger;
 	second.which = twice_of(trigger.which);
 	const bool twice = is_twice((struct click){button, time, window, place, x, y});
@@ -187,7 +192,7 @@ bool press_scroll(struct server *server, const struct wlr_pointer_axis_event *ev
 	}
 	const struct below below = below_at(server, server->cursor->x, server->cursor->y);
 	struct trigger trigger = {TRIGGER_MOUSE, .modifiers = held_keys(server), .place = place_of(server, &below, true),
-		.which = across ? (steps < 0 ? MOUSE_TO_LEFT : MOUSE_TO_RIGHT) : (steps < 0 ? MOUSE_UP : MOUSE_DOWN)};
+		.which = across ? (steps < 0 ? MOUSE_TO_LEFT : MOUSE_TO_RIGHT) : (steps < 0 ? MOUSE_UP : MOUSE_DOWN), .always = is_kept(server)};
 	if (trigger.place != PLACE_ANY && !trigger_is_set(trigger)) {
 		trigger.place = PLACE_ANY;
 	}

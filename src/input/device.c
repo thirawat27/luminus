@@ -134,6 +134,29 @@ static void tune_scrolling(struct libinput_device *device, const struct feel *fe
 	}
 }
 
+static bool bend(struct libinput_config_accel *way, enum libinput_config_accel_type what, const struct curve *curve) {
+	double points[sizeof(curve->points) / sizeof(curve->points[0])];
+	memcpy(points, curve->points, sizeof(points)); // It wants to be able to change them.
+	return curve->count == 0 || libinput_config_accel_set_points(way, what, curve->step, (size_t)curve->count, points) ==
+		LIBINPUT_CONFIG_STATUS_SUCCESS;
+}
+
+// False when the settings have no curve, or the device cannot follow it.
+static bool tune_curves(struct libinput_device *device, const struct feel *feel) {
+	if ((feel->curve.count == 0 && feel->scroll_curve.count == 0) ||
+			(libinput_device_config_accel_get_profiles(device) & LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM) == 0) {
+		return false;
+	}
+	struct libinput_config_accel *way = libinput_config_accel_create(LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM);
+	const bool done = way != NULL && bend(way, LIBINPUT_ACCEL_TYPE_MOTION, &feel->curve) &&
+		bend(way, LIBINPUT_ACCEL_TYPE_SCROLL, &feel->scroll_curve) &&
+		libinput_device_config_accel_apply(device, way) == LIBINPUT_CONFIG_STATUS_SUCCESS;
+	if (way != NULL) {
+		libinput_config_accel_destroy(way);
+	}
+	return done;
+}
+
 static void tune_touchpad(struct libinput_device *device, const struct feel *feel) {
 	const bool swapped = feel->tap_order == TAP_MIDDLE_RIGHT;
 	libinput_device_config_tap_set_enabled(device,
@@ -190,10 +213,13 @@ static void tune(struct device *own) {
 	if (own->device->type != WLR_INPUT_DEVICE_POINTER) {
 		return;
 	}
-	if (libinput_device_config_accel_is_available(device)) {
+	if (libinput_device_config_accel_is_available(device) && !tune_curves(device, feel)) {
 		libinput_device_config_accel_set_speed(device, feel->speed / 100.0);
 		libinput_device_config_accel_set_profile(device,
 			feel->even ? LIBINPUT_CONFIG_ACCEL_PROFILE_FLAT : LIBINPUT_CONFIG_ACCEL_PROFILE_ADAPTIVE);
+	}
+	if (libinput_device_config_rotation_is_available(device)) {
+		libinput_device_config_rotation_set_angle(device, (unsigned)feel->angle);
 	}
 	if (libinput_device_config_left_handed_is_available(device)) {
 		libinput_device_config_left_handed_set(device, feel->left);
