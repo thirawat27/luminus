@@ -99,6 +99,13 @@ class Work:
             kind = random.choice([["foot", "sleep", "3000"]] * 5 + [["xterm", "-e", "sleep", "3000"]])
             self.programs.append(begin(*kind))
 
+    def settle(self):
+        """Until each program that still runs has its window. On a slow computer one can come after all were closed."""
+        def ready():
+            self.programs = [program for program in self.programs if program.poll() is None]
+            return len(windows()) >= len(self.programs)
+        wait("each program has its window", ready, 60)
+
     def close(self):
         there = windows()
         if there:
@@ -257,6 +264,7 @@ def main():
     for part in range(parts):
         work.go_on(time.monotonic() + seconds / parts)
         check(manager() == number, "Luminus has ended")
+        work.settle()
         own, files = state(number)
         print(f"{part + 1}/{parts}: {work.done} things done, {own / (1 << 20):.1f} MB, {files} files, slowest answer "
               f"{work.slowest:.2f} s", flush=True)

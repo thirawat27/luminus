@@ -90,7 +90,10 @@ def end(*programs):
 def close_all():
     for one in windows():
         do(f"use {one['id']}, close")
-    wait("no window is left", lambda: not windows())
+    try:
+        wait("no window is left", lambda: not windows())
+    except Failed as wrong:
+        raise Failed(f"{wrong}. These are there: {windows()}") from wrong
 
 
 def write(*words):
