@@ -6,6 +6,12 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
+## Next
+
+- No picture is lost any more when it is sent right after the one before while the cursor is hidden. The screen then
+  showed the old one until something changed again.
+- wlroots has one more patch: `wlroots-0.20-pictures-sent-too-early.patch`. Whoever builds it has to take it too.
+
 ## 1.3.0
 
 - Windows, dialogs, workspaces, menus and bars can move as you like: `animation open = pop, 180 ms, curve soft`. There is
