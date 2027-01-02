@@ -13,7 +13,8 @@ the picture that comes out.
 - `tabs` tests `luminus`, and is only there on a computer with a graphics card in `/dev/dri/renderD128`. The card of the
   module `vgem` is enough.
 - `documents` compares these pages with the program.
-- Nothing moves by itself in them, since they set `LUMINUS_STILL=1`. Only `glide`, `motions` and `swipes` look at the animations.
+- Nothing moves by itself in them, since they set `LUMINUS_STILL=1`. Only `ease`, `glide`, `goals`, `motions` and
+  `swipes` look at the animations.
 
 ## With the memory checkers
 
