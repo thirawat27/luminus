@@ -1,0 +1,29 @@
+backend/drm: wait when a plane is still busy
+
+The kernel tells that a picture is shown before it lets go of the planes that
+are off. Who sends the next one right then is told that the device is busy, and
+the picture was lost: nothing more was drawn until something changed again. That
+can happen whenever the cursor is hidden. Now it is sent again in the way in
+which the kernel waits.
+---
+--- a/backend/drm/atomic.c
++++ b/backend/drm/atomic.c
+@@ -1,4 +1,5 @@
+ #include <drm_fourcc.h>
++#include <errno.h>
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <unistd.h>
+@@ -71,6 +72,12 @@
+ 	}
+ 
+ 	int ret = drmModeAtomicCommit(drm->fd, atom->req, flags, page_flip);
++	if (ret == -EBUSY && (flags & DRM_MODE_ATOMIC_NONBLOCK) && !(flags & DRM_MODE_ATOMIC_TEST_ONLY)) {
++		// The kernel says that a picture is shown a little before it lets go of a
++		// plane that is off, such as the one of a hidden cursor. It can wait for that.
++		flags &= ~DRM_MODE_ATOMIC_NONBLOCK;
++		ret = drmModeAtomicCommit(drm->fd, atom->req, flags, page_flip);
++	}
+ 	if (ret != 0) {
+ 		enum wlr_log_importance log_level = WLR_ERROR;
+ 		if (flags & DRM_MODE_ATOMIC_TEST_ONLY) {
