@@ -47,7 +47,7 @@ does not help against somebody who can change the release itself.
 ## What it takes
 
 ```sh
-sh install.sh --version 1.3.0        # this version
+sh install.sh --version 1.3.1        # this version
 sh install.sh --from ~/Downloads     # the files of a release that are there already, or at another address
 sh install.sh --remove               # takes Luminus away
 sh install.sh --help
@@ -56,7 +56,7 @@ sh install.sh --help
 Without a file, the words stand behind `sh -s --`:
 
 ```sh
-curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.3.0
+curl -fsSL https://github.com/thirawat27/luminus/releases/latest/download/install.sh | sh -s -- --version 1.3.1
 ```
 
 A folder for `--from` needs `SHA256SUMS` and the package next to each other.

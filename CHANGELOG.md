@@ -6,7 +6,7 @@ grep -m 1 version: meson.build     # which one you have in this folder
 
 The numbers follow [Semantic Versioning](https://semver.org).
 
-## Next
+## 1.3.1
 
 - No picture is lost any more when it is sent right after the one before while the cursor is hidden. The screen then
   showed the old one until something changed again.
